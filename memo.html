@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <script src="lang.js"></script>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>온라인 메모장 · 할 일 목록 – 가입 없이 바로 쓰는 무료 메모 · WowEzBox</title>
+    <meta name="description" content="가입·설치 없이 바로 쓰는 무료 온라인 메모장과 할 일 목록(To-do). 메모 여러 장, 찾기, 텍스트 파일 저장, 인쇄, 다른 창 위에 늘 떠 있는 작은 메모 창까지. 내용은 이 기기 브라우저에만 저장돼요.">
+    <!-- 2026-11-28: 검색·공유용 정보 -->
+    <link rel="canonical" href="https://wowezbox.com/memo.html">
+    <link rel="alternate" hreflang="ko" href="https://wowezbox.com/memo.html">
+    <link rel="alternate" hreflang="en" href="https://wowezbox.com/memo-en.html">
+    <link rel="alternate" hreflang="x-default" href="https://wowezbox.com/memo.html">
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="WowEzBox">
+    <meta property="og:locale" content="ko_KR">
+    <meta property="og:title" content="온라인 메모장 · 할 일 목록 – 가입 없이 바로 쓰는 무료 메모 · WowEzBox">
+    <meta property="og:description" content="가입 없이 바로 쓰는 온라인 메모장과 할 일 목록. 메모 여러 장, 찾기, 텍스트 저장, 인쇄, 항상 위에 뜨는 작은 메모 창.">
+    <meta property="og:url" content="https://wowezbox.com/memo.html">
+    <meta property="og:image" content="https://wowezbox.com/og-image.jpg">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta name="twitter:card" content="summary_large_image">
+    <script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "WebApplication", "name": "온라인 메모장 · 할 일 목록", "url": "https://wowezbox.com/memo.html", "description": "가입 없이 바로 쓰는 온라인 메모장과 할 일 목록. 메모 여러 장, 찾기, 텍스트 저장, 인쇄.", "applicationCategory": "ProductivityApplication", "operatingSystem": "Any", "inLanguage": "ko", "browserRequirements": "Requires JavaScript", "offers": {"@type": "Offer", "price": "0", "priceCurrency": "KRW"}}, {"@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "홈", "item": "https://wowezbox.com/"}, {"@type": "ListItem", "position": 2, "name": "생활 도구", "item": "https://wowezbox.com/tools.html"}, {"@type": "ListItem", "position": 3, "name": "메모장", "item": "https://wowezbox.com/memo.html"}]}]}</script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Chewy&family=Noto+Sans+KR:wght@400;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="blog.css">
+    <link rel="stylesheet" href="tools-page.css">
+</head>
+<body class="blog-page tool-page theme-memo">
+    <header class="bp-top">
+        <div class="bp-top-in">
+            <a class="bp-brand" href="index.html">WowEzBox<small>생활 도구</small></a>
+            <a class="bp-home" href="index.html">← 홈으로</a>
+        </div>
+    </header>
+
+    <main class="tp-main">
+        <nav class="tp-crumb" aria-label="현재 위치"><ol><li><a href="index.html">홈</a></li><li><a href="tools.html">생활 도구</a></li><li><span aria-current="page">메모장</span></li></ol></nav>
+
+        <nav class="tp-tabs" aria-label="생활 도구"><a href="tools.html">🧰 전체 도구</a><a href="calc.html">🧮 계산기</a><a href="worldtime.html">🌐 세계 시간</a><a href="memo.html" class="on" aria-current="page">📝 메모장</a><a href="units.html">📏 단위 환산</a><a href="fx.html">💱 환율</a><a href="percent.html">🏷️ 퍼센트</a><a href="timer.html">⏱️ 타이머</a><a href="age.html">📅 만 나이 · D-day</a><a href="severance.html">💼 퇴직금</a><a href="wage.html">💰 시급·주휴수당</a><a href="charcount.html">✍️ 글자 수</a><a href="loan.html">🏦 대출 이자</a></nav>
+        <div class="tp-head">
+            <span class="tp-kicker">생활 도구</span>
+            <h1>온라인 메모장 · 할 일 목록</h1>
+            <p>가입이나 설치 없이 바로 쓰는 메모장이에요. 할 일을 적고 체크하고, 메모를 여러 장 만들어 정리하세요. 홈 화면 "할 일 · 메모" 칸과 내용이 이어져요.</p>
+        </div>
+
+        <section class="mp-app" id="mpApp" aria-label="메모장">
+            <div class="mp-bar">
+                <h2>📝 내 메모장</h2>
+                <div class="mp-tools">
+                    <button type="button" class="tp-btn" id="mpPip" title="할 일·메모를 다른 창 위에 늘 떠 있는 작은 창으로 (크롬·엣지)">📌 항상 위에 띄우기</button>
+                    <button type="button" class="tp-btn" id="mpExport" title="할 일과 메모 전부를 파일로 저장 (백업)">↑ 내보내기</button>
+                    <button type="button" class="tp-btn" id="mpImport" title="백업 파일 불러오기">↓ 가져오기</button>
+                    <button type="button" class="tp-btn mp-cover" id="mpCover" title="비밀번호 3자리로 잠그기 (홈 메모 커버와 같아요)">🔒 커버 덮기</button>
+                    <input type="file" id="mpFile" accept="application/json,.json" hidden>
+                </div>
+            </div>
+
+            <div class="mp-lock" id="mpLock" hidden>
+                <div class="mp-lock-card">
+                    <div class="mp-lock-ic" aria-hidden="true">🔒</div>
+                    <h3 id="mpLockTitle">커버가 씌워져 있어요</h3>
+                    <p id="mpLockSub">비밀번호 3자리를 넣으면 열려요</p>
+                    <input type="text" id="mpPin" class="mp-pin" inputmode="numeric" maxlength="3" autocomplete="off" placeholder="• • •" aria-label="비밀번호 3자리" data-lpignore="true" data-1p-ignore="true">
+                    <div class="mp-pin-msg" id="mpPinMsg" role="status"></div>
+                    <div class="mp-lock-row"><button type="button" class="mp-link" id="mpLockCancel" hidden>닫기</button><button type="button" class="mp-link" id="mpForgot">비밀번호를 잊었어요</button></div>
+                </div>
+            </div>
+
+            <div class="mp-body" id="mpBody">
+                <section class="mp-card mp-todo" aria-label="할 일">
+                    <div class="mp-card-head"><h3>✅ 할 일</h3><span class="mp-left" id="mpLeft"></span></div>
+                    <div class="mp-addrow">
+                        <input type="text" id="mpIn" maxlength="60" placeholder="할 일 입력 후 Enter" autocomplete="off" enterkeyhint="done" aria-label="할 일 입력">
+                        <button type="button" class="mp-addbtn" id="mpAdd">추가</button>
+                    </div>
+                    <ul class="mp-list" id="mpList"></ul>
+                    <div class="mp-foot">
+                        <button type="button" class="mp-sbtn" id="mpHideDone" aria-pressed="false">다 한 일 숨기기</button>
+                        <button type="button" class="mp-sbtn" id="mpClearDone">다 한 일 지우기</button>
+                        <span class="mp-sp"></span>
+                        <button type="button" class="mp-sbtn" id="mpTodoTxt" title="할 일 목록을 텍스트 파일로">.txt</button>
+                        <button type="button" class="mp-sbtn" id="mpTodoPrint">인쇄</button>
+                    </div>
+                </section>
+
+                <section class="mp-card mp-memo" aria-label="메모">
+                    <div class="mp-card-head"><h3>🗒️ 메모</h3><button type="button" class="mp-newbtn" id="mpNew">+ 새 메모</button></div>
+                    <div class="mp-memo-in">
+                        <div class="mp-side">
+                            <input type="search" id="mpFind" class="mp-find" placeholder="🔍 메모 찾기" aria-label="메모 찾기">
+                            <div class="mp-notes" id="mpNotes"></div>
+                        </div>
+                        <div class="mp-editor">
+                            <input type="text" id="mpTitle" class="mp-title" maxlength="40" aria-label="메모 제목">
+                            <textarea id="mpText" class="mp-text" spellcheck="false" placeholder="여기에 메모를 적어 보세요. 적는 대로 저장돼요." aria-label="메모 내용"></textarea>
+                            <div class="mp-meta"><span id="mpHint" class="mp-hint"></span><span class="mp-sp"></span><span id="mpCount"></span><span id="mpSaved" class="mp-saved"></span></div>
+                            <div class="mp-foot">
+                                <button type="button" class="mp-sbtn" id="mpTxt">.txt로 저장</button>
+                                <button type="button" class="mp-sbtn" id="mpPrint">인쇄</button>
+                                <span class="mp-sp"></span>
+                                <button type="button" class="mp-sbtn danger" id="mpDel">이 메모 지우기</button>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+            </div>
+            <p class="mp-note">💾 이 기기 브라우저에만 저장돼요 · 다른 기기와는 이어지지 않아요 · 가끔 [↑ 내보내기]로 백업해 두세요</p>
+            <div class="mp-toast" id="mpToast" role="status"></div>
+        </section>
+
+        <article class="tp-article">
+            <h2>이렇게 써요</h2>
+            <ul>
+                <li><b>할 일:</b> 적고 Enter를 누르면 맨 위에 들어가요. 네모를 누르면 다 한 일로 줄이 그어지고, 글을 두 번 누르면(또는 ✎) 고칠 수 있어요. ↑ ↓로 순서를 바꿔요.</li>
+                <li><b>메모 여러 장:</b> [+ 새 메모]로 장보기·회의·아이디어처럼 주제별로 나눠 적으세요. 제목을 비워 두면 첫 줄이 제목이 돼요. 🔍 찾기로 모든 메모의 글을 한 번에 찾아요.</li>
+                <li><b>🏠 홈 메모:</b> 홈 화면 "할 일 · 메모" 칸의 메모와 같은 메모예요. 홈에서 적은 할 일도 여기에 그대로 보여요.</li>
+                <li><b>저장:</b> 따로 저장 버튼이 없어요. 적는 대로 이 기기에 저장돼요. [.txt로 저장]은 메모 한 장을 텍스트 파일로 내려받고, [인쇄]는 그 메모만 깔끔하게 인쇄해요.</li>
+                <li><b>📌 항상 위에 띄우기:</b> 할 일과 메모를 작은 창으로 띄워 다른 프로그램 위에 늘 보이게 해요(크롬·엣지 PC). 공부하거나 일할 때 체크리스트로 쓰기 좋아요.</li>
+            </ul>
+
+            <h2>내 메모는 어디에 저장돼요?</h2>
+            <p>지금 쓰는 기기의 <b>브라우저 안(로컬 저장소)</b>에만 저장돼요. 서버로 보내지 않기 때문에 사이트 운영자도 볼 수 없어요. 대신 이런 점을 알아 두세요.</p>
+            <ul>
+                <li>폰과 PC, 크롬과 엣지처럼 <b>기기나 브라우저가 다르면 따로</b> 저장돼요.</li>
+                <li>브라우저의 <b>방문 기록·사이트 데이터를 지우면</b> 메모도 같이 지워져요. 시크릿(InPrivate) 창은 닫으면 사라져요.</li>
+                <li>아이폰·아이패드와 맥 사파리는 오래(약 7일) 안 들어오면 저장한 내용을 지울 수 있어요. 홈 화면에 추가해서 쓰거나 자주 백업하세요.</li>
+            </ul>
+
+            <h2>백업하고 다른 기기로 옮기기</h2>
+            <p>[↑ 내보내기]를 누르면 할 일과 메모 전부가 <b>memo-backup-날짜.json</b> 파일로 저장돼요. 다른 기기에서 이 페이지를 열고 [↓ 가져오기]로 그 파일을 고르면 그대로 옮겨져요. 지금 내용이 있으면 <b>합치기</b>와 <b>덮어쓰기</b> 중에 고를 수 있어요. 홈 메모 칸의 백업 파일도 그대로 가져올 수 있어요.</p>
+
+            <h2>커버(비밀번호 3자리)</h2>
+            <p>[🔒 커버 덮기]를 누르면 숫자 3자리 비밀번호로 메모장을 가려요. 홈 메모 칸의 커버와 같은 비밀번호라서, 한쪽에서 덮으면 다른 쪽도 잠겨요. 같은 컴퓨터를 쓰는 가족·동료가 무심코 보지 않게 하는 정도의 가리개예요. 비밀번호를 잊으면 메모를 지우고 처음부터 시작해야 하고, 은행 비밀번호 같은 중요한 정보는 적지 않는 게 좋아요.</p>
+
+            <h2>자주 묻는 질문</h2>
+            <div class="tp-faq">
+                <details><summary>가입이나 로그인이 필요해요?</summary><p>아니요. 페이지를 열면 바로 쓸 수 있고, 이름·이메일 같은 정보를 받지 않아요.</p></details>
+                <details><summary>창을 닫았다 열어도 남아 있어요?</summary><p>네. 같은 기기, 같은 브라우저로 다시 열면 그대로 있어요. 브라우저 데이터를 지우거나 시크릿 창으로 쓴 경우만 사라져요.</p></details>
+                <details><summary>폰과 PC에서 같이 볼 수 있어요?</summary><p>자동으로 이어지지는 않아요. 한쪽에서 [↑ 내보내기]로 파일을 만들고, 다른 쪽에서 [↓ 가져오기]로 불러오면 옮길 수 있어요.</p></details>
+                <details><summary>메모는 몇 장, 몇 글자까지 돼요?</summary><p>홈 메모 1장(3,000자, 홈 칸과 같아요)에 더해 새 메모를 50장까지 만들 수 있고, 한 장에 20,000자까지 적을 수 있어요. 할 일은 100개(한 줄 60자)까지예요.</p></details>
+                <details><summary>"항상 위에 띄우기" 버튼이 안 보여요.</summary><p>PC의 크롬·엣지에서만 되는 기능이라 다른 브라우저와 폰에서는 버튼이 숨겨져요.</p></details>
+            </div>
+        </article>
+
+        <nav class="tp-related" aria-label="다른 도구">
+            <div class="tp-related-head"><h2>다른 도구도 써 보세요</h2><a href="tools.html">전체 도구 보기 →</a></div>
+            <div class="th-grid">
+                <a class="th-card" href="timer.html"><span class="th-ic c10" aria-hidden="true">⏱️</span><span class="th-text"><b>타이머 · 스톱워치</b><small>알람·뽀모도로·인터벌</small></span></a>
+                <a class="th-card" href="charcount.html"><span class="th-ic c3" aria-hidden="true">✍️</span><span class="th-text"><b>글자 수 세기</b><small>공백 포함·제외·바이트</small></span></a>
+                <a class="th-card" href="age.html"><span class="th-ic c2" aria-hidden="true">📅</span><span class="th-text"><b>만 나이 · D-day</b><small>날짜 계산</small></span></a>
+                <a class="th-card" href="worldtime.html"><span class="th-ic c12" aria-hidden="true">🌐</span><span class="th-text"><b>세계 시간</b><small>뉴욕·런던·파리 지금 몇 시?</small></span></a>
+            </div>
+        </nav>
+    </main>
+
+    <footer class="bp-foot">
+        <a href="index.html">홈</a><a href="tools.html">생활 도구</a><a href="blog.html">블로그</a><a href="about.html">소개</a><a href="privacy.html">개인정보처리방침</a><a href="contact.html">연락 이메일</a>
+        <div>Copyright © 2026 WowEzBox. All rights reserved.</div>
+    </footer>
+
+    <div id="mpPrintArea" class="mp-print-area" aria-hidden="true"></div>
+    <script src="memo-page.js"></script>
+</body>
+</html>

@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <script src="lang.js"></script>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Online Notepad &amp; To-Do List – Free, No Sign-up · WowEzBox</title>
+    <meta name="description" content="A free online notepad and to-do list that works right away, with no sign-up or install. Multiple notes, search, save as a text file, print, and a small always-on-top notes window. Everything stays in this browser on your device.">
+    <!-- 2026-11-28: search & sharing info -->
+    <link rel="canonical" href="https://wowezbox.com/memo-en.html">
+    <link rel="alternate" hreflang="ko" href="https://wowezbox.com/memo.html">
+    <link rel="alternate" hreflang="en" href="https://wowezbox.com/memo-en.html">
+    <link rel="alternate" hreflang="x-default" href="https://wowezbox.com/memo.html">
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="WowEzBox">
+    <meta property="og:locale" content="en_US">
+    <meta property="og:title" content="Online Notepad &amp; To-Do List – Free, No Sign-up · WowEzBox">
+    <meta property="og:description" content="A free online notepad and to-do list. Multiple notes, search, save as text, print, and an always-on-top mini window.">
+    <meta property="og:url" content="https://wowezbox.com/memo-en.html">
+    <meta property="og:image" content="https://wowezbox.com/og-image.jpg">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta name="twitter:card" content="summary_large_image">
+    <script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "WebApplication", "name": "Online Notepad & To-Do List", "url": "https://wowezbox.com/memo-en.html", "description": "A free online notepad and to-do list with multiple notes, search, text export and printing.", "applicationCategory": "ProductivityApplication", "operatingSystem": "Any", "inLanguage": "en", "browserRequirements": "Requires JavaScript", "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}}, {"@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Home", "item": "https://wowezbox.com/index-en.html"}, {"@type": "ListItem", "position": 2, "name": "Everyday tools", "item": "https://wowezbox.com/tools-en.html"}, {"@type": "ListItem", "position": 3, "name": "Notepad", "item": "https://wowezbox.com/memo-en.html"}]}]}</script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Chewy&family=Noto+Sans+KR:wght@400;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="blog.css">
+    <link rel="stylesheet" href="tools-page.css">
+</head>
+<body class="blog-page tool-page theme-memo">
+    <header class="bp-top">
+        <div class="bp-top-in">
+            <a class="bp-brand" href="index-en.html">WowEzBox<small>Everyday tools</small></a>
+            <a class="bp-home" href="index-en.html">← Home</a>
+        </div>
+    </header>
+
+    <main class="tp-main">
+        <nav class="tp-crumb" aria-label="Breadcrumb"><ol><li><a href="index-en.html">Home</a></li><li><a href="tools-en.html">Everyday tools</a></li><li><span aria-current="page">Notepad</span></li></ol></nav>
+
+        <nav class="tp-tabs" aria-label="Everyday tools"><a href="tools-en.html">🧰 All tools</a><a href="calc-en.html">🧮 Calculator</a><a href="worldtime-en.html">🌐 World Clock</a><a href="memo-en.html" class="on" aria-current="page">📝 Notepad</a><a href="units-en.html">📏 Unit Converter</a><a href="fx-en.html">💱 Exchange</a><a href="percent-en.html">🏷️ Percent</a><a href="timer-en.html">⏱️ Timer</a><a href="age-en.html">📅 Age &amp; D-day</a><a href="severance-en.html">💼 Severance</a><a href="wage-en.html">💰 Hourly Wage</a><a href="charcount-en.html">✍️ Characters</a><a href="loan-en.html">🏦 Loan</a></nav>
+        <div class="tp-head">
+            <span class="tp-kicker">Everyday tools</span>
+            <h1>Online Notepad &amp; To-Do List</h1>
+            <p>A notepad you can use right away, with no sign-up or install. Check off your to-dos and keep separate notes for different topics. It shares its content with the "To-do · Notes" box on the home page.</p>
+        </div>
+
+        <section class="mp-app" id="mpApp" aria-label="Notepad">
+            <div class="mp-bar">
+                <h2>📝 My notepad</h2>
+                <div class="mp-tools">
+                    <button type="button" class="tp-btn" id="mpPip" title="Keep your to-dos and notes in a small window on top of other windows (Chrome, Edge)">📌 Keep on top</button>
+                    <button type="button" class="tp-btn" id="mpExport" title="Save all to-dos and notes to a file (backup)">↑ Export</button>
+                    <button type="button" class="tp-btn" id="mpImport" title="Load a backup file">↓ Import</button>
+                    <button type="button" class="tp-btn mp-cover" id="mpCover" title="Lock with a 3-digit password (same as the home note cover)">🔒 Close cover</button>
+                    <input type="file" id="mpFile" accept="application/json,.json" hidden>
+                </div>
+            </div>
+
+            <div class="mp-lock" id="mpLock" hidden>
+                <div class="mp-lock-card">
+                    <div class="mp-lock-ic" aria-hidden="true">🔒</div>
+                    <h3 id="mpLockTitle">The cover is closed</h3>
+                    <p id="mpLockSub">Enter your 3-digit password</p>
+                    <input type="text" id="mpPin" class="mp-pin" inputmode="numeric" maxlength="3" autocomplete="off" placeholder="• • •" aria-label="3-digit password" data-lpignore="true" data-1p-ignore="true">
+                    <div class="mp-pin-msg" id="mpPinMsg" role="status"></div>
+                    <div class="mp-lock-row"><button type="button" class="mp-link" id="mpLockCancel" hidden>Close</button><button type="button" class="mp-link" id="mpForgot">Forgot the password</button></div>
+                </div>
+            </div>
+
+            <div class="mp-body" id="mpBody">
+                <section class="mp-card mp-todo" aria-label="To-do">
+                    <div class="mp-card-head"><h3>✅ To-do</h3><span class="mp-left" id="mpLeft"></span></div>
+                    <div class="mp-addrow">
+                        <input type="text" id="mpIn" maxlength="60" placeholder="Type a to-do and press Enter" autocomplete="off" enterkeyhint="done" aria-label="Add a to-do">
+                        <button type="button" class="mp-addbtn" id="mpAdd">Add</button>
+                    </div>
+                    <ul class="mp-list" id="mpList"></ul>
+                    <div class="mp-foot">
+                        <button type="button" class="mp-sbtn" id="mpHideDone" aria-pressed="false">Hide done</button>
+                        <button type="button" class="mp-sbtn" id="mpClearDone">Clear done</button>
+                        <span class="mp-sp"></span>
+                        <button type="button" class="mp-sbtn" id="mpTodoTxt" title="Save the to-do list as a text file">.txt</button>
+                        <button type="button" class="mp-sbtn" id="mpTodoPrint">Print</button>
+                    </div>
+                </section>
+
+                <section class="mp-card mp-memo" aria-label="Notes">
+                    <div class="mp-card-head"><h3>🗒️ Notes</h3><button type="button" class="mp-newbtn" id="mpNew">+ New note</button></div>
+                    <div class="mp-memo-in">
+                        <div class="mp-side">
+                            <input type="search" id="mpFind" class="mp-find" placeholder="🔍 Search notes" aria-label="Search notes">
+                            <div class="mp-notes" id="mpNotes"></div>
+                        </div>
+                        <div class="mp-editor">
+                            <input type="text" id="mpTitle" class="mp-title" maxlength="40" aria-label="Note title">
+                            <textarea id="mpText" class="mp-text" spellcheck="false" placeholder="Write your note here. It's saved as you type." aria-label="Note"></textarea>
+                            <div class="mp-meta"><span id="mpHint" class="mp-hint"></span><span class="mp-sp"></span><span id="mpCount"></span><span id="mpSaved" class="mp-saved"></span></div>
+                            <div class="mp-foot">
+                                <button type="button" class="mp-sbtn" id="mpTxt">Save as .txt</button>
+                                <button type="button" class="mp-sbtn" id="mpPrint">Print</button>
+                                <span class="mp-sp"></span>
+                                <button type="button" class="mp-sbtn danger" id="mpDel">Delete note</button>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+            </div>
+            <p class="mp-note">💾 Saved only in this browser on this device · Not synced to other devices · Back up now and then with [↑ Export]</p>
+            <div class="mp-toast" id="mpToast" role="status"></div>
+        </section>
+
+        <article class="tp-article">
+            <h2>How to use it</h2>
+            <ul>
+                <li><b>To-dos:</b> type and press Enter to add one at the top. Tick the box to cross it off, double-click the text (or ✎) to edit it, and use ↑ ↓ to reorder.</li>
+                <li><b>Multiple notes:</b> use [+ New note] to keep separate notes for shopping, meetings or ideas. If you leave the title empty, the first line becomes the title. 🔍 Search looks through all your notes at once.</li>
+                <li><b>🏠 Home note:</b> the same note as in the "To-do · Notes" box on the home page. To-dos you add on the home page show up here too.</li>
+                <li><b>Saving:</b> there's no save button. Everything is saved on this device as you type. [Save as .txt] downloads one note as a text file, and [Print] prints just that note.</li>
+                <li><b>📌 Keep on top:</b> opens your to-dos and notes in a small window that stays above other programs (Chrome and Edge on a computer). Handy as a checklist while you study or work.</li>
+            </ul>
+
+            <h2>Where are my notes stored?</h2>
+            <p>Only <b>inside the browser on the device you're using</b> (local storage). Nothing is sent to a server, so the site operator can't see it either. Keep in mind:</p>
+            <ul>
+                <li>Different devices or browsers (phone vs. computer, Chrome vs. Edge) keep <b>separate notes</b>.</li>
+                <li>Clearing your <b>browsing history or site data</b> also deletes your notes. Private (incognito) windows lose them when closed.</li>
+                <li>On iPhone, iPad and Safari for Mac, data may be deleted if you don't visit for about 7 days. Add the page to your home screen or back up often.</li>
+            </ul>
+
+            <h2>Back up and move to another device</h2>
+            <p>[↑ Export] saves all your to-dos and notes to a <b>memo-backup-date.json</b> file. Open this page on another device, choose [↓ Import] and pick that file to bring everything over. If you already have notes there, you can choose to <b>merge</b> or <b>replace</b>. Backups made from the home page note box work too.</p>
+
+            <h2>The cover (3-digit password)</h2>
+            <p>[🔒 Close cover] hides your notepad behind a 3-digit password. It uses the same password as the cover on the home page note box, so closing one locks the other. It's meant to keep family or coworkers sharing the same computer from glancing at your notes. If you forget the password, your notes have to be erased to start over, and it's best not to store things like bank passwords here.</p>
+
+            <h2>FAQ</h2>
+            <div class="tp-faq">
+                <details><summary>Do I need to sign up or log in?</summary><p>No. Open the page and start writing. We don't ask for your name, email or any other details.</p></details>
+                <details><summary>Will my notes still be there after I close the window?</summary><p>Yes, as long as you come back on the same device and browser. They're only lost if you clear your browser data or used a private window.</p></details>
+                <details><summary>Can I see my notes on both my phone and computer?</summary><p>Not automatically. Export a file on one device and import it on the other to move your notes.</p></details>
+                <details><summary>How many notes and characters can I have?</summary><p>One home note (3,000 characters, the same as the home page box) plus up to 50 more notes of up to 20,000 characters each. To-dos are limited to 100 items of 60 characters.</p></details>
+                <details><summary>I don't see the "Keep on top" button.</summary><p>It only works in Chrome and Edge on a computer, so the button is hidden in other browsers and on phones.</p></details>
+            </div>
+        </article>
+
+        <nav class="tp-related" aria-label="Other tools">
+            <div class="tp-related-head"><h2>Try other tools</h2><a href="tools-en.html">See all tools →</a></div>
+            <div class="th-grid">
+                <a class="th-card" href="timer-en.html"><span class="th-ic c10" aria-hidden="true">⏱️</span><span class="th-text"><b>Timer · Stopwatch</b><small>Alarms, Pomodoro, intervals</small></span></a>
+                <a class="th-card" href="charcount-en.html"><span class="th-ic c3" aria-hidden="true">✍️</span><span class="th-text"><b>Character Counter</b><small>With and without spaces, words, bytes</small></span></a>
+                <a class="th-card" href="age-en.html"><span class="th-ic c2" aria-hidden="true">📅</span><span class="th-text"><b>Age &amp; D-day</b><small>Date calculator</small></span></a>
+                <a class="th-card" href="worldtime-en.html"><span class="th-ic c12" aria-hidden="true">🌐</span><span class="th-text"><b>World Clock</b><small>What time is it in New York?</small></span></a>
+            </div>
+        </nav>
+    </main>
+
+    <footer class="bp-foot">
+        <a href="index-en.html">Home</a><a href="tools-en.html">Tools</a><a href="blog-en.html">Blog</a><a href="about-en.html">About</a><a href="privacy-en.html">Privacy Policy</a><a href="contact-en.html">Contact</a>
+        <div>Copyright © 2026 WowEzBox. All rights reserved.</div>
+    </footer>
+
+    <div id="mpPrintArea" class="mp-print-area" aria-hidden="true"></div>
+    <script src="memo-page.js"></script>
+</body>
+</html>
