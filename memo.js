@@ -442,8 +442,50 @@ window.T = window.T || function (ko) { return ko; };   /* lang.js가 없어도 �
         pad.insertBefore(svg, pad.firstChild);
     }
 
+    /* ---------- 2026-11-28: 왼쪽 위 "크게 ⤢" → 메모장 페이지 (memo.html, 홈 메모와 내용이 이어져요) ---------- */
+    function addMoreLink() {
+        var st = document.createElement("style");
+        st.textContent =
+            ".memo-pad h2 { padding-left: calc(var(--u) * 20); }" +
+            ".memo-pad .memo-more, .memo-pad .memo-more:hover { position: absolute; z-index: 4; top: calc(var(--u) * 2.5); left: calc(var(--u) * 11.5);" +
+            " display: inline-flex; align-items: center; height: calc(var(--u) * 7.6); padding: 0 calc(var(--u) * 2.2); box-sizing: border-box;" +
+            " border: 1px solid #c9a84a; border-radius: 999px; background: #0f2147; color: #f3d27a; font-size: max(9px, calc(var(--u) * 3.6));" +
+            " font-weight: 700; line-height: 1; letter-spacing: 0; text-decoration: none; white-space: nowrap; box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3); }" +
+            ".memo-pad .memo-more:hover, .memo-pad .memo-more:focus-visible { background: #f3d27a; color: #0f2147; outline: none; }";
+        document.head.appendChild(st);
+        var a = document.createElement("a");
+        a.className = "uc-more memo-more";
+        a.href = T("memo.html", "memo-en.html");
+        a.target = "_blank";
+        a.rel = "noopener";
+        a.title = T("메모장 크게 보기 (메모 여러 장·찾기·인쇄)", "Open the full notepad (multiple notes, search, print)");
+        a.textContent = T("크게 ⤢", "Big ⤢");
+        function before() {   // 열기 전에 마지막 글자까지 저장 + 메모 탭을 보고 있었으면 메모장도 홈 메모로
+            save();
+            a.href = T("memo.html", "memo-en.html") + (state.tab === "note" ? "#note" : "");
+        }
+        a.addEventListener("mousedown", before);
+        a.addEventListener("touchstart", before, { passive: true });
+        a.addEventListener("keydown", function (e) { if (e.key === "Enter") before(); });
+        pad.appendChild(a);
+    }
+
+    /* 메모장 페이지(다른 창)에서 바꾸면 여기도 바로 바뀌어요. 예전 내용으로 덮어쓰지 않게 다시 읽어요 */
+    window.addEventListener("storage", function (e) {
+        if (e.key !== STORAGE_KEY && e.key !== null) return;
+        clearTimeout(saveTimer);
+        var tab = state.tab;
+        state.todos = []; state.memo = "";
+        load();
+        state.tab = tab;
+        if (document.activeElement !== textEl || textEl.value !== state.memo) textEl.value = state.memo;
+        render();
+        trackBackup();
+    });
+
     /* ---------- 시작 ---------- */
     drawCoil();
+    addMoreLink();
     load();
     textEl.value = state.memo;
     render();
