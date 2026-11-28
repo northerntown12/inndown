@@ -1014,3 +1014,94 @@ body.tool-page.theme-calc { --tp-emerald: #1c2027; --tp-emerald2: #2e3440; --tp-
     html[lang="en"] .tp-tabs { gap: 3px; }
     html[lang="en"] .tp-tabs a { padding: 5px 4px; font-size: 0.66rem; }
 }
+/* 도구 12개(세계 시간 추가) → 탭이 12개인 페이지는 조금 더 작게 (2026-11-28) */
+@media (min-width: 761px) {
+    .tp-tabs:has(> a:nth-child(12)) { gap: 2px; }
+    .tp-tabs:has(> a:nth-child(12)) a { padding: 5px 4px; font-size: 0.66rem; }
+    html[lang="en"] .tp-tabs:has(> a:nth-child(12)) a { padding: 5px 3px; font-size: 0.6rem; }
+}
+
+/* ==========================================================
+   세계 시간 (worldtime.html, 2026-11-28)
+   23:2x 밝고 세련된 색으로 바꿈: 따뜻한 아이보리 바탕 + 흰 카드 + 슬레이트 남색 글씨 + 은은한 황동색
+   ========================================================== */
+body.tool-page.theme-world {
+    --tp-emerald: #24324d; --tp-emerald2: #34476b; --tp-emerald3: #4a6190;
+    --tp-gold: #c9a36a; --tp-gold-deep: #9a7340; --tp-ivory: #fbf8f2;
+    --tp-tint: #f5f2ec; --tp-tint2: #efebe3;
+    background: linear-gradient(180deg, #f7f5f0 0%, #f3f1ec 100%);
+}
+body.tool-page.theme-world .tp-article th { background: #f3efe6; color: #34476b; }
+.th-ic.c12 { background: linear-gradient(160deg, #c9a36a, #e9d6b0); }
+/* 도시 판: 진한 남색 대신 밝은 판 */
+.tool-page .tp-panel.wt-panel {
+    margin-bottom: 16px;
+    background: linear-gradient(180deg, #ffffff 0%, #faf8f3 100%);
+    border: 1px solid #e7e0d2;
+    box-shadow: 0 10px 30px rgba(70, 60, 40, 0.07);
+    color: #24324d;
+}
+.wt-panel h2 { color: #24324d; }
+.wt-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 14px; }
+.wt-bar h2 { margin: 0; }
+.wt-tools { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.wt-tools .tp-btn { height: 36px; color: #7a5a2e; border-color: #dcc6a0; background: #fff; }
+.wt-tools .tp-btn:hover { background: #f7efdf; }
+.wt-add { height: 36px; max-width: 220px; padding: 0 10px; border-radius: 9px; border: 1px solid #dcc6a0; background: #fff; color: #24324d; font: inherit; font-size: 0.86rem; font-weight: 600; }
+.wt-reset { width: 36px; padding: 0; font-size: 1rem; }
+.wt-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 12px; }
+.wt-card {
+    position: relative; padding: 12px 14px; border-radius: 14px; cursor: pointer;
+    background: #fff; border: 1px solid #ece6da; box-shadow: 0 2px 10px rgba(70, 60, 40, 0.05);
+    transition: box-shadow 0.15s, border-color 0.15s, transform 0.15s;
+    display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 12px; align-items: center;
+}
+.wt-card:hover { border-color: #dccfb5; box-shadow: 0 6px 18px rgba(70, 60, 40, 0.1); transform: translateY(-1px); }
+.wt-card:focus-visible { outline: 2px solid #c9a36a; outline-offset: 2px; }
+.wt-card.night { background: #f6f7fa; }
+.wt-card.base { border-color: #c9a36a; box-shadow: inset 0 0 0 1px #c9a36a, 0 6px 18px rgba(150, 110, 50, 0.12); background: #fffaf1; cursor: default; transform: none; }
+.wt-card > :not(.wt-dial):not(.wt-x) { grid-column: 1; }
+.wt-top { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+.wt-name { font-weight: 700; font-size: 1rem; color: #24324d; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.wt-sky { font-size: 0.95rem; flex: none; }
+.wt-country { font-size: 0.74rem; color: #9a9384; margin-bottom: 2px; }
+.wt-time { font-size: 1.9rem; font-weight: 700; color: #1b2438; font-variant-numeric: tabular-nums; letter-spacing: 0.01em; line-height: 1.2; white-space: nowrap; }
+.wt-time .wt-sec { font-size: 1rem; color: #a7a091; font-weight: 600; }
+.wt-time .wt-ap { font-size: 0.9rem; color: #b0884a; font-weight: 700; }
+.wt-date { font-size: 0.82rem; color: #5d6577; }
+.wt-diff { margin-top: 4px; font-size: 0.8rem; color: #9a7340; min-height: 1.3em; }
+.wt-badge { display: inline-block; padding: 1px 7px; border-radius: 99px; font-size: 0.72rem; font-weight: 700; line-height: 1.5; vertical-align: 1px; }
+.wt-badge.base { background: #c9a36a; color: #fff; }
+.wt-badge.dst { background: #eef2fa; color: #34476b; margin-left: 4px; }
+.wt-x { position: absolute; right: 6px; top: 6px; z-index: 1; width: 22px; height: 22px; border-radius: 50%; border: 0; background: rgba(36, 50, 77, 0.07); color: #6b7280; font-size: 0.95rem; line-height: 1; cursor: pointer; opacity: 0; transition: opacity 0.15s; }
+.wt-card:hover .wt-x, .wt-card:focus-within .wt-x { opacity: 1; }
+.wt-x:hover { background: #c0392b; color: #fff; }
+.wt-help { margin: 14px 0 0; font-size: 0.8rem; color: #8a8475; line-height: 1.6; }
+/* 아날로그 시계 (밝은 베이지 판, 직접 그린 시계) */
+.wt-dial { grid-column: 2; grid-row: 1 / span 5; width: 80px; height: 80px; filter: drop-shadow(0 3px 6px rgba(70, 55, 30, 0.18)); }
+.wt-card.night .wt-dial { filter: drop-shadow(0 3px 6px rgba(70, 55, 30, 0.18)) brightness(0.95) saturate(0.85); }
+/* 시간 바꿔 보기 */
+.wt-convcard { margin-bottom: 16px; }
+.wt-convcard .tp-fields { align-items: flex-end; }
+.wt-convout { overflow-x: auto; }
+.wt-conv { width: 100%; min-width: 460px; border-collapse: collapse; font-size: 0.9rem; }
+.wt-conv th, .wt-conv td { padding: 8px 10px; border-bottom: 1px solid #efe9de; text-align: left; white-space: nowrap; }
+.wt-conv th { color: var(--tp-mute); font-size: 0.78rem; font-weight: 600; }
+.wt-conv tr.src td { background: #fbf7ef; }
+.wt-conv b { font-variant-numeric: tabular-nums; color: #1b2438; }
+.wt-day { font-size: 0.74rem; color: #b9714f; font-weight: 700; }
+.wt-badge.work { background: #e4f3e8; color: #1d6b35; }
+.wt-badge.eve { background: #fdf1de; color: #9a5a12; }
+.wt-badge.night { background: #e8ecf6; color: #34476b; }
+@media (max-width: 640px) {
+    .wt-grid { grid-template-columns: minmax(0, 1fr); gap: 8px; }   /* 폰: 한 줄에 한 도시, 아날로그 시계는 오른쪽 */
+    .wt-card { padding: 10px 12px; }
+    .wt-dial { width: 68px; height: 68px; margin-right: 26px; }
+    .wt-time { font-size: 1.55rem; }
+    .wt-time .wt-sec { font-size: 0.85rem; }
+    .wt-name { font-size: 0.95rem; }
+    .wt-x { opacity: 1; }
+    .wt-add { max-width: 100%; flex: 1 1 100%; }
+}
+.tp-tabs a[href^="worldtime"].on { background: #34476b; border-color: #34476b; }
+.tp-tabs a[href^="worldtime"]:not(.on) { border-left: 4px solid #c9a36a; }

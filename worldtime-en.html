@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <script src="lang.js"></script>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>World Clock – Current Time in New York, London, Paris, LA &amp; More · WowEzBox</title>
+    <meta name="description" content="See the current time in New York, Los Angeles, London, Paris, Rome, New Delhi, Sydney, Tokyo and more at a glance. Time differences, automatic daylight saving time, a meeting time planner and a small always-on-top world clock.">
+    <!-- 2026-11-28: search & sharing info -->
+    <link rel="canonical" href="https://wowezbox.com/worldtime-en.html">
+    <link rel="alternate" hreflang="ko" href="https://wowezbox.com/worldtime.html">
+    <link rel="alternate" hreflang="en" href="https://wowezbox.com/worldtime-en.html">
+    <link rel="alternate" hreflang="x-default" href="https://wowezbox.com/worldtime.html">
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="WowEzBox">
+    <meta property="og:locale" content="en_US">
+    <meta property="og:title" content="World Clock – Current Time in New York, London, Paris, LA · WowEzBox">
+    <meta property="og:description" content="Current time in major world cities and the time difference at a glance. Automatic DST, meeting planner and an always-on-top mini world clock.">
+    <meta property="og:url" content="https://wowezbox.com/worldtime-en.html">
+    <meta property="og:image" content="https://wowezbox.com/og-image.jpg">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta name="twitter:card" content="summary_large_image">
+    <script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "WebApplication", "name": "World Clock", "url": "https://wowezbox.com/worldtime-en.html", "description": "Current time in major world cities, time differences, automatic daylight saving time and a meeting time planner.", "applicationCategory": "UtilitiesApplication", "operatingSystem": "Any", "inLanguage": "en", "browserRequirements": "Requires JavaScript", "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}}, {"@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Home", "item": "https://wowezbox.com/index-en.html"}, {"@type": "ListItem", "position": 2, "name": "Everyday tools", "item": "https://wowezbox.com/tools-en.html"}, {"@type": "ListItem", "position": 3, "name": "World Clock", "item": "https://wowezbox.com/worldtime-en.html"}]}]}</script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Chewy&family=Noto+Sans+KR:wght@400;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="blog.css">
+    <link rel="stylesheet" href="tools-page.css">
+</head>
+<body class="blog-page tool-page theme-world">
+    <header class="bp-top">
+        <div class="bp-top-in">
+            <a class="bp-brand" href="index-en.html">WowEzBox<small>Everyday tools</small></a>
+            <a class="bp-home" href="index-en.html">← Home</a>
+        </div>
+    </header>
+
+    <main class="tp-main">
+        <nav class="tp-crumb" aria-label="Breadcrumb"><ol><li><a href="index-en.html">Home</a></li><li><a href="tools-en.html">Everyday tools</a></li><li><span aria-current="page">World Clock</span></li></ol></nav>
+        <nav class="tp-tabs" aria-label="Everyday tools"><a href="tools-en.html">🧰 All tools</a><a href="calc-en.html">🧮 Calculator</a><a href="worldtime-en.html" class="on" aria-current="page">🌐 World Clock</a><a href="units-en.html">📏 Unit Converter</a><a href="fx-en.html">💱 Exchange</a><a href="percent-en.html">🏷️ Percent</a><a href="timer-en.html">⏱️ Timer</a><a href="age-en.html">📅 Age &amp; D-day</a><a href="severance-en.html">💼 Severance</a><a href="wage-en.html">💰 Hourly Wage</a><a href="charcount-en.html">✍️ Characters</a><a href="loan-en.html">🏦 Loan</a></nav>
+        <div class="tp-head">
+            <span class="tp-kicker">Everyday tools</span>
+            <h1>World Clock · Time Zones</h1>
+            <p>See the current time in the cities people look up most — New York, Los Angeles, London, Paris, Rome, New Delhi, Sydney and more. Time differences and daylight saving time are worked out for you.</p>
+        </div>
+
+        <section class="tp-panel wt-panel" aria-label="Current time in major world cities">
+            <div class="wt-bar">
+                <h2>🌐 Time around the world</h2>
+                <div class="wt-tools">
+                    <select id="wtAdd" class="wt-add" aria-label="Add a city"></select>
+                    <button type="button" class="tp-btn" id="wtFmt">Show 24-hour</button>
+                    <button type="button" class="tp-btn" id="wtPip">📌 Keep on top</button>
+                    <button type="button" class="tp-btn wt-reset" id="wtReset" title="Back to the default cities">↺</button>
+                </div>
+            </div>
+            <div class="wt-grid" id="wtGrid"></div>
+            <p class="wt-help">Click a city to compare the others with it (<b>reference</b>). Remove a city with ×, or add one from [+ Add a city]. Your cities are remembered on this device.</p>
+        </section>
+
+        <section class="tp-card wt-convcard" aria-labelledby="wt-conv-h">
+            <h2 id="wt-conv-h">🕒 Time converter · Meeting planner</h2>
+            <div class="tp-fields">
+                <label class="tp-field"><span>When it is, in</span><select id="wtConvCity"></select></label>
+                <label class="tp-field"><span>Date</span><input type="date" id="wtConvDate"></label>
+                <label class="tp-field"><span>Time</span><input type="time" id="wtConvTime"></label>
+                <button type="button" class="tp-btn solid" id="wtConvNow">Now</button>
+            </div>
+            <div id="wtConvOut" class="wt-convout"></div>
+            <p class="tp-small">Shows what time it will be in each city above. Work hours (9 am–6 pm) are green and the middle of the night is navy.</p>
+        </section>
+
+        <article class="tp-article">
+            <h2>UTC offsets at a glance</h2>
+            <p>Many countries move their clocks forward in summer, so their offset from UTC changes by an hour during the year. The table shows 2026 (the world clock above always uses the right offset for the date).</p>
+            <table>
+                <thead><tr><th>City</th><th class="num">January</th><th class="num">July</th><th>Note</th></tr></thead>
+                <tbody>
+                    <tr><td>Honolulu</td><td class="num">UTC−10</td><td class="num">UTC−10</td><td>No DST</td></tr>
+                    <tr><td>Los Angeles · San Francisco · Vancouver</td><td class="num">UTC−8</td><td class="num">UTC−7</td><td>US Pacific</td></tr>
+                    <tr><td>Chicago</td><td class="num">UTC−6</td><td class="num">UTC−5</td><td>US Central</td></tr>
+                    <tr><td>New York · Toronto</td><td class="num">UTC−5</td><td class="num">UTC−4</td><td>US Eastern</td></tr>
+                    <tr><td>London</td><td class="num">UTC+0</td><td class="num">UTC+1</td><td>UK</td></tr>
+                    <tr><td>Paris · Rome · Berlin · Madrid</td><td class="num">UTC+1</td><td class="num">UTC+2</td><td>Central Europe</td></tr>
+                    <tr><td>Istanbul · Moscow</td><td class="num">UTC+3</td><td class="num">UTC+3</td><td>No DST</td></tr>
+                    <tr><td>Dubai</td><td class="num">UTC+4</td><td class="num">UTC+4</td><td>No DST</td></tr>
+                    <tr><td>New Delhi</td><td class="num">UTC+5:30</td><td class="num">UTC+5:30</td><td>Half-hour time zone</td></tr>
+                    <tr><td>Bangkok · Hanoi · Jakarta</td><td class="num">UTC+7</td><td class="num">UTC+7</td><td></td></tr>
+                    <tr><td>Beijing · Hong Kong · Singapore · Taipei · Manila</td><td class="num">UTC+8</td><td class="num">UTC+8</td><td></td></tr>
+                    <tr><td>Seoul · Tokyo</td><td class="num">UTC+9</td><td class="num">UTC+9</td><td>No DST</td></tr>
+                    <tr><td>Sydney · Melbourne</td><td class="num">UTC+11</td><td class="num">UTC+10</td><td>Southern hemisphere: DST in their summer</td></tr>
+                    <tr><td>Auckland</td><td class="num">UTC+13</td><td class="num">UTC+12</td><td>Southern hemisphere</td></tr>
+                </tbody>
+            </table>
+
+            <h2>Daylight saving time dates</h2>
+            <ul>
+                <li><b>USA &amp; Canada:</b> March 8 – November 1, 2026 (2027: March 14 – November 7)</li>
+                <li><b>UK &amp; Europe:</b> March 29 – October 25, 2026 (2027: March 28 – October 31)</li>
+                <li><b>Sydney &amp; Melbourne:</b> October 4, 2026 – April 4, 2027</li>
+                <li><b>Korea, Japan, China, India, Southeast Asia:</b> no daylight saving time</li>
+            </ul>
+
+            <h2>Planning calls across time zones</h2>
+            <ul>
+                <li><b>New York ↔ London:</b> 5 hours apart most of the year — New York 9 am is London 2 pm.</li>
+                <li><b>New York ↔ Los Angeles:</b> 3 hours apart — a call at 12 pm in New York is 9 am in LA.</li>
+                <li><b>London ↔ New Delhi:</b> 5 h 30 min apart in winter, 4 h 30 min in summer.</li>
+                <li><b>Los Angeles ↔ Sydney:</b> the date is usually a day ahead in Sydney — check the day as well as the time.</li>
+            </ul>
+            <p>Put a date and time into the <b>time converter</b> above to see every city at once, with work hours highlighted.</p>
+
+            <h2>FAQ</h2>
+            <div class="tp-faq">
+                <details><summary>What time is it in New York (LA, London…) right now?</summary><p>The world clock at the top of this page shows the current time, updating every second, with daylight saving time applied automatically. Add any missing city from [+ Add a city].</p></details>
+                <details><summary>Why is India 30 minutes off?</summary><p>The whole of India uses one time zone, UTC+5:30, so it is a half hour off from most neighbours. Nepal even uses UTC+5:45.</p></details>
+                <details><summary>What does "Keep on top" do?</summary><p>It opens a small window with your cities' times that stays above other windows (Chrome and Edge). Drag its top bar to move it to another monitor. Other browsers open a normal small window.</p></details>
+                <details><summary>Where does the time come from?</summary><p>It is calculated in your browser from your device clock and the time zone data built into the browser, with nothing downloaded. If your device clock is right, the times are right.</p></details>
+            </div>
+        </article>
+
+        <nav class="tp-related" aria-label="Other tools">
+            <div class="tp-related-head"><h2>Try other tools</h2><a href="tools-en.html">See all tools →</a></div>
+            <div class="th-grid">
+                <a class="th-card" href="timer-en.html"><span class="th-ic c10" aria-hidden="true">⏱️</span><span class="th-text"><b>Timer · Stopwatch</b><small>Alarms, Pomodoro, intervals</small></span></a>
+                <a class="th-card" href="age-en.html"><span class="th-ic c2" aria-hidden="true">📅</span><span class="th-text"><b>Age &amp; D-day</b><small>Date calculator</small></span></a>
+                <a class="th-card" href="fx-en.html"><span class="th-ic c8" aria-hidden="true">💱</span><span class="th-text"><b>Exchange rates</b><small>USD, JPY, EUR ↔ KRW</small></span></a>
+                <a class="th-card" href="calc-en.html"><span class="th-ic c11" aria-hidden="true">🧮</span><span class="th-text"><b>Calculator</b><small>Scientific, history</small></span></a>
+            </div>
+        </nav>
+    </main>
+
+    <footer class="bp-foot">
+        <a href="index-en.html">Home</a><a href="tools-en.html">Tools</a><a href="blog-en.html">Blog</a><a href="about-en.html">About</a><a href="privacy-en.html">Privacy Policy</a><a href="contact-en.html">Contact</a>
+        <div>Copyright © 2026 WowEzBox. All rights reserved.</div>
+    </footer>
+
+    <script src="worldtime.js"></script>
+</body>
+</html>

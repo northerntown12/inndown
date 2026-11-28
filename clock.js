@@ -63,6 +63,10 @@ window.T = window.T || function (ko) { return ko; };   /* lang.js가 없어도 �
         ".dc-slot:hover .dc-grip::before { opacity: .9; }",
         ".dc-grip:hover::before { opacity: 1; background: #b9b6ff; width: 46px; }",
         ".dc-home.dc-split .dc-grip { visibility: hidden; }",
+        /* 2026-11-28: 아날로그 왼쪽 위 "세계 ⤢" → 세계 시간 페이지 (계산기 "크게 ⤢"와 같은 방식, 새 창) */
+        ".dc-more { position: absolute; left: 5px; top: 5px; z-index: 3; padding: 0 6px; border-radius: 999px; font-size: 10px; line-height: 16px; font-weight: 700; text-decoration: none; white-space: nowrap; color: #f2d9c4; background: rgba(8, 18, 40, 0.55); border: 1px solid rgba(242, 192, 143, 0.55); opacity: 0.8; transition: opacity .15s, background .15s; }",
+        ".dc-more:hover, .dc-more:focus-visible { opacity: 1; background: #f2c08f; color: #0b1d3f; }",
+        ".dc-box.dc-away .dc-more { display: none; }",
         /* 떠나간 자리: 점선 칸 + 작은 안내 (누르면 돌아와요) */
         ".dc-ph { display: none; position: absolute; inset: 0; box-sizing: border-box; border: 1px dashed #bbb; border-radius: 8px; padding: 4px; align-items: center; justify-content: center; text-align: center; font-size: 10px; line-height: 1.35; color: #888; cursor: pointer; overflow: hidden; }",
         ".dc-box.dc-away .dc-ph { display: flex; }",
@@ -238,6 +242,15 @@ window.T = window.T || function (ko) { return ko; };   /* lang.js가 없어도 �
         T("끌어서 옮기기 · 더블클릭: 따로 띄우기", "Drag to move · Double-click: pop out"),
         T("숫자 시계가 다른 곳에 있어요. 누르면 돌아와요", "The digital clock is elsewhere. Click to bring it back"));
     var PIECES = [ANA, DIG];
+    // 2026-11-28: 세계 시간 페이지로 가는 작은 단추 (아날로그 왼쪽 위)
+    var more = document.createElement("a");
+    more.className = "uc-more dc-more";
+    more.href = T("worldtime.html", "worldtime-en.html");
+    more.target = "_blank";
+    more.rel = "noopener";
+    more.title = T("세계 시간 크게 보기 (뉴욕·런던·파리 지금 몇 시?)", "Open the world clock (New York, London, Paris…)");
+    more.textContent = T("세계 ⤢", "World ⤢");
+    ANA.box.appendChild(more);
     var grip = document.createElement("div");
     grip.className = "dc-grip";
     grip.title = T("끌면 둘 다 같이 옮겨요 · 더블클릭: 같이 띄우기", "Drag to move both · Double-click: pop out both");

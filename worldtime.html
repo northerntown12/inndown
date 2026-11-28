@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <script src="lang.js"></script>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>세계 시간 · 세계 시계 – 뉴욕·런던·파리·LA 지금 몇 시? 시차 계산 · WowEzBox</title>
+    <meta name="description" content="뉴욕, LA, 런던, 파리, 로마, 뉴델리, 시드니, 도쿄 등 세계 주요 도시의 지금 시간을 한눈에 보세요. 서울과의 시차, 서머타임 자동 반영, 회의 시간 맞추기, 다른 창 위에 늘 떠 있는 작은 세계 시계까지.">
+    <!-- 2026-11-28: 검색·공유용 정보 -->
+    <link rel="canonical" href="https://wowezbox.com/worldtime.html">
+    <link rel="alternate" hreflang="ko" href="https://wowezbox.com/worldtime.html">
+    <link rel="alternate" hreflang="en" href="https://wowezbox.com/worldtime-en.html">
+    <link rel="alternate" hreflang="x-default" href="https://wowezbox.com/worldtime.html">
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="WowEzBox">
+    <meta property="og:locale" content="ko_KR">
+    <meta property="og:title" content="세계 시간 · 세계 시계 – 뉴욕·런던·파리·LA 지금 몇 시? · WowEzBox">
+    <meta property="og:description" content="세계 주요 도시의 지금 시간과 서울과의 시차를 한눈에. 서머타임 자동 반영, 회의 시간 맞추기, 항상 위에 뜨는 작은 세계 시계.">
+    <meta property="og:url" content="https://wowezbox.com/worldtime.html">
+    <meta property="og:image" content="https://wowezbox.com/og-image.jpg">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta name="twitter:card" content="summary_large_image">
+    <script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "WebApplication", "name": "세계 시간 · 세계 시계", "url": "https://wowezbox.com/worldtime.html", "description": "세계 주요 도시의 지금 시간과 서울과의 시차, 서머타임 자동 반영, 회의 시간 맞추기.", "applicationCategory": "UtilitiesApplication", "operatingSystem": "Any", "inLanguage": "ko", "browserRequirements": "Requires JavaScript", "offers": {"@type": "Offer", "price": "0", "priceCurrency": "KRW"}}, {"@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "홈", "item": "https://wowezbox.com/"}, {"@type": "ListItem", "position": 2, "name": "생활 도구", "item": "https://wowezbox.com/tools.html"}, {"@type": "ListItem", "position": 3, "name": "세계 시간", "item": "https://wowezbox.com/worldtime.html"}]}]}</script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Chewy&family=Noto+Sans+KR:wght@400;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="blog.css">
+    <link rel="stylesheet" href="tools-page.css">
+</head>
+<body class="blog-page tool-page theme-world">
+    <header class="bp-top">
+        <div class="bp-top-in">
+            <a class="bp-brand" href="index.html">WowEzBox<small>생활 도구</small></a>
+            <a class="bp-home" href="index.html">← 홈으로</a>
+        </div>
+    </header>
+
+    <main class="tp-main">
+        <nav class="tp-crumb" aria-label="현재 위치"><ol><li><a href="index.html">홈</a></li><li><a href="tools.html">생활 도구</a></li><li><span aria-current="page">세계 시간</span></li></ol></nav>
+        <nav class="tp-tabs" aria-label="생활 도구"><a href="tools.html">🧰 전체 도구</a><a href="calc.html">🧮 계산기</a><a href="worldtime.html" class="on" aria-current="page">🌐 세계 시간</a><a href="units.html">📏 단위 환산</a><a href="fx.html">💱 환율</a><a href="percent.html">🏷️ 퍼센트</a><a href="timer.html">⏱️ 타이머</a><a href="age.html">📅 만 나이 · D-day</a><a href="severance.html">💼 퇴직금</a><a href="wage.html">💰 시급·주휴수당</a><a href="charcount.html">✍️ 글자 수</a><a href="loan.html">🏦 대출 이자</a></nav>
+        <div class="tp-head">
+            <span class="tp-kicker">생활 도구</span>
+            <h1>세계 시간 · 세계 시계</h1>
+            <p>뉴욕, LA, 런던, 파리, 로마, 뉴델리, 시드니처럼 많이 찾는 도시의 지금 시간을 한눈에 보세요. 서울과 몇 시간 차이 나는지, 서머타임 중인지도 바로 알려 드려요.</p>
+        </div>
+
+        <section class="tp-panel wt-panel" aria-label="세계 주요 도시 지금 시간">
+            <div class="wt-bar">
+                <h2>🌐 지금 세계 시간</h2>
+                <div class="wt-tools">
+                    <select id="wtAdd" class="wt-add" aria-label="도시 추가"></select>
+                    <button type="button" class="tp-btn" id="wtFmt">오전·오후로 보기</button>
+                    <button type="button" class="tp-btn" id="wtPip">📌 항상 위에 띄우기</button>
+                    <button type="button" class="tp-btn wt-reset" id="wtReset" title="처음 도시 목록으로">↺</button>
+                </div>
+            </div>
+            <div class="wt-grid" id="wtGrid"></div>
+            <p class="wt-help">도시 카드를 누르면 그 도시를 <b>기준</b>으로 시차를 보여 드려요. ×로 빼고, [+ 도시 추가]로 넣을 수 있어요. 고른 도시는 이 기기에 기억돼요.</p>
+        </section>
+
+        <section class="tp-card wt-convcard" aria-labelledby="wt-conv-h">
+            <h2 id="wt-conv-h">🕒 시간 바꿔 보기 · 회의 시간 맞추기</h2>
+            <div class="tp-fields">
+                <label class="tp-field"><span>이 도시가</span><select id="wtConvCity"></select></label>
+                <label class="tp-field"><span>날짜</span><input type="date" id="wtConvDate"></label>
+                <label class="tp-field"><span>시각</span><input type="time" id="wtConvTime"></label>
+                <button type="button" class="tp-btn solid" id="wtConvNow">지금</button>
+            </div>
+            <div id="wtConvOut" class="wt-convout"></div>
+            <p class="tp-small">위 목록의 도시들이 그때 몇 시인지 보여 드려요. 업무 시간(9시~18시)은 초록, 한밤은 남색으로 표시해요.</p>
+        </section>
+
+        <article class="tp-article">
+            <h2>서울과의 시차 한눈에</h2>
+            <p>서울은 서머타임이 없어서 일 년 내내 같은 시간을 써요. 그런데 미국·유럽·호주는 서머타임이 있어서 계절마다 서울과의 시차가 1시간씩 달라져요. 아래 표는 2026년 기준이에요(위의 세계 시계는 날짜에 맞춰 저절로 계산해요).</p>
+            <table>
+                <thead><tr><th>도시</th><th class="num">겨울 (1월)</th><th class="num">여름 (7월)</th><th>메모</th></tr></thead>
+                <tbody>
+                    <tr><td>뉴욕 · 토론토</td><td class="num">−14시간</td><td class="num">−13시간</td><td>미국 동부</td></tr>
+                    <tr><td>시카고</td><td class="num">−15시간</td><td class="num">−14시간</td><td>미국 중부</td></tr>
+                    <tr><td>LA · 샌프란시스코 · 밴쿠버</td><td class="num">−17시간</td><td class="num">−16시간</td><td>미국 서부</td></tr>
+                    <tr><td>하와이 (호놀룰루)</td><td class="num">−19시간</td><td class="num">−19시간</td><td>서머타임 없음</td></tr>
+                    <tr><td>런던</td><td class="num">−9시간</td><td class="num">−8시간</td><td>영국</td></tr>
+                    <tr><td>파리 · 로마 · 베를린 · 마드리드</td><td class="num">−8시간</td><td class="num">−7시간</td><td>서유럽 대부분</td></tr>
+                    <tr><td>이스탄불 · 모스크바</td><td class="num">−6시간</td><td class="num">−6시간</td><td>서머타임 없음</td></tr>
+                    <tr><td>두바이</td><td class="num">−5시간</td><td class="num">−5시간</td><td>서머타임 없음</td></tr>
+                    <tr><td>뉴델리</td><td class="num">−3시간 30분</td><td class="num">−3시간 30분</td><td>30분 단위 시간대</td></tr>
+                    <tr><td>방콕 · 하노이 · 자카르타</td><td class="num">−2시간</td><td class="num">−2시간</td><td></td></tr>
+                    <tr><td>베이징 · 홍콩 · 싱가포르 · 타이베이 · 마닐라 · 발리</td><td class="num">−1시간</td><td class="num">−1시간</td><td></td></tr>
+                    <tr><td>도쿄 · 오사카</td><td class="num">같음</td><td class="num">같음</td><td></td></tr>
+                    <tr><td>괌</td><td class="num">+1시간</td><td class="num">+1시간</td><td></td></tr>
+                    <tr><td>시드니 · 멜버른</td><td class="num">+2시간</td><td class="num">+1시간</td><td>남반구라 서머타임이 거꾸로</td></tr>
+                    <tr><td>오클랜드</td><td class="num">+4시간</td><td class="num">+3시간</td><td>남반구</td></tr>
+                </tbody>
+            </table>
+            <p class="tp-tip">−는 서울보다 늦다는 뜻이에요. 예를 들어 겨울에 서울이 오후 3시면 뉴욕은 14시간 전인 <b>새벽 1시</b>(같은 날)예요.</p>
+
+            <h2>서머타임(일광 절약 시간)이란?</h2>
+            <p>해가 긴 계절에 시계를 1시간 앞당겨 쓰는 제도예요. 서머타임이 시작되면 그 나라와 서울의 시차가 1시간 줄어들어요(남반구 호주는 반대 계절). 2026년 날짜는 이래요.</p>
+            <ul>
+                <li><b>미국 · 캐나다:</b> 3월 8일 ~ 11월 1일 (2027년은 3월 14일 ~ 11월 7일)</li>
+                <li><b>영국 · 유럽:</b> 3월 29일 ~ 10월 25일 (2027년은 3월 28일 ~ 10월 31일)</li>
+                <li><b>호주 시드니 · 멜버른:</b> 2026년 10월 4일 ~ 2027년 4월 4일</li>
+                <li><b>한국 · 일본 · 중국 · 인도 · 동남아:</b> 서머타임 없음</li>
+            </ul>
+
+            <h2>회의·통화 시간 잡기 요령</h2>
+            <ul>
+                <li><b>미국 동부(뉴욕)와:</b> 서울 오후 10~11시 = 뉴욕 아침 8~9시(겨울), 9~10시(여름). 또는 서울 아침 7~8시 = 뉴욕 전날 저녁.</li>
+                <li><b>영국(런던)과:</b> 서울 오후 5~6시 = 런던 아침 8~9시(겨울), 9~10시(여름).</li>
+                <li><b>유럽(파리·로마)과:</b> 서울 오후 4~6시 = 유럽 아침 8~10시(겨울).</li>
+                <li><b>미국 서부(LA)와:</b> 서울 아침 8~9시 = LA 전날 오후 3~4시(겨울). 날짜가 하루 다르니 꼭 확인하세요.</li>
+            </ul>
+            <p>위의 <b>[시간 바꿔 보기]</b>에 날짜와 시각을 넣으면 고른 도시들이 그때 몇 시인지, 업무 시간인지 한 번에 볼 수 있어요.</p>
+
+            <h2>자주 묻는 질문</h2>
+            <div class="tp-faq">
+                <details><summary>지금 뉴욕(LA, 런던…)은 몇 시예요?</summary><p>이 페이지 맨 위 세계 시계에 1초마다 바뀌는 지금 시각이 나와요. 서머타임도 날짜에 맞춰 저절로 반영돼요. 원하는 도시가 없으면 [+ 도시 추가]에서 골라 넣으세요.</p></details>
+                <details><summary>시차는 어떻게 계산해요?</summary><p>그 도시의 시각에서 서울 시각을 빼면 돼요. 서울보다 늦은 곳(미국·유럽)은 서울 시각에서 시차만큼 빼고, 빠른 곳(호주·뉴질랜드)은 더해요. 빼다가 0시보다 앞으로 가면 날짜가 하루 전으로 바뀌어요.</p></details>
+                <details><summary>인도는 왜 30분 차이가 나요?</summary><p>인도는 나라 전체가 UTC+5시간 30분 시간대 하나를 써요. 그래서 서울(UTC+9)과 3시간 30분 차이가 나요. 네팔(+5:45)처럼 15분 단위 시간대를 쓰는 곳도 있어요.</p></details>
+                <details><summary>"항상 위에 띄우기"는 뭐예요?</summary><p>고른 도시들의 시각을 작은 창으로 띄워서, 다른 프로그램을 써도 늘 위에 보이게 해 줘요(크롬·엣지). 창 윗부분을 잡고 끌면 다른 모니터로도 옮길 수 있어요. 다른 브라우저에서는 보통 작은 창으로 떠요.</p></details>
+                <details><summary>시간은 어디서 가져와요?</summary><p>지금 쓰는 기기(컴퓨터·폰)의 시계와 브라우저에 들어 있는 세계 시간대 정보로 직접 계산해요. 인터넷으로 따로 받아 오지 않아서 빠르고, 기기 시계가 맞으면 정확해요.</p></details>
+            </div>
+        </article>
+
+        <nav class="tp-related" aria-label="다른 도구">
+            <div class="tp-related-head"><h2>다른 도구도 써 보세요</h2><a href="tools.html">전체 도구 보기 →</a></div>
+            <div class="th-grid">
+                <a class="th-card" href="timer.html"><span class="th-ic c10" aria-hidden="true">⏱️</span><span class="th-text"><b>타이머 · 스톱워치</b><small>알람·뽀모도로·인터벌</small></span></a>
+                <a class="th-card" href="age.html"><span class="th-ic c2" aria-hidden="true">📅</span><span class="th-text"><b>만 나이 · D-day</b><small>날짜 계산</small></span></a>
+                <a class="th-card" href="fx.html"><span class="th-ic c8" aria-hidden="true">💱</span><span class="th-text"><b>환율 계산기</b><small>달러·엔·유로 ↔ 원화</small></span></a>
+                <a class="th-card" href="calc.html"><span class="th-ic c11" aria-hidden="true">🧮</span><span class="th-text"><b>계산기</b><small>공학용·계산 기록</small></span></a>
+            </div>
+        </nav>
+    </main>
+
+    <footer class="bp-foot">
+        <a href="index.html">홈</a><a href="tools.html">생활 도구</a><a href="blog.html">블로그</a><a href="about.html">소개</a><a href="privacy.html">개인정보처리방침</a><a href="contact.html">연락 이메일</a>
+        <div>Copyright © 2026 WowEzBox. All rights reserved.</div>
+    </footer>
+
+    <script src="worldtime.js"></script>
+</body>
+</html>
