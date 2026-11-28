@@ -63,10 +63,6 @@ window.T = window.T || function (ko) { return ko; };   /* lang.js가 없어도 �
         ".dc-slot:hover .dc-grip::before { opacity: .9; }",
         ".dc-grip:hover::before { opacity: 1; background: #b9b6ff; width: 46px; }",
         ".dc-home.dc-split .dc-grip { visibility: hidden; }",
-        /* 2026-11-28: 아날로그 왼쪽 위 "세계 ⤢" → 세계 시간 페이지 (계산기 "크게 ⤢"와 같은 방식, 새 창) */
-        ".dc-more { position: absolute; left: 5px; top: 5px; z-index: 3; padding: 0 6px; border-radius: 999px; font-size: 10px; line-height: 16px; font-weight: 700; text-decoration: none; white-space: nowrap; color: #f2d9c4; background: rgba(8, 18, 40, 0.55); border: 1px solid rgba(242, 192, 143, 0.55); opacity: 0.8; transition: opacity .15s, background .15s; }",
-        ".dc-more:hover, .dc-more:focus-visible { opacity: 1; background: #f2c08f; color: #0b1d3f; }",
-        ".dc-box.dc-away .dc-more { display: none; }",
         /* 떠나간 자리: 점선 칸 + 작은 안내 (누르면 돌아와요) */
         ".dc-ph { display: none; position: absolute; inset: 0; box-sizing: border-box; border: 1px dashed #bbb; border-radius: 8px; padding: 4px; align-items: center; justify-content: center; text-align: center; font-size: 10px; line-height: 1.35; color: #888; cursor: pointer; overflow: hidden; }",
         ".dc-box.dc-away .dc-ph { display: flex; }",
@@ -91,6 +87,7 @@ window.T = window.T || function (ko) { return ko; };   /* lang.js가 없어도 �
         ".dc-mobile { --dc-w: " + MOBILE_CLOCK_WIDTH + "px; --dc-h: calc(var(--dc-w) * " + CLOCK_H_RATIO + "); --dc-gap: " + DC_GAP_MOBILE + "px; --dc-dig-h: calc(var(--dc-w) * " + (DIG_VB_H / VB_W) + "); margin: 0 0 20px; position: relative; z-index: 1; }",
         ".dc-mobile .dc-home { position: relative; right: auto; width: 100%; gap: 8px; }",
         ".dc-mobile .dc-grip { visibility: hidden; }",
+        ".dc-mobile .dc-ph { font-size: 8px; line-height: 1.25; padding: 2px; }",
         ".dc-mobile .dc-note-text { font-size: min(21px, 13cqw); padding: 8% 5px 0 12%; }"
     ].join("\n");
     document.head.appendChild(style);
@@ -242,15 +239,6 @@ window.T = window.T || function (ko) { return ko; };   /* lang.js가 없어도 �
         T("끌어서 옮기기 · 더블클릭: 따로 띄우기", "Drag to move · Double-click: pop out"),
         T("숫자 시계가 다른 곳에 있어요. 누르면 돌아와요", "The digital clock is elsewhere. Click to bring it back"));
     var PIECES = [ANA, DIG];
-    // 2026-11-28: 세계 시간 페이지로 가는 작은 단추 (아날로그 왼쪽 위)
-    var more = document.createElement("a");
-    more.className = "uc-more dc-more";
-    more.href = T("worldtime.html", "worldtime-en.html");
-    more.target = "_blank";
-    more.rel = "noopener";
-    more.title = T("세계 시간 크게 보기 (뉴욕·런던·파리 지금 몇 시?)", "Open the world clock (New York, London, Paris…)");
-    more.textContent = T("세계 ⤢", "World ⤢");
-    ANA.box.appendChild(more);
     var grip = document.createElement("div");
     grip.className = "dc-grip";
     grip.title = T("끌면 둘 다 같이 옮겨요 · 더블클릭: 같이 띄우기", "Drag to move both · Double-click: pop out both");
@@ -528,16 +516,14 @@ window.T = window.T || function (ko) { return ko; };   /* lang.js가 없어도 �
     document.addEventListener("visibilitychange", update);
     tick();
 
-    /* ---------- 2026-11-28 밤: 따로 띄운 시계는 "항상 위" 창 하나에 ----------
-       사용자 요청: 디지털·아날로그 모두 언제나 다른 창 위에 보이게, 옆 모니터로 확실히 넘어가게.
-       · "항상 위"로 뜨는 창은 브라우저에서 Document Picture-in-Picture(크롬·엣지 116+) 하나뿐이고,
-         한 페이지에 한 번에 하나만 열 수 있어요. → 아날로그·디지털을 따로 띄우면 같은 "항상 위" 창에 같이 들어가요.
-       · 이 창은 윗부분(제목줄)을 잡고 끌면 옆 모니터로 항상 넘어가요(운영체제가 옮겨 줌). 크기를 바꾸면 시계도 같이 커지고,
-         가로로 넓히면 아날로그·디지털이 옆으로 나란히, 세로로 길게 하면 위아래로 놓여요.
-       · 창 안에서 조각을 더블클릭하면 그 조각만 홈으로 돌아와요. 창을 닫으면 모두 돌아와요.
-       · "항상 위" 창을 못 쓰는 브라우저(파이어폭스·사파리 등)는 보통 작은 창(팝업)으로 띄워요(항상 위는 아님). */
-    var floatWin = null;          // 지금 열려 있는 따로 떠 있는 창 (하나)
-    var floatIsPip = false;
+    /* ---------- 2026-11-28 밤: 따로 띄운 시계 ----------
+       · 아날로그·디지털을 따로 끌어내면 **각자 다른 창**에 떠요. 브라우저가 "항상 위" 창(Document PiP)은 하나만 허락해서,
+         먼저 나간 조각이 "항상 위" 창, 그다음 조각은 보통 작은 창(팝업)이 돼요.
+       · 두 창을 끌어서 **서로 닿거나 겹치게 하면** 그때 한 창으로 합쳐져요("항상 위" 창 쪽으로). 저절로는 합치지 않아요.
+       · 둘 사이 손잡이로 같이 끌어내면 처음부터 한 창에 같이 들어가요.
+       · 창 안에서 조각을 더블클릭하면 그 조각만 홈으로, 창을 닫으면 그 창의 조각이 홈으로 돌아와요.
+       · 폰: 손가락으로 끌어서 화면 안 아무 데나 옮길 수 있어요(따로 창은 없음). 더블탭하면 원래 자리로. */
+    var WINS = [];                 // 떠 있는 창들: { w, isPip, x0, y0, moved }
 
     function hintUpdate() {
         if (DIG.win) hint.textContent = HINT_WIN;
@@ -551,6 +537,9 @@ window.T = window.T || function (ko) { return ko; };   /* lang.js가 없어도 �
         p.wrap.style.left = p.wrap.style.top = p.wrap.style.right = p.wrap.style.bottom = p.wrap.style.width = "";
     }
     function inWin(w) { return PIECES.filter(function (p) { return p.win === w; }); }
+    function winRec(w) { for (var i = 0; i < WINS.length; i++) if (WINS[i].w === w) return WINS[i]; return null; }
+    function dropWin(w) { WINS = WINS.filter(function (r) { return r.w !== w; }); }
+    function isMobile() { return window.matchMedia(MOBILE_QUERY).matches; }
 
     // 조각을 홈 자리로 (창에 다른 조각이 남아 있으면 창은 그대로, 비면 창을 닫아요)
     function backHome(p) {
@@ -560,7 +549,7 @@ window.T = window.T || function (ko) { return ko; };   /* lang.js가 없어도 �
         if (p.wrap.parentNode !== p.box) p.box.insertBefore(p.wrap, p.ph);
         p.box.classList.remove("dc-away");
         if (w) {
-            if (!inWin(w).length) { if (w === floatWin) floatWin = null; if (!w.closed) { try { w.close(); } catch (e) {} } }
+            if (!inWin(w).length) { dropWin(w); if (!w.closed) { try { w.close(); } catch (e) {} } }
             else layoutWin(w, false);
         }
         hintUpdate();
@@ -574,7 +563,6 @@ window.T = window.T || function (ko) { return ko; };   /* lang.js가 없어도 �
         if (list.length === 2) return { w: 240, h: Math.round(240 / ANA_RATIO + 240 / DIG_RATIO) + 6 };
         return list[0] === ANA ? { w: 240, h: Math.round(240 / ANA_RATIO) + 6 } : { w: 340, h: Math.round(340 / DIG_RATIO) + 6 };
     }
-    // 창 안 모양: 조각 수(body.n1/n2)와 창 모양(가로로 넓으면 나란히)에 맞춰 크기가 저절로 맞춰져요
     var WIN_CSS =
         "html,body{margin:0;height:100%;background:#16181d;overflow:hidden}" +
         "body{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0}" +
@@ -582,18 +570,14 @@ window.T = window.T || function (ko) { return ko; };   /* lang.js가 없어도 �
         ".dc-svg{display:block;width:100%;height:auto}" +
         ".dc-ana{border-radius:5px}.dc-dig{border-radius:7px}" +
         ".dc-ana,.dc-dig{box-shadow:0 0 0 1.5px #dfe3ea,0 0 0 2.5px rgba(0,0,0,.45)}" +
-        // 하나만
         "body.n1 .dc-ana{width:min(calc(100vw - 6px),calc((100vh - 6px)*" + ANA_RATIO.toFixed(4) + "))}" +
         "body.n1 .dc-dig{width:min(calc(100vw - 6px),calc((100vh - 6px)*" + DIG_RATIO.toFixed(4) + "))}" +
-        // 둘: 위아래(기본)
         "body.n2 .dc-ana,body.n2 .dc-dig{width:min(calc(100vw - 6px),calc((100vh - 6px)/" + (1 / ANA_RATIO + 1 / DIG_RATIO).toFixed(4) + "))}" +
-        // 둘: 창이 가로로 넓으면 옆으로 나란히 (높이를 맞춰서)
         "@media (min-aspect-ratio: 7/4){body.n2{flex-direction:row}" +
         "body.n2 .dc-ana{width:auto;height:min(calc(100vh - 6px),calc((100vw - 6px)/" + (ANA_RATIO + DIG_RATIO).toFixed(4) + "))}" +
         "body.n2 .dc-dig{width:auto;height:min(calc(100vh - 6px),calc((100vw - 6px)/" + (ANA_RATIO + DIG_RATIO).toFixed(4) + "))}" +
         "body.n2 .dc-wrap .dc-svg{width:auto;height:100%}}";
 
-    // 창 안 조각 순서(아날로그 먼저)·모양 갱신, 필요하면 창 크기도 맞춰요
     function layoutWin(w, resize) {
         var list = inWin(w), doc = w.document;
         list.sort(function (a, b) { return a === ANA ? -1 : b === ANA ? 1 : 0; });
@@ -605,7 +589,6 @@ window.T = window.T || function (ko) { return ko; };   /* lang.js가 없어도 �
         }
     }
 
-    // 창 준비(한 번만): 모양, 제목, 닫힐 때 돌려보내기
     function setupWindow(w, isPip) {
         var doc = w.document;
         var font = document.querySelector('link[href*="fonts.googleapis.com/css2"]');
@@ -618,47 +601,95 @@ window.T = window.T || function (ko) { return ko; };   /* lang.js가 없어도 �
         function closed() {
             if (done) return;
             done = true;
-            if (floatWin === w) floatWin = null;
+            dropWin(w);
             inWin(w).forEach(function (p) { p.win = null; backHome(p); });
         }
         w.addEventListener("pagehide", closed);
         w.addEventListener("beforeunload", closed);
         if (!isPip) { var chk = setInterval(function () { if (w.closed) { clearInterval(chk); closed(); } }, 700); }
-        floatWin = w;
-        floatIsPip = isPip;
+        var rec = { w: w, isPip: isPip, x0: null, y0: null, moved: false };
+        WINS.push(rec);
+        setTimeout(function () { try { rec.x0 = w.screenX; rec.y0 = w.screenY; } catch (e) {} }, 600);   // 처음 자리 (옮겼는지 알려고)
+        watchMerge();
     }
 
-    // 조각들을 따로 떠 있는 창으로 (이미 창이 있으면 그 창에 더해요). 성공하면 true
-    async function openFloating(list, sx, sy) {
-        var w = floatWin && !floatWin.closed ? floatWin : null;
-        if (!w) {
-            var size = winSize(list);
-            if (CAN_PIP) {
-                try {
-                    w = await window.documentPictureInPicture.requestWindow({ width: size.w, height: size.h });
-                    setupWindow(w, true);
-                } catch (e) { w = null; }
-            }
-            if (!w) {   // "항상 위" 창을 못 쓰면 보통 작은 창
-                var feat = "popup=yes,width=" + size.w + ",height=" + size.h;
-                if (sx != null) feat += ",left=" + Math.round(sx - size.w / 2) + ",top=" + Math.round(sy - 30);
-                try { w = window.open("", "dcClockWin", feat); } catch (e) { w = null; }
-                if (!w) return false;
-                try { w.document.body.innerHTML = ""; } catch (e) { return false; }
-                setupWindow(w, false);
-            }
-            list.forEach(function (p) { clearFloat(p); p.win = w; sendAway(p); });
-            layoutWin(w, false);
-        } else {
-            list.forEach(function (p) { clearFloat(p); p.win = w; sendAway(p); });
-            layoutWin(w, true);   // 둘이 되면 창을 두 개 들어갈 크기로
+    function rectOf(w) {
+        try { return { x: w.screenX, y: w.screenY, w: w.outerWidth, h: w.outerHeight }; } catch (e) { return null; }
+    }
+    function overlaps(a, b, pad) {
+        return a.x < b.x + b.w + pad && b.x < a.x + a.w + pad && a.y < b.y + b.h + pad && b.y < a.y + a.h + pad;
+    }
+
+    // 팝업 열기 — 이미 떠 있는 창과 겹치지 않는 자리에 (겹쳐서 열리면 바로 합쳐지는 일이 없게)
+    function openPopup(list, sx, sy) {
+        var size = winSize(list);
+        var left = sx != null ? Math.round(sx - size.w / 2) : null, top = sy != null ? Math.round(sy - 30) : null;
+        if (left != null) {
+            WINS.forEach(function (r) {
+                var o = rectOf(r.w);
+                if (o && o.w && overlaps({ x: left, y: top, w: size.w + 16, h: size.h + 80 }, o, 12)) {
+                    left = o.x - size.w - 40 > (screen.availLeft || 0) ? o.x - size.w - 40 : o.x + o.w + 24;
+                }
+            });
         }
+        var feat = "popup=yes,width=" + size.w + ",height=" + size.h + (left != null ? ",left=" + left + ",top=" + top : "");
+        var w = null;
+        try { w = window.open("", "dcClock_" + list.map(function (p) { return p.key; }).join("_"), feat); } catch (e) { w = null; }
+        if (!w) return null;
+        try { w.document.body.innerHTML = ""; } catch (e) { return null; }
+        setupWindow(w, false);
+        return w;
+    }
+
+    // 조각들을 새 창으로. 성공하면 true
+    async function openFloating(list, sx, sy) {
+        var w = null;
+        if (CAN_PIP && !window.documentPictureInPicture.window) {
+            var size = winSize(list);
+            try {
+                w = await window.documentPictureInPicture.requestWindow({ width: size.w, height: size.h });
+                setupWindow(w, true);
+            } catch (e) { w = null; }
+        }
+        if (!w) w = openPopup(list, sx, sy);
+        if (!w) return false;
+        list.forEach(function (p) { clearFloat(p); p.win = w; sendAway(p); });
+        layoutWin(w, false);
         hintUpdate();
         retime();
         return true;
     }
 
-    // 홈페이지 위에 떠 있게 (창을 못 띄울 때)
+    /* 두 창이 서로 닿거나 겹치면 하나로 합치기 (사용자가 창을 옮겼을 때만) */
+    var mergeTimer = null;
+    function watchMerge() {
+        if (mergeTimer) return;
+        mergeTimer = setInterval(function () {
+            WINS = WINS.filter(function (r) { return !r.w.closed; });
+            if (WINS.length < 2) { clearInterval(mergeTimer); mergeTimer = null; return; }
+            WINS.forEach(function (r) {
+                var o = rectOf(r.w);
+                if (o && r.x0 != null && (Math.abs(o.x - r.x0) > 6 || Math.abs(o.y - r.y0) > 6)) r.moved = true;
+            });
+            for (var i = 0; i < WINS.length; i++) for (var j = i + 1; j < WINS.length; j++) {
+                var a = WINS[i], b = WINS[j];
+                if (!a.moved && !b.moved) continue;
+                var ra = rectOf(a.w), rb = rectOf(b.w);
+                if (!ra || !rb || !ra.w || !rb.w) continue;
+                if (overlaps(ra, rb, 4)) { mergeWins(b.isPip && !a.isPip ? a : b, b.isPip && !a.isPip ? b : a); return; }
+            }
+        }, 300);
+    }
+    function mergeWins(src, dst) {   // src 창의 조각을 dst 창으로 옮기고 src는 닫아요
+        inWin(src.w).forEach(function (p) { p.win = dst.w; });
+        layoutWin(dst.w, true);
+        dropWin(src.w);
+        try { src.w.close(); } catch (e) {}
+        hintUpdate();
+        retime();
+    }
+
+    // 홈페이지 위에 떠 있게 (창을 못 띄울 때·폰)
     function floatInPage(p) {
         document.body.appendChild(p.wrap);
         p.wrap.classList.add("dc-float");
@@ -670,25 +701,25 @@ window.T = window.T || function (ko) { return ko; };   /* lang.js가 없어도 �
     async function toggle(list) {
         var away = list.filter(function (p) { return p.win || p.wrap.classList.contains("dc-float"); });
         if (away.length) { away.forEach(backHome); return; }
-        if (window.matchMedia(MOBILE_QUERY).matches) { list.forEach(floatInPage); return; }   // 폰: 작은 창 대신 화면 위에
+        if (isMobile()) { list.forEach(floatInPage); return; }   // 폰: 작은 창 대신 화면 위에
         var ok = await openFloating(list);
         if (!ok) list.forEach(floatInPage);
     }
 
-    /* ---------- 마우스로 끌어서 옮기기 (PC만) ----------
-       시계(또는 숫자 판)를 누른 채 움직이면 홈 칸에서 떨어져 나와 마우스를 따라오고, 놓은 자리에 머물러요.
-       끌다가 시계가 브라우저 창 가장자리를 3분의 1쯤 넘으면 → "항상 위" 창으로 옮겨 가요.
-       둘 사이 손잡이를 끌면 두 조각이 같이 움직여요. */
+    /* ---------- 끌어서 옮기기 (PC 마우스 + 폰 손가락) ----------
+       누른 채 움직이면 홈 칸에서 떨어져 나와 따라오고, 놓은 자리에 머물러요.
+       PC: 브라우저 창 가장자리를 3분의 1쯤 넘으면 따로 떠 있는 창으로. 폰: 화면 안에서만. */
     var drag = null;
-    var OUT_AT = 0.33;   // 시계가 창 밖으로 이만큼(3분의 1) 넘어가면 따로 떠 있는 창으로
+    var OUT_AT = 0.33;
     function canDrag(e, list) {
-        return e.button === 0 && e.pointerType === "mouse" && window.innerWidth > 768 &&
+        return (e.button === 0 || e.pointerType !== "mouse") &&
             list.every(function (p) { return !p.win && p.wrap.ownerDocument === document; });
     }
     function startDrag(e, list, captureEl) {
         if (!canDrag(e, list)) return;
         drag = {
             id: e.pointerId, x: e.clientX, y: e.clientY, moved: false, leaving: false, list: list, cap: captureEl,
+            noWin: isMobile() || e.pointerType !== "mouse",
             parts: list.map(function (p) {
                 var r = p.wrap.getBoundingClientRect();
                 return { p: p, dx: e.clientX - r.left, dy: e.clientY - r.top, w: r.width, h: r.height };
@@ -730,7 +761,6 @@ window.T = window.T || function (ko) { return ko; };   /* lang.js가 없어도 �
         drag = null;
         try { d.cap.releasePointerCapture(d.id); } catch (err) {}
         document.documentElement.classList.remove("dc-dragging");
-        // 창 안에서 놓았는데 시계가 가장자리 밖으로 걸쳐 있으면 안으로 들여요
         if (d.moved && !d.list.some(function (p) { return p.win; })) {
             d.parts.forEach(function (q) {
                 var w = q.p.wrap, r = w.getBoundingClientRect();
@@ -763,12 +793,12 @@ window.T = window.T || function (ko) { return ko; };   /* lang.js가 없어도 �
             var d = drag;
             openFloating(d.list, e.screenX, e.screenY).then(function (ok) {
                 if (ok) { if (drag === d) endDrag(); }
-                else if (drag === d) { d.leaving = false; d.noWin = true; }   // 못 띄우면 화면 안에서만
+                else if (drag === d) { d.leaving = false; d.noWin = true; }
             });
             return;
         }
         var sx = 0, sy = 0;
-        if (drag.noWin) {
+        if (drag.noWin) {   // 창을 못 띄우는 경우(폰 등)는 화면 안에 머물게
             if (g.l < 0) sx = -g.l; else if (g.r > window.innerWidth) sx = window.innerWidth - g.r;
             if (g.t < 0) sy = -g.t; else if (g.b > window.innerHeight) sy = window.innerHeight - g.b;
         }
@@ -777,24 +807,21 @@ window.T = window.T || function (ko) { return ko; };   /* lang.js가 없어도 �
     document.addEventListener("pointerup", endDrag);
     document.addEventListener("pointercancel", endDrag);
     window.addEventListener("resize", function () {
-        var moved = PIECES.filter(function (p) { return p.wrap.classList.contains("dc-moved"); });
-        if (!moved.length) return;
-        if (window.innerWidth <= 768) { moved.forEach(backHome); return; }
-        moved.forEach(function (p) {
+        PIECES.filter(function (p) { return p.wrap.classList.contains("dc-moved"); }).forEach(function (p) {
             var r = p.wrap.getBoundingClientRect();
             var x = Math.max(0, Math.min(r.left, window.innerWidth - r.width));
             var y = Math.max(0, Math.min(r.top, window.innerHeight - r.height));
             p.wrap.style.left = x + "px"; p.wrap.style.top = y + "px";
         });
     });
-    // 홈페이지를 닫거나 다른 곳으로 가면 따로 떠 있는 창도 닫아요
     window.addEventListener("pagehide", function () {
-        if (floatWin && !floatWin.closed) { try { floatWin.close(); } catch (e) {} }
+        WINS.forEach(function (r) { if (!r.w.closed) { try { r.w.close(); } catch (e) {} } });
     });
 
-    // 더블클릭: 창 안에서는 그 조각만 홈으로, 홈에서는 따로 띄우기
-    ANA.wrap.addEventListener("dblclick", function (e) { e.preventDefault(); toggle([ANA]); });
-    DIG.wrap.addEventListener("dblclick", function (e) { e.preventDefault(); toggle([DIG]); });
+    // 더블클릭(폰은 더블탭): 창 안·화면 위에서는 그 조각만 홈으로, 홈에서는 따로 띄우기
+    function onDbl(p) { return function (e) { e.preventDefault(); toggle([p]); }; }
+    ANA.wrap.addEventListener("dblclick", onDbl(ANA));
+    DIG.wrap.addEventListener("dblclick", onDbl(DIG));
     grip.addEventListener("dblclick", function (e) { e.preventDefault(); toggle([ANA, DIG]); });
     ANA.ph.addEventListener("click", function () { backHome(ANA); });
     DIG.ph.addEventListener("click", function () { backHome(DIG); });
