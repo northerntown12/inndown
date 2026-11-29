@@ -3,7 +3,7 @@
    - 목록: Google 트렌드 "실시간 인기"(한국), Cloudflare Worker(worker-trends.js)가 받아 줌
    - 검색어 글자를 누르면 구글 검색, 옆의 작은 N은 네이버 검색 (새 탭)
    - 3초마다 다음 검색어로 굴러감, ▾(또는 PC에서 마우스 올리기)로 1~10위 펼치기
-   - 30분마다 다시 받음. 못 받으면 줄 전체를 숨김(TRENDS_URL이 비어 있어도 숨김)
+   - 10분마다 다시 받음. 못 받으면 줄 전체를 숨김(TRENDS_URL이 비어 있어도 숨김)
    ========================================================= */
 (function () {
     "use strict";
@@ -12,7 +12,7 @@
     var TRENDS_URL = "https://square-hill-7399.sumerboy.workers.dev/";
 
     var ROLL_MS = 3000;            // 다음 검색어로 넘어가는 간격
-    var REFRESH_MS = 30 * 60000;   // 다시 받는 간격 (30분)
+    var REFRESH_MS = 10 * 60000;   // 다시 받는 간격 (10분, 2026-11-29 30분→10분)
 
     var bar = document.getElementById("trendBar");
     if (!bar) return;
@@ -56,7 +56,7 @@
         '<button type="button" class="tr-more" aria-expanded="false" aria-controls="trendPanel" aria-label="' + T("1~10위 펼치기", "Show top 10") + '">▾</button>' +
         '<div class="tr-panel" id="trendPanel" hidden>' +
             '<ol class="tr-top"></ol>' +
-            '<p class="tr-note">' + T("글자를 누르면 구글, <b>N</b>을 누르면 네이버에서 검색해요 · 30분마다 바뀌어요", "Tap a word to search Google, or <b>N</b> for Naver · Updates every 30 minutes") +
+            '<p class="tr-note">' + T("글자를 누르면 구글, <b>N</b>을 누르면 네이버에서 검색해요 · 10분마다 바뀌어요", "Tap a word to search Google, or <b>N</b> for Naver · Updates every 10 minutes") +
             ' · <a href="https://trends.google.com/trending?geo=KR" target="_blank" rel="noopener noreferrer">Data source: Google Trends</a></p>' +
         "</div>";
 
