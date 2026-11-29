@@ -191,3 +191,33 @@
     .tr-top .tr-item { height: 38px; }
 }
 @media (prefers-reduced-motion: reduce) { .tr-panel { animation: none; } }
+
+/* 2026-11-29 영문 홈: 미국 ⇄ 한국 단추 (trends.js가 만듦, 한국어 홈에는 없음) */
+.tr-geo {
+    flex: none; align-self: center;
+    display: inline-flex; margin: 0 4px 0 2px;
+    border: 1px solid #073BA6; border-radius: 999px; overflow: hidden;
+}
+.tr-geo button {
+    font: 800 0.64rem/1 "Montserrat", "Segoe UI", Arial, sans-serif; letter-spacing: 0.03em;
+    padding: 3px 7px; border: 0; cursor: pointer;
+    color: #073BA6; background: transparent;
+}
+.tr-geo button.on { color: #fff; background: #073BA6; }
+.tr-geo button:not(.on):hover { background: #e6ecf8; }
+.tr-fail { color: #8a7d68; font-weight: 600; }
+@media screen and (max-width: 768px), screen and (hover: none) and (pointer: coarse) and (max-width: 1000px) {
+    .tr-geo button { font-size: 0.74rem; padding: 5px 9px; }
+}
+/* 영문 홈은 영어 검색어가 길어서 좁은 화면에서 이름·시각을 줄여요 */
+@media (max-width: 1400px) {
+    html[lang^="en"] .tr-long { display: none; }
+    html[lang^="en"] .tr-short { display: inline; }
+    html[lang^="en"] .tr-time { display: none; }
+}
+@media screen and (max-width: 768px), screen and (hover: none) and (pointer: coarse) and (max-width: 1000px) {
+    html[lang^="en"] .tr-short { display: none; }          /* 폰: 🔥만 */
+    html[lang^="en"] .tr-label { padding: 0 9px; }
+    html[lang^="en"] .tr-geo { margin: 0 2px; }
+    html[lang^="en"] .tr-geo button { padding: 5px 7px; }
+}

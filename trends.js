@@ -4,6 +4,8 @@
    - 검색어 글자를 누르면 구글 검색, 옆의 작은 N은 네이버 검색 (새 탭)
    - 3초마다 다음 검색어로 굴러감, ▾(또는 PC에서 마우스 올리기)로 1~10위 펼치기
    - 10분마다 다시 받음. 못 받으면 줄 전체를 숨김(TRENDS_URL이 비어 있어도 숨김)
+   - 2026-11-29 영문 홈: 미국(US) 기본 + [US | KR] 단추로 한국, 고른 것 기억 trendGeo.v1.
+     영문 홈은 N(네이버) 단추 없이 글자 = 구글 검색만. 한국어 홈은 예전 그대로(한국만)
    ========================================================= */
 (function () {
     "use strict";
@@ -22,6 +24,9 @@
 
     var en = (document.documentElement.lang || "").indexOf("en") === 0;
     function T(ko, e) { return en ? e : ko; }
+    var geo = "KR";
+    if (en) { geo = "US"; try { if (localStorage.getItem("trendGeo.v1") === "KR") geo = "KR"; } catch (e) { /* 무시 */ } }
+    function srcUrl() { return "https://trends.google.com/trending?geo=" + geo; }
     var finePointer = window.matchMedia && window.matchMedia("(hover: hover) and (pointer: fine)").matches;
     var reduce = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
@@ -36,7 +41,7 @@
         return "<" + tag + ' class="tr-item">' +
             '<a class="tr-q" href="' + gUrl(it.q) + '" target="_blank" rel="noopener noreferrer" title="' + esc(T("구글에서 검색: ", "Search Google: ") + it.q) + '">' +
             '<b class="tr-rank">' + (i + 1) + "</b><span class=\"tr-word\">" + esc(it.q) + "</span></a>" +
-            '<a class="tr-n" href="' + nUrl(it.q) + '" target="_blank" rel="noopener noreferrer" title="' + esc(T("네이버에서 검색: ", "Search Naver: ") + it.q) + '" aria-label="' + esc(T("네이버에서 검색: ", "Search Naver: ") + it.q) + '">N</a>' +
+            (en ? "" : '<a class="tr-n" href="' + nUrl(it.q) + '" target="_blank" rel="noopener noreferrer" title="' + esc("네이버에서 검색: " + it.q) + '" aria-label="' + esc("네이버에서 검색: " + it.q) + '">N</a>') +
             "</" + tag + ">";
     }
     function timeLabel(iso) {
@@ -52,12 +57,13 @@
             '<span class="tr-fire" aria-hidden="true">🔥</span><span class="tr-long">' + T("지금 뜨는 검색어", "Trending now") + '</span><span class="tr-short">' + T("급상승", "Trending") + "</span>" +
         "</button>" +
         '<div class="tr-roll" aria-live="off"><ul class="tr-list"></ul></div>' +
+        (en ? '<span class="tr-geo" role="group" aria-label="Country"><button type="button" data-geo="US">US</button><button type="button" data-geo="KR">KR</button></span>' : "") +
         '<a class="tr-src" href="https://trends.google.com/trending?geo=KR" target="_blank" rel="noopener noreferrer" title="Data source: Google Trends"><span class="tr-time"></span><span class="tr-by">Google<span class="tr-by2"> ' + T("트렌드", "Trends") + "</span></span></a>" +
         '<button type="button" class="tr-more" aria-expanded="false" aria-controls="trendPanel" aria-label="' + T("1~10위 펼치기", "Show top 10") + '">▾</button>' +
         '<div class="tr-panel" id="trendPanel" hidden>' +
             '<ol class="tr-top"></ol>' +
-            '<p class="tr-note">' + T("글자를 누르면 구글, <b>N</b>을 누르면 네이버에서 검색해요 · 10분마다 바뀌어요", "Tap a word to search Google, or <b>N</b> for Naver · Updates every 10 minutes") +
-            ' · <a href="https://trends.google.com/trending?geo=KR" target="_blank" rel="noopener noreferrer">Data source: Google Trends</a></p>' +
+            '<p class="tr-note">' + T("글자를 누르면 구글, <b>N</b>을 누르면 네이버에서 검색해요 · 10분마다 바뀌어요", "Tap a word to search it on Google · Updates every 10 minutes") +
+            ' · <a class="tr-src2" href="https://trends.google.com/trending?geo=KR" target="_blank" rel="noopener noreferrer">Data source: Google Trends</a></p>' +
         "</div>";
 
     var list = bar.querySelector(".tr-list");
@@ -66,8 +72,32 @@
     var btnMore = bar.querySelector(".tr-more");
     var btnLabel = bar.querySelector(".tr-label");
     var elTime = bar.querySelector(".tr-time");
+    var geoBox = bar.querySelector(".tr-geo");
 
-    var items = [], idx = 0, timer = null, paused = false;
+    /* 영문 홈: 미국 ⇄ 한국 */
+    function syncGeo() {
+        bar.querySelector(".tr-src").href = srcUrl();
+        bar.querySelector(".tr-src2").href = srcUrl();
+        if (!geoBox) return;
+        geoBox.querySelectorAll("button").forEach(function (b) {
+            var on = b.getAttribute("data-geo") === geo;
+            b.classList.toggle("on", on);
+            b.setAttribute("aria-pressed", on ? "true" : "false");
+            b.title = b.getAttribute("data-geo") === "US" ? "Trending in the US" : "Trending in Korea";
+        });
+    }
+    if (geoBox) geoBox.addEventListener("click", function (e) {
+        var b = e.target.closest("button[data-geo]");
+        if (!b || b.getAttribute("data-geo") === geo) return;
+        e.stopPropagation();
+        geo = b.getAttribute("data-geo");
+        try { localStorage.setItem("trendGeo.v1", geo); } catch (err) { /* 무시 */ }
+        syncGeo();
+        load();
+    });
+    syncGeo();
+
+    var items = [], idx = 0, timer = null, paused = false, shownGeo = null;
 
     function render(data) {
         items = (data && data.items || []).filter(function (it) { return it && it.q; }).slice(0, 10);
@@ -82,6 +112,7 @@
         top.innerHTML = t;
         elTime.textContent = timeLabel(data.updated) + " " + T("기준 · ", "· ");
         idx = 0;
+        shownGeo = geo;
         setPos(false);
         bar.hidden = false;
         start();
@@ -134,11 +165,18 @@
 
     /* ---------- 받아 오기 ---------- */
     function load() {
-        if (demo) { render(demo); return; }
-        fetch(url, { cache: "no-store" })
+        if (demo) { render(demo[geo] || demo); return; }
+        fetch(url + (geo === "US" ? (url.indexOf("?") < 0 ? "?" : "&") + "geo=US" : ""), { cache: "no-store" })
             .then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
             .then(render)
-            .catch(function () { if (!items.length) bar.hidden = true; });
+            .catch(function () {
+                if (!items.length) { bar.hidden = true; return; }
+                if (shownGeo !== geo) {   // 나라를 바꿨는데 못 받음 → 예전 나라 목록 대신 안내
+                    clearInterval(timer); idx = 0; setPos(false);
+                    list.innerHTML = '<li class="tr-item"><span class="tr-word tr-fail">' + T("잠시 뒤에 다시 시도해 주세요", "Couldn't load. Try again soon.") + "</span></li>";
+                    top.innerHTML = "";
+                }
+            });
     }
     load();
     setInterval(load, REFRESH_MS);
