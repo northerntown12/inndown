@@ -30,7 +30,7 @@ window.T = window.T || function (ko) { return ko; };   /* lang.js가 없어도 �
     const DAILY_LV = ["easy", "mid", "hard"], PRAC_LV = ["easy", "mid", "hard", "expert"];
 
     /* ---------------- 설정·기록 ---------------- */
-    const set = Object.assign({ errors: true, same: true, autoClean: true, mode: "daily", lv: "mid" }, load("sudokuSettings.v1", {}));
+    const set = Object.assign({ errors: true, same: true, autoClean: true, showTime: true, mode: "daily", lv: "mid" }, load("sudokuSettings.v1", {}));   // showTime: 2026-11-29 시간 보이기
     const rec = Object.assign({ best: {}, wins: {}, daily: {}, played: 0 }, load("sudokuRecord.v1", {}));
     let muted = !!load("sudokuMuted.v1", false);
     let store = load("sudokuState.v1", {});        // 키별로 하던 판
@@ -70,12 +70,12 @@ window.T = window.T || function (ko) { return ko; };   /* lang.js가 없어도 �
     function startGame(mode, lv, fresh) {
         const key = keyFor(mode, lv);
         const old = store[key];
-        if (old && !fresh && old.puzzle && old.puzzle.length === 81) { G = old; }
+        if (old && !fresh && old.puzzle && old.puzzle.length === 81) { G = old; if (!G.auto) G.auto = new Array(81).fill(0); }
         else {
             let gen;
             if (mode === "daily") gen = E.generate(lv, "wowezbox-sudoku|" + todayStr() + "|" + lv);
             else gen = E.generate(lv, "p|" + lv + "|" + Date.now() + "|" + Math.random());
-            G = { key: key, mode: mode, lv: lv, date: todayStr(), puzzle: gen.puzzle, solution: gen.solution, val: gen.puzzle.slice(), notes: new Array(81).fill(0),
+            G = { key: key, mode: mode, lv: lv, date: todayStr(), puzzle: gen.puzzle, solution: gen.solution, val: gen.puzzle.slice(), notes: new Array(81).fill(0), auto: new Array(81).fill(0),
                 time: 0, mistakes: 0, hints: 0, done: false, started: false };
             store[key] = G; tidyStore(); persist();
         }
@@ -108,7 +108,8 @@ window.T = window.T || function (ko) { return ko; };   /* lang.js가 없어도 �
         if (G.val[i]) return '<span class="s-v">' + G.val[i] + '</span>';
         const m = G.notes[i]; if (!m) return "";
         let h = '<span class="s-notes">';
-        for (let d = 1; d <= 9; d++) h += '<i' + (m & bit(d) ? ' class="on"' : '') + '>' + (m & bit(d) ? d : "") + '</i>';
+        const a = G.auto[i] || 0;   // 2026-11-29: 자동으로 채운 후보(연한 색) / 내가 적은 메모(진한 파랑)
+        for (let d = 1; d <= 9; d++) h += '<i' + (m & bit(d) ? (a & bit(d) ? ' class="on auto"' : ' class="on mine"') : '') + '>' + (m & bit(d) ? d : "") + '</i>';
         return h + "</span>";
     }
     function renderCell(i) {
@@ -180,19 +181,19 @@ window.T = window.T || function (ko) { return ko; };   /* lang.js가 없어도 �
     document.addEventListener("visibilitychange", () => { lastTick = Date.now(); if (document.visibilityState !== "visible") persist(); });
 
     /* ---------------- 입력 ---------------- */
-    function snapshot() { history.push({ val: G.val.slice(), notes: G.notes.slice() }); if (history.length > 300) history.shift(); }
+    function snapshot() { history.push({ val: G.val.slice(), notes: G.notes.slice(), auto: G.auto.slice() }); if (history.length > 300) history.shift(); }
     function select(i) { if (paused) return; sel = i; renderHighlight(); renderPad(); }
     function place(d) {
         if (!G || G.done || paused || sel < 0 || given(sel)) return;
         G.started = true;
         if (noteMode) {
             if (G.val[sel]) return;
-            snapshot(); G.notes[sel] ^= bit(d); snd("note");
+            snapshot(); G.notes[sel] ^= bit(d); G.auto[sel] &= ~bit(d); snd("note");   // 손으로 적은 메모는 진한 색
             renderCell(sel); renderHighlight(); renderPad(); persist(); return;
         }
         if (G.val[sel] === d) { erase(); return; }
         snapshot();
-        G.val[sel] = d; G.notes[sel] = 0;
+        G.val[sel] = d; G.notes[sel] = 0; G.auto[sel] = 0;
         const wrong = d !== G.solution[sel];
         if (wrong) { G.mistakes++; snd("wrong"); cells[sel].classList.remove("shake"); void cells[sel].offsetWidth; cells[sel].classList.add("shake"); }
         else snd("place", d);
@@ -206,12 +207,12 @@ window.T = window.T || function (ko) { return ko; };   /* lang.js가 없어도 �
     function erase() {
         if (!G || G.done || paused || sel < 0 || given(sel)) return;
         if (!G.val[sel] && !G.notes[sel]) return;
-        snapshot(); G.val[sel] = 0; G.notes[sel] = 0; snd("erase");
+        snapshot(); G.val[sel] = 0; G.notes[sel] = 0; G.auto[sel] = 0; snd("erase");
         renderCell(sel); renderHighlight(); renderPad(); persist();
     }
     function undo() {
         if (!history.length || G.done || paused) return;
-        const h = history.pop(); G.val = h.val; G.notes = h.notes; snd("erase");
+        const h = history.pop(); G.val = h.val; G.notes = h.notes; G.auto = h.auto || new Array(81).fill(0); snd("erase");
         for (let i = 0; i < 81; i++) renderCell(i); renderHighlight(); renderPad(); persist();
     }
     function flashUnits(i) {
@@ -231,10 +232,11 @@ window.T = window.T || function (ko) { return ko; };   /* lang.js가 없어도 �
         for (let i = 0; i < 81; i++) {
             if (G.val[i]) continue;
             let m = 0x3fe; for (const p of PEERS[i]) if (G.val[p] && !isWrong(p)) m &= ~bit(G.val[p]);
-            G.notes[i] = m; renderCell(i);
+            const mine = G.notes[i] & ~(G.auto[i] || 0);   // 내가 적어 둔 메모는 진한 색 그대로
+            G.notes[i] = m; G.auto[i] = m & ~mine; renderCell(i);
         }
         snd("note"); renderHighlight(); renderPad(); persist();
-        showMsg(T("빈칸마다 들어갈 수 있는 숫자를 모두 적어 뒀어요. 숫자를 넣으면 같은 줄·상자의 메모가 저절로 지워져요.", "Every empty cell now shows its possible numbers. Placing a number clears it from the same row, column and box."));
+        showMsg(T("빈칸마다 들어갈 수 있는 숫자를 연한 색으로 모두 적어 뒀어요. 내가 직접 적은 메모는 진한 파랑이에요. 숫자를 넣으면 같은 줄·상자의 메모가 저절로 지워져요.", "Every empty cell now shows its possible numbers in a light color. Notes you write yourself stay dark blue. Placing a number clears it from the same row, column and box."));
     }
 
     /* 힌트: 틀린 칸이 있으면 먼저 알려 주고, 아니면 사람 방식으로 다음 한 칸 + 이유 */
@@ -268,7 +270,7 @@ window.T = window.T || function (ko) { return ko; };   /* lang.js가 없어도 �
         }
         if (i == null || i < 0) return;
         snapshot();
-        G.val[i] = d; G.notes[i] = 0; G.hints++;
+        G.val[i] = d; G.notes[i] = 0; G.auto[i] = 0; G.hints++;
         if (set.autoClean) for (const p of PEERS[i]) if (G.notes[p] & bit(d)) { G.notes[p] &= ~bit(d); renderCell(p); }
         sel = i; renderCell(i); cells[i].classList.add("hinted"); setTimeout(() => cells[i].classList.remove("hinted"), 1400);
         snd("hint"); flashUnits(i);
@@ -351,7 +353,7 @@ window.T = window.T || function (ko) { return ko; };   /* lang.js가 없어도 �
     function clearAllNotes() {
         if (!G || G.done || paused) return;
         snapshot();
-        for (let i = 0; i < 81; i++) if (G.notes[i]) { G.notes[i] = 0; renderCell(i); }
+        for (let i = 0; i < 81; i++) if (G.notes[i]) { G.notes[i] = 0; G.auto[i] = 0; renderCell(i); }
         snd("erase"); renderHighlight(); renderPad(); persist();
         showMsg(T("메모를 모두 지웠어요. [되돌리기]로 되살릴 수 있어요.", "All notes cleared. Use Undo to bring them back."));
     }
@@ -375,7 +377,7 @@ window.T = window.T || function (ko) { return ko; };   /* lang.js가 없어도 �
         const started = G.started && !G.done;
         if (started && !confirmBox()) return;
         if (G.mode === "daily") {   // 오늘의 문제는 같은 문제를 처음부터
-            G.val = G.puzzle.slice(); G.notes = new Array(81).fill(0); G.time = 0; G.mistakes = 0; G.hints = 0; G.done = false; G.started = false;
+            G.val = G.puzzle.slice(); G.notes = new Array(81).fill(0); G.auto = new Array(81).fill(0); G.time = 0; G.mistakes = 0; G.hints = 0; G.done = false; G.started = false;
             history = []; sel = -1; hideResult(); renderAll(); persist(); showMsg("");
         } else startGame("practice", G.lv, true);
     });
@@ -398,8 +400,10 @@ window.T = window.T || function (ko) { return ko; };   /* lang.js가 없어도 �
         setTimeout(() => { window.close(); setTimeout(() => { if (!window.closed) location.href = T("index.html", "index-en.html"); }, 250); }, 200);
     });
     /* 설정 */
-    function syncOpts() { $("oErrors").checked = set.errors; $("oSame").checked = set.same; $("oClean").checked = set.autoClean; }
-    [["oErrors", "errors"], ["oSame", "same"], ["oClean", "autoClean"]].forEach(a => $(a[0]).addEventListener("change", e => { set[a[1]] = e.target.checked; saveSet(); for (let i = 0; i < 81; i++) renderCell(i); renderHighlight(); }));
+    /* 2026-11-29: 시간 보이기 — 끄면 풀이 중 ⏱ 칸을 숨김 (시간은 계속 재고, 다 풀면 결과 창·기록에 나와요) */
+    function syncTime() { const st = document.querySelector(".s-time"); if (st) st.classList.toggle("is-off", !set.showTime); }
+    function syncOpts() { $("oErrors").checked = set.errors; $("oSame").checked = set.same; $("oClean").checked = set.autoClean; if ($("oTime")) $("oTime").checked = set.showTime; syncTime(); }
+    [["oErrors", "errors"], ["oSame", "same"], ["oClean", "autoClean"], ["oTime", "showTime"]].forEach(a => { if ($(a[0])) $(a[0]).addEventListener("change", e => { set[a[1]] = e.target.checked; saveSet(); syncTime(); for (let i = 0; i < 81; i++) renderCell(i); renderHighlight(); }); });
     /* 소리 */
     const btnSound = $("sSound");
     function syncSound() { btnSound.classList.toggle("muted", muted); const l = muted ? T("소리 켜기", "Sound on") : T("소리 끄기", "Sound off"); btnSound.setAttribute("aria-label", l); btnSound.title = l; }

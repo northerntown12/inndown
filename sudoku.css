@@ -174,3 +174,13 @@ body {
 }
 @media (max-width: 380px) { .s-stat > span[aria-hidden] { display: none; } }
 @media (prefers-reduced-motion: reduce) { .s-cell.glow, .s-cell.shake, .s-v, .s-cell.hinted { animation: none; } }
+
+/* 2026-11-29: 메모 숫자 크게 + 내가 적은 메모(진한 파랑) / 자동으로 채운 후보(연한 회보라) 구분 */
+.s-notes { inset: 1px; }
+.s-notes i { font-size: calc(var(--s-board) / 9 * 0.31); }
+.s-notes i.mine { color: #1f4fc4; font-weight: 800; }
+.s-notes i.auto { color: #a29fc8; font-weight: 600; }
+.s-cell.samenote .s-notes i.on { color: #fff; }
+.s-cell.samenote .s-notes i.auto { background: #a9a6dc; }
+/* 시간 보이기 끔: 풀이 중 ⏱ 칸 숨김 (sudoku.js가 is-off를 붙임) */
+.s-stat.s-time.is-off { display: none; }
