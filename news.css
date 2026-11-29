@@ -129,7 +129,7 @@
     flex: none;
     display: inline-grid; place-items: center;
     width: 18px; height: 18px; border-radius: 4px;
-    font: 900 0.82rem/1 Arial, sans-serif; color: #12b886;   /* 또렷한 민트 N, 평소엔 바탕 없음 (2026-11-29) */
+    font: 900 0.82rem/1 Arial, sans-serif; color: #073BA6;   /* 진청 N (출처 글씨와 같은 색), 평소엔 바탕 없음 (2026-11-29) */
     background: transparent; text-decoration: none; border: 1px solid transparent;
     transition: background 0.15s;
 }
