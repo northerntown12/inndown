@@ -41,22 +41,39 @@
        2026-11-29 23시: 한국어 홈에도 적용 (사용자 요청). 한글 검색어는 그대로 */
     var SMALL = { vs: 1, "vs.": 1, of: 1, the: 1, and: 1, "in": 1, at: 1, a: 1, an: 1, to: 1, "for": 1, on: 1, or: 1, by: 1 };
     var UPPER = {};   // 줄임말은 전부 대문자로
-    "nfl nba mlb nhl mls ncaa ufc wwe nascar usa us uk fc afc psg cnn nbc cbs abc espn hbo fbi cia nasa irs gop ai tv dc nyc sf pga lpga f1 mvp bts kbs mbc sbs jtbc ebs ytn kbo kt sk lg ktx srt suv".split(" ").forEach(function (w) { UPPER[w] = 1; });
+    "nfl nba mlb nhl mls ncaa ufc wwe nascar usa us uk fc afc psg fbi cia nasa irs gop ai tv dc nyc sf pga lpga f1 mvp bts kbo kt sk lg ktx srt suv".split(" ").forEach(function (w) { UPPER[w] = 1; });
+    /* 방송사·OTT는 원래 쓰는 대소문자 그대로 (2026-11-29 23시 사용자 요청: tvn → tvN).
+       "tvn드라마"·"kbs2"처럼 뒤에 한글·숫자가 붙어도 앞부분만 바꿔요. 더하려면 소문자: "원래 글자" */
+    var BRAND = {
+        tvn: "tvN", mnet: "Mnet", jtbc: "JTBC", kbs: "KBS", mbc: "MBC", sbs: "SBS", ebs: "EBS", ytn: "YTN",
+        mbn: "MBN", ocn: "OCN", ena: "ENA", "tv조선": "TV조선", "채널a": "채널A", tving: "TVING", wavve: "wavve",
+        netflix: "Netflix", "disney+": "Disney+", jtbc2: "JTBC2", "kbs1": "KBS1", "kbs2": "KBS2", every1: "every1",
+        cnn: "CNN", nbc: "NBC", cbs: "CBS", abc: "ABC", espn: "ESPN", hbo: "HBO", mtv: "MTV", bbc: "BBC", cnbc: "CNBC", nhk: "NHK", fox: "Fox", pbs: "PBS", hulu: "Hulu"
+    };
+    function brand(w) {
+        if (BRAND[w]) return BRAND[w];
+        for (var key in BRAND) {
+            if (w.indexOf(key) === 0 && !/^[a-z]/.test(w.slice(key.length))) return BRAND[key] + w.slice(key.length);
+        }
+        return null;
+    }
     function nice(q) {
         if (/[A-Z]/.test(q) || !/[a-z]/.test(q)) return q;   // 이미 대문자가 있거나 영어가 없으면 그대로
         var ws = q.split(" ");
         return ws.map(function (w, k) {
             var teamA = w === "a" && (k === ws.length - 1 || ws[k + 1] === "vs");   // "pakistan a vs sri lanka a" → A팀
             if (k > 0 && SMALL[w] && !teamA) return w;
+            var b = brand(w);
+            if (b) return b;
             if (UPPER[w]) return w.toUpperCase();
             return w.charAt(0).toUpperCase() + w.slice(1);
         }).join(" ");
     }
     function rowHtml(it, i, tag) {
         return "<" + tag + ' class="tr-item">' +
-            '<a class="tr-q" href="' + gUrl(it.q) + '" target="_blank" rel="noopener noreferrer" title="' + esc(T("구글에서 검색: ", "Search Google: ") + it.q) + '">' +
+            '<a class="tr-q" href="' + gUrl(nice(it.q)) + '" target="_blank" rel="noopener noreferrer" title="' + esc(T("구글에서 검색: ", "Search Google: ") + nice(it.q)) + '">' +
             '<b class="tr-rank">' + (i + 1) + "</b><span class=\"tr-word\">" + esc(nice(it.q)) + "</span></a>" +
-            (en ? "" : '<a class="tr-n" href="' + nUrl(it.q) + '" target="_blank" rel="noopener noreferrer" title="' + esc("네이버에서 검색: " + it.q) + '" aria-label="' + esc("네이버에서 검색: " + it.q) + '">N</a>') +
+            (en ? "" : '<a class="tr-n" href="' + nUrl(nice(it.q)) + '" target="_blank" rel="noopener noreferrer" title="' + esc("네이버에서 검색: " + nice(it.q)) + '" aria-label="' + esc("네이버에서 검색: " + nice(it.q)) + '">N</a>') +
             "</" + tag + ">";
     }
     function timeLabel(iso) {
