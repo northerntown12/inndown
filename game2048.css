@@ -234,3 +234,17 @@ body {
     .g-statusrow { gap: 8px; }
     .g-mute { width: 40px; height: 40px; }
 }
+
+/* 끝난 판 보기 · 최종 결과 다시 보기 (2026-11-29)
+   결과 창 [판 보기] → 창이 내려가고 판 바로 아래(안내 글 자리)에 이 알약 버튼 → 누르면 결과 창 다시 */
+.g-reshow {
+    display: block; margin: 10px auto 0;
+    font: inherit; font-size: 0.92rem; font-weight: 700; white-space: nowrap;
+    padding: 9px 20px; border-radius: 999px; cursor: pointer;
+    background: linear-gradient(180deg, #3d3b8a, #36347a); color: #fff3c4;
+    border: 2px solid #c9a27e; box-shadow: 0 4px 12px rgba(0, 0, 0, 0.22);
+    animation: gFade 0.3s ease;
+}
+.g-reshow[hidden], .g-hint[hidden] { display: none; }
+.g-reshow:hover { background: linear-gradient(180deg, #4a479e, #3d3b8a); }
+.g-reshow:active { transform: translateY(1px); }

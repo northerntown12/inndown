@@ -25,7 +25,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Chewy&family=Noto+Sans+KR:wght@400;600;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="game2048.css?v=6">
+    <link rel="stylesheet" href="game2048.css?v=7">
     <style>
         /* 2026-11-28: 판 아래 설명 글 (검색엔진·처음 오신 분용) */
         .g-guide { max-width: 860px; margin: 14px auto 0; padding: 0 16px; }
@@ -87,11 +87,14 @@
                         <p class="g-result-sub" id="gResultSub"></p>
                         <div class="g-result-btns">
                             <button type="button" class="g-btn" id="gKeep">계속하기</button>
+                            <button type="button" class="g-btn" id="gPeek" hidden>판 보기</button>
                             <button type="button" class="g-btn g-primary" id="gAgain">새 게임</button>
                         </div>
                     </div>
                 </div>
             </div>
+            <!-- 끝난 판을 보다가 결과 창 다시 열기 (2026-11-29, 판 아래 안내 글 자리에 나옴) -->
+            <button type="button" class="g-reshow" id="gReshow" hidden>🏁 최종 결과 보기</button>
             <p class="g-hint" id="gHint">방향키(← ↑ → ↓)로 밀어서 같은 숫자를 합치세요.</p>
         </section>
 
@@ -153,6 +156,6 @@
 
     <footer class="g-foot">Copyright © 2026 WowEzBox. All rights reserved.</footer>
 
-    <script src="game2048.js?v=5"></script>
+    <script src="game2048.js?v=6"></script>
 </body>
 </html>

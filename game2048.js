@@ -22,6 +22,7 @@ window.T = window.T || function (ko) { return ko; };   /* lang.js가 없어도 �
     var elScore = $("gScore"), elBest = $("gBest"), elPlus = $("gPlus");
     var elResult = $("gResult"), elResultTitle = $("gResultTitle"), elResultSub = $("gResultSub");
     var btnKeep = $("gKeep"), btnUndo = $("gUndo"), btnSound = $("gSound");
+    var btnPeek = $("gPeek"), btnReshow = $("gReshow");   // 끝난 판 보기 · 최종 결과 다시 보기 (2026-11-29)
     var elRecord = $("gRecord"), elHint = $("gHint");
     var coarse = window.matchMedia && window.matchMedia("(pointer: coarse)").matches;
 
@@ -500,10 +501,23 @@ window.T = window.T || function (ko) { return ko; };   /* lang.js가 없어도 �
         elResultTitle.textContent = title;
         elResultSub.textContent = sub;
         btnKeep.hidden = !canKeep;
+        btnPeek.hidden = canKeep;          // 끝났을 때만 [판 보기]
+        btnReshow.hidden = true; elHint.hidden = false;
         elResult.hidden = false;
         (canKeep ? btnKeep : $("gAgain")).focus({ preventScroll: true });
     }
-    function hideResult() { elResult.hidden = true; elBoard.focus({ preventScroll: true }); }
+    function hideResult() { elResult.hidden = true; btnReshow.hidden = true; elHint.hidden = false; elBoard.focus({ preventScroll: true }); }
+    /* [판 보기]: 결과 창을 잠깐 내리고 끝난 판을 그대로 보여 줌 → [🏁 최종 결과 보기]로 다시 열기 */
+    function peekBoard() {
+        elResult.hidden = true;
+        btnReshow.hidden = false; elHint.hidden = true;
+        btnReshow.focus({ preventScroll: true });
+    }
+    function reshowResult() {
+        btnReshow.hidden = true; elHint.hidden = false;
+        elResult.hidden = false;
+        $("gAgain").focus({ preventScroll: true });
+    }
 
     /* ======================= 새 게임 · 되돌리기 ======================= */
     function newGame(countUnfinished) {
@@ -512,7 +526,7 @@ window.T = window.T || function (ko) { return ko; };   /* lang.js가 없어도 �
         if (countUnfinished && !over && grid && score > 0) { record.games++; save("g2048Record.v1", record); }
         grid = emptyGrid(); score = 0; won = false; keepGoing = false; over = false; undoSnap = null;
         addRandom(); addRandom();
-        elResult.hidden = true;
+        elResult.hidden = true; btnReshow.hidden = true; elHint.hidden = false;
         rebuild();
         persist();
         bgmSync();
@@ -522,7 +536,7 @@ window.T = window.T || function (ko) { return ko; };   /* lang.js가 없어도 �
         finishPending();
         restore(undoSnap);
         undoSnap = null;
-        elResult.hidden = true;
+        elResult.hidden = true; btnReshow.hidden = true; elHint.hidden = false;
         rebuild();
         persist();
         bgmSync();
@@ -569,6 +583,8 @@ window.T = window.T || function (ko) { return ko; };   /* lang.js가 없어도 �
     $("gAgain").addEventListener("click", function () { sndClick(); newGame(false); hideResult(); });
     btnKeep.addEventListener("click", function () { sndClick(); keepGoing = true; persist(); hideResult(); });
     btnUndo.addEventListener("click", function () { sndClick(); undo(); });
+    btnPeek.addEventListener("click", function () { sndClick(); peekBoard(); });
+    btnReshow.addEventListener("click", function () { sndClick(); reshowResult(); });
     /* 종료: 2048 창 닫기. 홈에서 새 창으로 연 경우만 닫힘 → 안 닫히면(주소로 직접 연 경우 등) 홈으로 */
     $("gExit").addEventListener("click", function () {
         sndClick();
