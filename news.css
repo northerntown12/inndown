@@ -139,7 +139,7 @@
     flex: none;
     display: flex; align-items: center; gap: 2px;
     padding: 0 8px;
-    font-size: 0.68rem; font-weight: 600; color: #073BA6; text-decoration: none; white-space: nowrap;   /* NEWS 칸과 같은 진한 파랑 (2026-11-29) */
+    font-size: 0.7rem; font-weight: 800; color: #073BA6; text-decoration: none; white-space: nowrap;   /* NEWS 칸과 같은 진한 파랑 (2026-11-29) */
 }
 .tr-src:hover .tr-by { text-decoration: underline; }
 .tr-more {
