@@ -2,7 +2,9 @@ window.T = window.T || function (ko) { return ko; };   /* lang.js가 없어도 �
 /* ===== 전국 우편번호 검색 (카카오/다음 우편번호 서비스, 무료·키 불필요) =====
    - "우편번호 찾기" 버튼을 누르면 팝업이 떠요. 주소를 고르면 이 칸에 결과가 표시돼요.
    - 우편번호(5자리)·도로명주소·지번주소를 눌러서 복사할 수 있어요.
-   - 마지막 검색 결과는 이 브라우저에 저장돼요. */
+   - 마지막 검색 결과는 이 브라우저에 저장돼요.
+   - 2026-11-29 영문 홈(window.SITE_EN)만: 영문 도로명 주소(roadAddressEnglish)를 크게, 한글 주소는 아래 "Korean:"으로.
+     [Copy address]는 영문 주소, "Korean:" 줄을 누르면 한글 주소 복사. 한국어 홈은 예전 그대로 */
 (function () {
     "use strict";
 
@@ -15,6 +17,7 @@ window.T = window.T || function (ko) { return ko; };   /* lang.js가 없어도 �
         "https://t1.daumcdn.net/mapjsapi/bundle/postcode/prod/postcode.v2.js"
     ];
     var STORAGE_KEY = "postalLast.v1";
+    var EN = !!window.SITE_EN;
 
     function el(tag, cls, text) {
         var e = document.createElement(tag);
@@ -24,9 +27,9 @@ window.T = window.T || function (ko) { return ko; };   /* lang.js가 없어도 �
     }
 
     /* ---------- 화면 ---------- */
-    box.appendChild(el("h3", "pst-title", T("우편번호 검색", "Postal Code Search")));
+    box.appendChild(el("h3", "pst-title", T("우편번호 검색", "Korean Address")));
 
-    var btn = el("button", "pst-btn", T("우편번호 찾기", "Find postal code"));
+    var btn = el("button", "pst-btn", T("우편번호 찾기", "Find it in English"));
     btn.type = "button";
     box.appendChild(btn);
 
@@ -82,8 +85,17 @@ window.T = window.T || function (ko) { return ko; };   /* lang.js가 없어도 �
             return;
         }
         setDigits(r.zip);
-        roadEl.textContent = r.road || "";
-        jibunEl.textContent = r.jibun ? T("(지번) ", "(Lot) ") + r.jibun : "";
+        if (EN && r.eng) {
+            roadEl.textContent = r.eng;
+            jibunEl.textContent = r.road ? "Korean: " + r.road : "";
+            jibunEl.title = "Click to copy the Korean address";
+            jibunEl.classList.add("pst-ko");
+        } else {
+            roadEl.textContent = r.road || "";
+            jibunEl.textContent = r.jibun ? T("(지번) ", "(Lot) ") + r.jibun : "";
+            jibunEl.removeAttribute("title");
+            jibunEl.classList.remove("pst-ko");
+        }
         result.classList.add("has");
     }
 
@@ -129,7 +141,11 @@ window.T = window.T || function (ko) { return ko; };   /* lang.js가 없어도 �
     });
     copyBtn.addEventListener("click", function () {
         if (!current) return;
-        copyText("(" + current.zip + ") " + (current.road || current.jibun), T("주소를 복사했어요", "Address copied"));
+        var addr = (EN && current.eng) ? current.eng : (current.road || current.jibun);
+        copyText("(" + current.zip + ") " + addr, T("주소를 복사했어요", "English address copied"));
+    });
+    jibunEl.addEventListener("click", function () {
+        if (EN && current && current.eng && current.road) copyText("(" + current.zip + ") " + current.road, "Korean address copied");
     });
 
     /* ---------- 검색 팝업 ---------- */
@@ -166,7 +182,8 @@ window.T = window.T || function (ko) { return ko; };   /* lang.js가 없어도 �
                 var r = {
                     zip: d.zonecode,
                     road: road,
-                    jibun: d.jibunAddress || d.autoJibunAddress || ""
+                    jibun: d.jibunAddress || d.autoJibunAddress || "",
+                    eng: d.roadAddressEnglish || d.addressEnglish || ""
                 };
                 show(r);
                 save(r);

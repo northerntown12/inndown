@@ -531,3 +531,17 @@
     html body .tools-widget .tw-item[href^="calc"] { background: #f3efe6; border-color: #d9cfb8; color: #1c2027; }
     html body .tools-widget .tw-item[href^="calc"] small, html body .tools-widget .tw-item[href^="calc"] .gw-go { color: #a3650b; }
 }
+
+/* 2026-11-29: 영문 홈만 — 환율 칸 제목 옆 원화⇄달러 단추 (fx.js가 만듦), 우편번호 "Korean:" 줄 누르면 복사 */
+.fx-base {
+    font: inherit; font-size: 0.62rem; font-weight: 700; line-height: 1;
+    margin-left: 4px; padding: 2px 6px; vertical-align: 1px;
+    color: #fff; background: rgba(255, 255, 255, 0.12);
+    border: 1px solid rgba(255, 255, 255, 0.55); border-radius: 999px; cursor: pointer;
+}
+.fx-base:hover, .fx-base:focus-visible { background: #fff; color: #4a4a9a; }
+.pst-ko { cursor: pointer; }
+.pst-ko:hover { text-decoration: underline; }
+@media screen and (max-width: 768px), screen and (hover: none) and (pointer: coarse) and (max-width: 1000px) {
+    html body .fx-base { font-size: 0.78rem; padding: 3px 9px; }
+}
