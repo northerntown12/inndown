@@ -37,10 +37,22 @@
             return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
         });
     }
+    /* 영문 홈: 구글이 소문자로 보내는 영어 검색어를 "Ben Stiller", "Palace vs Hull"처럼 (보이는 글자만, 검색은 원래대로) */
+    var SMALL = { vs: 1, "vs.": 1, of: 1, the: 1, and: 1, "in": 1, at: 1, a: 1, an: 1, to: 1, "for": 1, on: 1, or: 1, by: 1 };
+    var UPPER = {};   // 줄임말은 전부 대문자로
+    "nfl nba mlb nhl mls ncaa ufc wwe nascar usa us uk fc afc psg cnn nbc cbs abc espn hbo fbi cia nasa irs gop ai tv dc nyc sf pga lpga f1 mvp".split(" ").forEach(function (w) { UPPER[w] = 1; });
+    function nice(q) {
+        if (!en || /[A-Z]/.test(q) || !/[a-z]/.test(q)) return q;   // 이미 대문자가 있거나 영어가 아니면 그대로
+        return q.split(" ").map(function (w, k) {
+            if (k > 0 && SMALL[w]) return w;
+            if (UPPER[w]) return w.toUpperCase();
+            return w.charAt(0).toUpperCase() + w.slice(1);
+        }).join(" ");
+    }
     function rowHtml(it, i, tag) {
         return "<" + tag + ' class="tr-item">' +
             '<a class="tr-q" href="' + gUrl(it.q) + '" target="_blank" rel="noopener noreferrer" title="' + esc(T("구글에서 검색: ", "Search Google: ") + it.q) + '">' +
-            '<b class="tr-rank">' + (i + 1) + "</b><span class=\"tr-word\">" + esc(it.q) + "</span></a>" +
+            '<b class="tr-rank">' + (i + 1) + "</b><span class=\"tr-word\">" + esc(nice(it.q)) + "</span></a>" +
             (en ? "" : '<a class="tr-n" href="' + nUrl(it.q) + '" target="_blank" rel="noopener noreferrer" title="' + esc("네이버에서 검색: " + it.q) + '" aria-label="' + esc("네이버에서 검색: " + it.q) + '">N</a>') +
             "</" + tag + ">";
     }

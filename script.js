@@ -523,12 +523,19 @@ document.addEventListener("DOMContentLoaded", () => {
 
                 // 마지막 공이 공개된 직후 팡파레 시작
                 if (idx === ballEls.length - 1) {
-                    lottoBtn.innerText = "👍";
-                    lottoBtn.style.opacity = "1";
-                    lottoBtn.style.backgroundColor = "#0057D9";
-                    lottoBtn.style.color = "#FFFFFF";
-                    lottoBtn.style.fontSize = "28px";
-                    lottoBtn.style.fontWeight = "bold";
+                    // 2026-11-29: 엄지척은 마지막 공이 나오고 1초 뒤에 (팡파레가 먼저 끝났으면 안 바꿈)
+                    const thumbTimeout = setTimeout(() => {
+                        if (runId !== currentRunId || !isRolling) {
+                            return;
+                        }
+                        lottoBtn.innerText = "👍";
+                        lottoBtn.style.opacity = "1";
+                        lottoBtn.style.backgroundColor = "#0057D9";
+                        lottoBtn.style.color = "#FFFFFF";
+                        lottoBtn.style.fontSize = "28px";
+                        lottoBtn.style.fontWeight = "bold";
+                    }, 1000);
+                    revealTimeouts.push(thumbTimeout);
 
                     // 마지막 공이 바뀐 뒤 0.5초 후에 팡파레 시작
                     const fanfareTimeout = setTimeout(() => {
