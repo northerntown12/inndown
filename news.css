@@ -74,3 +74,119 @@
     .news-chip { flex: 1 1 28%; height: 38px; }               /* 아래 세 칸: 한 줄에 3개 */
     .news-chip:nth-of-type(-n+2) { flex: 1 1 45%; }           /* 사회·생활문화: 두 번째 줄에 2개 */
 }
+
+/* =========================================================
+   지금 뜨는 검색어 (2026-11-29) — 뉴스 줄 바로 위 한 줄, trends.js
+   ========================================================= */
+.trend-bar {
+    position: relative;
+    display: flex;
+    align-items: stretch;
+    width: 100%;
+    height: 32px;
+    margin-top: auto;            /* 남는 공간을 위로 밀어 뉴스 줄과 함께 맨 아래에 붙어요 */
+    background: #fffaf0;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.2);
+    font-family: "Noto Sans KR", "Segoe UI", sans-serif;
+    z-index: 30;
+}
+.trend-bar[hidden] { display: none; }
+.trend-bar + .news-bar { margin-top: 0; padding-top: 4px; }   /* 검색어 줄이 보이면 뉴스 줄은 바로 아래에 */
+
+.tr-label {
+    flex: none;
+    display: flex; align-items: center; gap: 5px;
+    padding: 0 12px;
+    border: 0; border-radius: 0; cursor: pointer;
+    font: inherit; font-size: 0.8rem; font-weight: 800; letter-spacing: 0.02em;
+    color: #fff;
+    background: linear-gradient(90deg, #d6336c, #f76707);
+}
+.tr-fire { font-size: 0.95rem; line-height: 1; }
+.tr-short { display: none; }
+
+.tr-roll { flex: 1 1 auto; min-width: 0; height: 32px; overflow: hidden; }
+.tr-list { list-style: none; margin: 0; padding: 0; will-change: transform; }
+.tr-item { display: flex; align-items: center; gap: 6px; height: 32px; padding: 0 10px; min-width: 0; }
+
+.tr-q {
+    display: flex; align-items: center; gap: 8px; min-width: 0;
+    color: #1d2b4a; text-decoration: none;
+}
+.tr-q:hover .tr-word, .tr-q:focus-visible .tr-word { text-decoration: underline; text-underline-offset: 3px; }
+.tr-rank {
+    flex: none;
+    display: inline-grid; place-items: center;
+    min-width: 19px; height: 19px; padding: 0 4px; border-radius: 10px;
+    font-size: 0.72rem; font-weight: 800; color: #fff; background: #f76707;
+}
+.tr-word {
+    min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+    font-size: 0.86rem; font-weight: 700;
+}
+/* 네이버 검색 단추: 회색 바탕 민트 N (홈 바로가기 칸과 같은 느낌, 실제 네이버 로고 아님) */
+.tr-n {
+    flex: none;
+    display: inline-grid; place-items: center;
+    width: 18px; height: 18px; border-radius: 4px;
+    font: 900 0.7rem/1 Arial, sans-serif; color: #18b37e; background: #eceff1;
+    text-decoration: none; border: 1px solid #d5dbe0;
+}
+.tr-n:hover, .tr-n:focus-visible { background: #18b37e; color: #fff; border-color: #18b37e; }
+
+.tr-src {
+    flex: none;
+    display: flex; align-items: center; gap: 2px;
+    padding: 0 8px;
+    font-size: 0.68rem; color: #8a7d68; text-decoration: none; white-space: nowrap;
+}
+.tr-src:hover .tr-by { text-decoration: underline; }
+.tr-more {
+    flex: none; width: 30px; border: 0; border-left: 1px solid #eadfca; cursor: pointer;
+    background: transparent; color: #8a5a1c; font-size: 0.9rem;
+    transition: transform 0.2s;
+}
+.tr-more:hover { background: #fdf0d8; }
+.tr-open .tr-more { color: #d6336c; }
+
+/* 1~10위 펼친 칸 (줄 바로 아래, 뉴스 줄 위를 덮음) */
+.tr-panel {
+    position: absolute; left: 0; right: 0; top: 100%;
+    background: #fffaf0; border: 1px solid #ecd9b5; border-top: 3px solid #f76707;
+    box-shadow: 0 10px 24px rgba(0, 0, 0, 0.22);
+    padding: 6px 4px 8px;
+    animation: trDrop 0.18s ease-out;
+}
+.tr-panel[hidden] { display: none; }
+@keyframes trDrop { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: none; } }
+.tr-top {
+    list-style: none; margin: 0; padding: 0;
+    display: grid; grid-template-columns: 1fr 1fr; grid-auto-flow: column; grid-template-rows: repeat(5, auto);
+    column-gap: 6px;
+}
+.tr-top .tr-item { height: 30px; border-radius: 6px; }
+.tr-top .tr-item:hover { background: #fdf0d8; }
+.tr-top .tr-item:nth-child(n+4) .tr-rank { background: #b9a88a; }   /* 1~3위만 주황 */
+.tr-note { margin: 6px 10px 0; font-size: 0.68rem; color: #8a7d68; line-height: 1.5; }
+.tr-note a { color: #8a7d68; }
+
+/* 폰: 글씨 조금 크게, 이름은 "급상승"으로 짧게, 펼친 칸은 한 줄에 하나 */
+@media screen and (max-width: 768px), screen and (hover: none) and (pointer: coarse) and (max-width: 1000px) {
+    html body .trend-bar { height: 38px; margin-top: var(--m-gap, 14px); border-radius: 8px; }
+    html body .trend-bar + .news-bar { margin-top: 6px; padding-top: 0; }   /* tools.css 폰 간격보다 앞서게 html body */
+    .tr-label { border-radius: 8px 0 0 8px; }
+    .tr-more { border-radius: 0 8px 8px 0; }
+    .tr-panel { border-radius: 0 0 8px 8px; }
+    .tr-roll, .tr-item { height: 38px; }
+    .tr-long { display: none; }
+    .tr-short { display: inline; }
+    .tr-label { padding: 0 10px; }
+    .tr-word { font-size: 0.92rem; }
+    .tr-n { width: 22px; height: 22px; font-size: 0.78rem; }
+    .tr-time, .tr-by2 { display: none; }   /* 폰: "Google"만 (펼친 칸 아래에 전체 출처) */
+    .tr-src { padding: 0 6px; }
+    .tr-more { width: 36px; }
+    .tr-top { grid-template-columns: 1fr; grid-auto-flow: row; grid-template-rows: none; }
+    .tr-top .tr-item { height: 38px; }
+}
+@media (prefers-reduced-motion: reduce) { .tr-panel { animation: none; } }
