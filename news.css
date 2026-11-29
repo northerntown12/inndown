@@ -129,16 +129,17 @@
     flex: none;
     display: inline-grid; place-items: center;
     width: 18px; height: 18px; border-radius: 4px;
-    font: 900 0.7rem/1 Arial, sans-serif; color: #18b37e; background: #eceff1;
-    text-decoration: none; border: 1px solid #d5dbe0;
+    font: 900 0.82rem/1 Arial, sans-serif; color: #12b886;   /* 또렷한 민트 N, 평소엔 바탕 없음 (2026-11-29) */
+    background: transparent; text-decoration: none; border: 1px solid transparent;
+    transition: background 0.15s;
 }
-.tr-n:hover, .tr-n:focus-visible { background: #18b37e; color: #fff; border-color: #18b37e; }
+.tr-n:hover, .tr-n:focus-visible { background: #e3e7eb; border-color: #cfd6dc; }   /* 올리면 회색 바탕 */   /* 초록 바탕 흰 N은 네이버 앱 아이콘과 닮아서 안 씀 */
 
 .tr-src {
     flex: none;
     display: flex; align-items: center; gap: 2px;
     padding: 0 8px;
-    font-size: 0.68rem; color: #8a7d68; text-decoration: none; white-space: nowrap;
+    font-size: 0.68rem; font-weight: 600; color: #073BA6; text-decoration: none; white-space: nowrap;   /* NEWS 칸과 같은 진한 파랑 (2026-11-29) */
 }
 .tr-src:hover .tr-by { text-decoration: underline; }
 .tr-more {
@@ -182,7 +183,7 @@
     .tr-short { display: inline; }
     .tr-label { padding: 0 10px; }
     .tr-word { font-size: 0.92rem; }
-    .tr-n { width: 22px; height: 22px; font-size: 0.78rem; }
+    .tr-n { width: 22px; height: 22px; font-size: 0.9rem; }
     .tr-time, .tr-by2 { display: none; }   /* 폰: "Google"만 (펼친 칸 아래에 전체 출처) */
     .tr-src { padding: 0 6px; }
     .tr-more { width: 36px; }
