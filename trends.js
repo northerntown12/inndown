@@ -37,14 +37,17 @@
             return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
         });
     }
-    /* 영문 홈: 구글이 소문자로 보내는 영어 검색어를 "Ben Stiller", "Palace vs Hull"처럼 (보이는 글자만, 검색은 원래대로) */
+    /* 구글이 소문자로 보내는 영어 검색어를 "Ben Stiller", "Palace vs Hull"처럼 (보이는 글자만, 검색은 원래대로)
+       2026-11-29 23시: 한국어 홈에도 적용 (사용자 요청). 한글 검색어는 그대로 */
     var SMALL = { vs: 1, "vs.": 1, of: 1, the: 1, and: 1, "in": 1, at: 1, a: 1, an: 1, to: 1, "for": 1, on: 1, or: 1, by: 1 };
     var UPPER = {};   // 줄임말은 전부 대문자로
-    "nfl nba mlb nhl mls ncaa ufc wwe nascar usa us uk fc afc psg cnn nbc cbs abc espn hbo fbi cia nasa irs gop ai tv dc nyc sf pga lpga f1 mvp".split(" ").forEach(function (w) { UPPER[w] = 1; });
+    "nfl nba mlb nhl mls ncaa ufc wwe nascar usa us uk fc afc psg cnn nbc cbs abc espn hbo fbi cia nasa irs gop ai tv dc nyc sf pga lpga f1 mvp bts kbs mbc sbs jtbc ebs ytn kbo kt sk lg ktx srt suv".split(" ").forEach(function (w) { UPPER[w] = 1; });
     function nice(q) {
-        if (!en || /[A-Z]/.test(q) || !/[a-z]/.test(q)) return q;   // 이미 대문자가 있거나 영어가 아니면 그대로
-        return q.split(" ").map(function (w, k) {
-            if (k > 0 && SMALL[w]) return w;
+        if (/[A-Z]/.test(q) || !/[a-z]/.test(q)) return q;   // 이미 대문자가 있거나 영어가 없으면 그대로
+        var ws = q.split(" ");
+        return ws.map(function (w, k) {
+            var teamA = w === "a" && (k === ws.length - 1 || ws[k + 1] === "vs");   // "pakistan a vs sri lanka a" → A팀
+            if (k > 0 && SMALL[w] && !teamA) return w;
             if (UPPER[w]) return w.toUpperCase();
             return w.charAt(0).toUpperCase() + w.slice(1);
         }).join(" ");
