@@ -25,7 +25,7 @@
     <script src="lang.js?v=2"></script>
     <link rel="stylesheet" href="styles.css?v=21">
     <link rel="stylesheet" href="stock.css?v=4">
-    <link rel="stylesheet" href="news.css?v=3">
+    <link rel="stylesheet" href="news.css?v=4">
     <link rel="stylesheet" href="tools.css?v=10">
     <link rel="stylesheet" href="blog.css?v=23">
     <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -200,6 +200,9 @@
                     </div>
                 </div>
 
+                <!-- 지금 뜨는 검색어 (2026-11-29): Google 트렌드 실시간 인기, trends.js가 채움. 못 받으면 숨김 -->
+                <div class="trend-bar" id="trendBar" hidden></div>
+
                 <!-- 뉴스 줄: 4개 박스 아래, 왼쪽 그림·주식시장표 하단과 같은 높이에 맞춰 붙어요 -->
                 <nav class="news-bar" aria-label="뉴스 분야">
                     <span class="news-bar-label">NEWS</span>
@@ -344,6 +347,7 @@
     <script src="clock.js?v=15"></script>
     <script src="posts.js?v=3"></script>
     <script src="blog.js?v=3"></script>
+    <script src="trends.js?v=2"></script>
     <!-- 게임 열기: "게임" 막대·"오목" 막대를 누르면 오목, "2048" 막대를 누르면 2048을 따로 새 창으로 (창이 막히면 새 탭) -->
     <script>
     document.addEventListener("click", function (e) {

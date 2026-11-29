@@ -75,8 +75,9 @@
             <table>
                 <tr><th>Service</th><th>Purpose</th></tr>
                 <tr><td>GitHub Pages</td><td>Site hosting</td></tr>
-                <tr><td>Cloudflare Workers · D1</td><td>Relaying data such as lottery results, stock quotes and weather; online Omok and Janggi server (rooms, moves, chat)</td></tr>
+                <tr><td>Cloudflare Workers · D1</td><td>Relaying data such as lottery results, stock quotes, weather and trending searches; online Omok and Janggi server (rooms, moves, chat)</td></tr>
                 <tr><td>Open-Meteo</td><td>Weather and fine-dust information, city search</td></tr>
+                <tr><td>Google Trends</td><td>The "Trending now" list on the Korean home page (fetched for us by Cloudflare Workers, so no visitor information is passed to Google. Clicking a search term opens a Google or Naver search page, whose own policy then applies)</td></tr>
                 <tr><td>BigDataCloud</td><td>Finding the place name for your location when you use "My location"</td></tr>
                 <tr><td>ExchangeRate-API</td><td>Exchange-rate information</td></tr>
                 <tr><td>Kakao Postcode service</td><td>Postal code and address search (loaded only when you open the search)</td></tr>
