@@ -221,3 +221,6 @@
     html[lang^="en"] .tr-geo { margin: 0 2px; }
     html[lang^="en"] .tr-geo button { padding: 5px 7px; }
 }
+
+/* 2026-11-30: N이 한글 검색어보다 살짝 위로 떠 보여서 1.5px 내림 (영문 글자는 한글보다 위쪽에 앉아요) */
+.tr-n { transform: translateY(1.5px); }
