@@ -10,6 +10,8 @@
      다시 돌아와도 옛 목록이 남던 것. 이제 1분마다 "마지막으로 받은 지 10분 넘었나" 확인하고,
      탭으로 돌아오거나·창을 누르거나·인터넷이 다시 연결되면 바로 확인. 못 받으면 1분 뒤 다시,
      응답이 15초 넘게 없으면 끊고 다시 시도
+   - 2026-11-30 16:45: 보이는 시각(서버가 구글에서 받은 시각)이 20분 가까이 늦을 수 있던 것 → 목록 시각이 10분 20초 지나면
+     (단, 마지막으로 받은 지 2분은 지나야) 다시 받기. 그래서 보이는 시각이 대개 11~12분 안쪽
    ========================================================= */
 (function () {
     "use strict";
@@ -207,6 +209,9 @@
     var RETRY_MS = 60000;    // 못 받았을 때 다시 시도 간격 (1분)
     var TIMEOUT_MS = 15000;  // 응답을 기다리는 최대 시간
     var lastOk = 0, lastTry = 0, loading = false, seq = 0, curCtrl = null;
+    var dataAt = 0;                 // 지금 보이는 목록의 시각 (서버가 구글에서 받은 때)
+    var DATA_GRACE = 20000;         // 목록 시각 + 10분 + 20초가 지나면 다시 받기
+    var MIN_GAP_MS = 2 * 60000;     // 그래도 받은 지 2분은 지나야 (서버가 새로 못 받는 중이거나 PC 시계가 틀려도 너무 자주 묻지 않게)
 
     function load(force) {
         if (demo) { render(demo[geo] || demo); return; }
@@ -222,7 +227,10 @@
             .then(function (data) {
                 clearTimeout(tm);
                 if (my !== seq) return;          // 더 새 요청이 있으면 버림
-                loading = false; curCtrl = null; lastOk = Date.now(); render(data);
+                loading = false; curCtrl = null; lastOk = Date.now();
+                var t = data && data.updated ? Date.parse(data.updated) : NaN;
+                dataAt = isNaN(t) ? lastOk : t;
+                render(data);
             })
             .catch(function () {
                 clearTimeout(tm);
@@ -240,7 +248,9 @@
     function checkFresh() {
         if (demo || document.hidden) return;
         var now = Date.now();
-        if (now - lastOk >= REFRESH_MS && now - lastTry >= RETRY_MS) load();
+        if (now - lastTry < RETRY_MS) return;
+        if (now - lastOk >= REFRESH_MS) { load(); return; }                                   // 받은 지 10분
+        if (lastOk && now - dataAt >= REFRESH_MS + DATA_GRACE && now - lastOk >= MIN_GAP_MS) load();   // 목록 시각이 10분 넘음
     }
     load();
     setInterval(checkFresh, 60000);
