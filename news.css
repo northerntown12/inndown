@@ -224,3 +224,21 @@
 
 /* 2026-11-30: N이 한글 검색어보다 살짝 위로 떠 보여서 1.5px 내림 (영문 글자는 한글보다 위쪽에 앉아요) */
 .tr-n { transform: translateY(1.5px); }
+
+/* 2026-11-30 16:30: "16:11 기준 · Google 트렌드"를 작은 상자에 (PC). 경계선은 거의 안 보이게, 바탕 엷은 회색, 글씨 진한 파랑.
+   폰은 상자 없이 글씨만 굵게 */
+.tr-src {
+    align-self: center;
+    height: 22px;
+    margin: 0 6px;
+    padding: 0 8px;
+    border: 1px solid rgba(0, 0, 0, 0.06);
+    border-radius: 6px;
+    background: #f0f1f3;
+    color: #0a2f8a;
+}
+.tr-src:hover { background: #e7e9ed; }
+@media screen and (max-width: 768px), screen and (hover: none) and (pointer: coarse) and (max-width: 1000px) {
+    .tr-src { align-self: stretch; height: auto; margin: 0; padding: 0 6px; border: 0; border-radius: 0; background: transparent; font-weight: 900; -webkit-text-stroke: 0.25px currentColor; }   /* 폰 글꼴은 800·900이 같아 보일 수 있어서 살짝 덧그림 */
+    .tr-src:hover { background: transparent; }
+}
