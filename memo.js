@@ -1,4 +1,5 @@
 window.T = window.T || function (ko) { return ko; };   /* lang.js가 없어도 한국어로 동작 */
+/* 2026-11-30: 할 일 고치기(✎ · 두 번 누르기), 맨 아래 안내 문구 크게 (모양은 맨 아래 addEditStyle) */
 
 (function () {
     "use strict";
@@ -184,6 +185,16 @@ window.T = window.T || function (ko) { return ko; };   /* lang.js가 없어도 �
             txt.textContent = todo.text;
             txt.title = todo.text;
 
+            txt.title = todo.text + T("  (두 번 누르면 고칠 수 있어요)", "  (double-click to edit)");
+
+            /* 2026-11-30: 고치기 버튼 ✎ (✕ 왼쪽) */
+            var ed = document.createElement("button");
+            ed.type = "button";
+            ed.className = "memo-edit";
+            ed.setAttribute("aria-label", todo.text + T(" 고치기", " edit"));
+            ed.title = T("고치기", "Edit");
+            ed.textContent = "\u270E";
+
             var del = document.createElement("button");
             del.type = "button";
             del.className = "memo-del";
@@ -192,6 +203,7 @@ window.T = window.T || function (ko) { return ko; };   /* lang.js가 없어도 �
 
             li.appendChild(label);
             li.appendChild(txt);
+            li.appendChild(ed);
             li.appendChild(del);
             listEl.appendChild(li);
         });
@@ -251,7 +263,50 @@ window.T = window.T || function (ko) { return ko; };   /* lang.js가 없어도 �
         save();
     });
 
+    /* ---------- 2026-11-30: 할 일 고치기 (✎ 버튼 또는 글자 두 번 누르기 · Enter 저장 · Esc 취소 · 다른 곳 누르면 저장) ---------- */
+    function startEdit(li) {
+        var i = findIndex(li.getAttribute("data-id"));
+        var txt = li.querySelector(".memo-txt");
+        if (i < 0 || !txt) return;
+        var inp = document.createElement("input");
+        inp.type = "text";
+        inp.className = "memo-edit-input";
+        inp.maxLength = MAX_TODO_LEN;
+        inp.value = state.todos[i].text;
+        inp.setAttribute("aria-label", T("할 일 고치기", "Edit to-do"));
+        inp.setAttribute("enterkeyhint", "done");
+        txt.replaceWith(inp);
+        li.classList.add("editing");
+        inp.focus();
+        try { inp.setSelectionRange(inp.value.length, inp.value.length); } catch (err) {}
+        var finished = false;
+        function finish(ok) {
+            if (finished) return;
+            finished = true;
+            var j = findIndex(li.getAttribute("data-id"));
+            if (ok && j >= 0) {
+                var v = inp.value.replace(/\s+/g, " ").trim().slice(0, MAX_TODO_LEN);
+                if (!v) toast(T("비워 둘 수는 없어요. 지우려면 ✕를 눌러 주세요", "It can't be empty. Use ✕ to delete"));
+                else if (v !== state.todos[j].text) { state.todos[j].text = v; render(); save(); return; }
+            }
+            render();
+        }
+        inp.addEventListener("keydown", function (e) {
+            if (e.isComposing || e.keyCode === 229) return;
+            if (e.key === "Enter") { e.preventDefault(); finish(true); }
+            else if (e.key === "Escape") { e.preventDefault(); finish(false); }
+        });
+        inp.addEventListener("blur", function () { finish(true); });
+    }
+
+    listEl.addEventListener("dblclick", function (e) {
+        var t = e.target.closest ? e.target.closest(".memo-txt") : null;
+        if (t) startEdit(t.closest(".memo-item"));
+    });
+
     listEl.addEventListener("click", function (e) {
+        var edb = e.target.closest ? e.target.closest(".memo-edit") : null;
+        if (edb) { var eli = edb.closest(".memo-item"); if (eli && !eli.classList.contains("editing")) startEdit(eli); return; }
         var del = e.target.closest ? e.target.closest(".memo-del") : null;
         if (!del) return;
         var li = del.closest(".memo-item");
@@ -473,6 +528,7 @@ window.T = window.T || function (ko) { return ko; };   /* lang.js가 없어도 �
     /* 메모장 페이지(다른 창)에서 바꾸면 여기도 바로 바뀌어요. 예전 내용으로 덮어쓰지 않게 다시 읽어요 */
     window.addEventListener("storage", function (e) {
         if (e.key !== STORAGE_KEY && e.key !== null) return;
+        if (listEl.querySelector(".editing")) return;   // 고치는 중이면 덮어쓰지 않음 (끝나면 저장)
         clearTimeout(saveTimer);
         var tab = state.tab;
         state.todos = []; state.memo = "";
@@ -483,7 +539,27 @@ window.T = window.T || function (ko) { return ko; };   /* lang.js가 없어도 �
         trackBackup();
     });
 
+    /* ---------- 2026-11-30: 고치기 버튼·칸 + 맨 아래 안내 문구 모양 ---------- */
+    function addEditStyle() {
+        var st = document.createElement("style");
+        st.textContent =
+            ".memo-pad .memo-edit, .memo-pad .memo-edit:hover { flex: none; width: calc(var(--u) * 6.4); height: calc(var(--u) * 6.4); padding: 0; border: 0;" +
+            " border-radius: 50%; background: transparent; color: var(--ink); font-size: max(10px, calc(var(--u) * 4.8)); line-height: 1; cursor: pointer; }" +
+            ".memo-pad .memo-edit:hover { background: rgba(0, 0, 0, 0.12); }" +
+            ".memo-item .memo-txt { cursor: text; }" +
+            ".memo-item.editing .memo-edit { visibility: hidden; }" +
+            ".memo-pad .memo-edit-input { flex: 1 1 auto; min-width: 0; height: calc(var(--row) - var(--u) * 1.4); padding: 0 calc(var(--u) * 1.6);" +
+            " border: 1px solid #c9b04a; border-radius: calc(var(--u) * 1.4); background: #fffdf0; color: #222; font: inherit;" +
+            " font-size: max(11px, calc(var(--u) * 5.4)); box-sizing: border-box; }" +
+            /* 맨 아래 안내 문구 (16:10 사용자 요청): 한 줄 그대로, 글씨체(Gaegu) 그대로, 한 줄 안에서 최대한 크게.
+               실제 사이트에서 재 보니 6.2u가 칸 안에 들어가는 가장 큰 크기 (예전 5.1u). 오른쪽 여백 2u를 쓰고 글자 사이를 살짝 좁힘 */
+            ".memo-pad .memo-note { height: calc(var(--u) * 6.4); line-height: calc(var(--u) * 6.4); font-size: max(11px, calc(var(--u) * 6.2));" +
+            " letter-spacing: -0.03em; margin-right: calc(var(--u) * -2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }";
+        document.head.appendChild(st);
+    }
+
     /* ---------- 시작 ---------- */
+    addEditStyle();
     drawCoil();
     addMoreLink();
     load();
