@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- wowezbox.com 블로그 RSS (2026-11-30). 새 글을 올리면 <item> 한 묶음을 맨 위(첫 <item> 앞)에 추가하고 lastBuildDate도 바꾸기.
+     posts.js에 있어도 아직 덜 쓴 글(예: 할리우드)은 넣지 않음. 네이버 서치어드바이저 "요청 → RSS 제출"에 https://wowezbox.com/rss.xml -->
+<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom">
+  <channel>
+    <title>What a Wonderful World~ · WowEzBox 블로그</title>
+    <link>https://wowezbox.com/blog.html</link>
+    <description>여행 · 영미문화 · 음악 · 일상 — 퇴근 후에 쓰는 이야기</description>
+    <language>ko</language>
+    <atom:link href="https://wowezbox.com/rss.xml" rel="self" type="application/rss+xml"/>
+    <lastBuildDate>Mon, 30 Nov 2026 15:21:23 +0900</lastBuildDate>
+
+    <item>
+      <title>루이 암스트롱 "What a Wonderful World" 이야기</title>
+      <link>https://wowezbox.com/posts/2026-11-24-wonderful-world.html</link>
+      <guid isPermaLink="true">https://wowezbox.com/posts/2026-11-24-wonderful-world.html</guid>
+      <description>음반사 사장이 싫어해 미국에서 1,000장도 안 팔렸던 노래가 어떻게 세계의 노래가 되었을까. 노래에 얽힌 이야기와 노래 듣기.</description>
+      <category>음악</category>
+      <pubDate>Tue, 24 Nov 2026 09:00:00 +0900</pubDate>
+    </item>
+  </channel>
+</rss>
