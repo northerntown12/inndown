@@ -6,6 +6,10 @@
    - 10분마다 다시 받음. 못 받으면 줄 전체를 숨김(TRENDS_URL이 비어 있어도 숨김)
    - 2026-11-29 영문 홈: 미국(US) 기본 + [US | KR] 단추로 한국, 고른 것 기억 trendGeo.v1.
      영문 홈은 N(네이버) 단추 없이 글자 = 구글 검색만. 한국어 홈은 예전 그대로(한국만)
+   - 2026-11-30: 08:23에서 멈춘 일 → 탭이 뒤에 있거나 PC가 잠들면 브라우저가 10분 타이머를 멈춰서
+     다시 돌아와도 옛 목록이 남던 것. 이제 1분마다 "마지막으로 받은 지 10분 넘었나" 확인하고,
+     탭으로 돌아오거나·창을 누르거나·인터넷이 다시 연결되면 바로 확인. 못 받으면 1분 뒤 다시,
+     응답이 15초 넘게 없으면 끊고 다시 시도
    ========================================================= */
 (function () {
     "use strict";
@@ -125,7 +129,7 @@
         geo = b.getAttribute("data-geo");
         try { localStorage.setItem("trendGeo.v1", geo); } catch (err) { /* 무시 */ }
         syncGeo();
-        load();
+        load(true);
     });
     syncGeo();
 
@@ -193,15 +197,37 @@
     // 키보드로 굴러가는 칸에 들어오면 멈추기
     bar.addEventListener("focusin", function () { paused = true; });
     bar.addEventListener("focusout", function () { if (panel.hidden) paused = false; });
-    document.addEventListener("visibilitychange", function () { if (document.hidden) clearInterval(timer); else if (items.length) start(); });
+    document.addEventListener("visibilitychange", function () {
+        if (document.hidden) { clearInterval(timer); return; }
+        if (items.length) start();
+        checkFresh();   // 돌아오면 바로 "오래됐나" 확인
+    });
 
     /* ---------- 받아 오기 ---------- */
-    function load() {
+    var RETRY_MS = 60000;    // 못 받았을 때 다시 시도 간격 (1분)
+    var TIMEOUT_MS = 15000;  // 응답을 기다리는 최대 시간
+    var lastOk = 0, lastTry = 0, loading = false, seq = 0, curCtrl = null;
+
+    function load(force) {
         if (demo) { render(demo[geo] || demo); return; }
-        fetch(url + (geo === "US" ? (url.indexOf("?") < 0 ? "?" : "&") + "geo=US" : ""), { cache: "no-store" })
+        if (loading && !force) return;
+        if (curCtrl) { try { curCtrl.abort(); } catch (e) { /* 무시 */ } }
+        var my = ++seq;
+        loading = true;
+        lastTry = Date.now();
+        var ctrl = curCtrl = window.AbortController ? new AbortController() : null;
+        var tm = ctrl ? setTimeout(function () { ctrl.abort(); }, TIMEOUT_MS) : null;
+        fetch(url + (geo === "US" ? (url.indexOf("?") < 0 ? "?" : "&") + "geo=US" : ""), ctrl ? { cache: "no-store", signal: ctrl.signal } : { cache: "no-store" })
             .then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
-            .then(render)
+            .then(function (data) {
+                clearTimeout(tm);
+                if (my !== seq) return;          // 더 새 요청이 있으면 버림
+                loading = false; curCtrl = null; lastOk = Date.now(); render(data);
+            })
             .catch(function () {
+                clearTimeout(tm);
+                if (my !== seq) return;
+                loading = false; curCtrl = null;
                 if (!items.length) { bar.hidden = true; return; }
                 if (shownGeo !== geo) {   // 나라를 바꿨는데 못 받음 → 예전 나라 목록 대신 안내
                     clearInterval(timer); idx = 0; setPos(false);
@@ -210,6 +236,15 @@
                 }
             });
     }
+    /* 10분 타이머를 믿지 않고, 시계로 "오래됐나"를 봐요 (잠자기·뒤 탭에서도 돌아오면 바로 새로) */
+    function checkFresh() {
+        if (demo || document.hidden) return;
+        var now = Date.now();
+        if (now - lastOk >= REFRESH_MS && now - lastTry >= RETRY_MS) load();
+    }
     load();
-    setInterval(load, REFRESH_MS);
+    setInterval(checkFresh, 60000);
+    window.addEventListener("focus", checkFresh);
+    window.addEventListener("online", function () { lastTry = 0; checkFresh(); });
+    window.addEventListener("pageshow", function (e) { if (e.persisted) { lastTry = 0; checkFresh(); } });
 })();
