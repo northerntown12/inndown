@@ -184,8 +184,8 @@ window.T = window.T || function (ko) { return ko; };   /* lang.js가 없어도 �
 
     function px(i) { return margin + i * cell; }
 
-    function drawStone(x, y, c, alpha) {
-        var cx = px(x), cy = px(y), r = cell * 0.46;
+    function drawStone(x, y, c, alpha, scale) {
+        var cx = px(x), cy = px(y), r = cell * 0.46 * (scale || 1);
         ctx.save();
         ctx.globalAlpha = alpha == null ? 1 : alpha;
         if (alpha == null) {
@@ -236,7 +236,21 @@ window.T = window.T || function (ko) { return ko; };   /* lang.js가 없어도 �
         /* 돌 */
         for (var y = 0; y < N; y++) for (var x = 0; x < N; x++) {
             var v = board[y * N + x];
-            if (v) drawStone(x, y, v);
+            if (!v) continue;
+            if (dropAnim && dropAnim.x === x && dropAnim.y === y) {
+                /* 2026-12-01: 컴퓨터 돌이 위에서 살짝 크게 내려앉는 모습 (DROP_MS) */
+                var k = Math.min(1, (Date.now() - dropAnim.t0) / DROP_MS), e = 1 - Math.pow(1 - k, 3);
+                if (k < 1) {
+                    ctx.save();   // 퍼지는 고리
+                    ctx.globalAlpha = 0.55 * (1 - k);
+                    ctx.strokeStyle = v === 1 ? "#1b1b1b" : "#fffaf0"; ctx.lineWidth = Math.max(1.5, cell * 0.07);
+                    ctx.beginPath(); ctx.arc(px(x), px(y), cell * (0.5 + 0.45 * k), 0, Math.PI * 2); ctx.stroke();
+                    ctx.restore();
+                }
+                drawStone(x, y, v, k < 1 ? 0.45 + 0.55 * e : null, 1.35 - 0.35 * e);
+                continue;
+            }
+            drawStone(x, y, v);
         }
 
         /* 마지막 수 표시 */
@@ -379,6 +393,19 @@ window.T = window.T || function (ko) { return ko; };   /* lang.js가 없어도 �
         aiMove();
     }
 
+    /* 2026-12-01 사용자: "컴퓨터가 조금 더 느리게 두어서 더 잘 보이도록"
+       AI_WAIT_MIN~AI_WAIT_MIN+AI_WAIT_RAND 밀리초 뒤에 두고(생각한 시간 포함), 돌은 DROP_MS 동안 내려앉음 */
+    var AI_WAIT_MIN = 1000, AI_WAIT_RAND = 400, DROP_MS = 450;
+    var dropAnim = null;
+    function startDrop(x, y) {
+        try { if (window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches) return; } catch (e) {}
+        dropAnim = { x: x, y: y, t0: Date.now() };
+        (function step() {
+            if (!dropAnim) return;
+            draw();
+            if (Date.now() - dropAnim.t0 < DROP_MS) requestAnimationFrame(step); else { dropAnim = null; draw(); }
+        })();
+    }
     function aiMove() {
         thinking = true;
         stopTimer(); timerShow("ai");
@@ -388,10 +415,11 @@ window.T = window.T || function (ko) { return ko; };   /* lang.js가 없어도 �
         var start = Date.now();
         aiTimer = setTimeout(function () {
             var m = E.chooseMove(board, ai, level);
-            var wait = Math.max(0, (level === "easy" ? 450 : 350) - (Date.now() - start));
+            var wait = Math.max(0, AI_WAIT_MIN + Math.random() * AI_WAIT_RAND - (Date.now() - start));
             aiTimer = setTimeout(function () {
                 thinking = false;
                 if (!m) { finish("draw", null); return; }
+                startDrop(m[0], m[1]);
                 if (place(m[0], m[1], ai)) { updateUndo(); return; }
                 humanTurn("");
             }, wait);
