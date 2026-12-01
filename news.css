@@ -252,7 +252,7 @@
 .tr-geo-ko button.tr-count::after {
     content: ""; position: absolute; left: 3px; right: 3px; bottom: 2px; height: 2px; border-radius: 2px;
     background: rgba(255, 255, 255, 0.9); transform-origin: left center;
-    animation: trBack 5s linear forwards;
+    animation: trBack 10s linear forwards;   /* trends.js BACK_MS와 같게 (10초) */
 }
 @keyframes trBack { from { transform: scaleX(1); } to { transform: scaleX(0); } }
 @media (prefers-reduced-motion: reduce) { .tr-geo-ko button.tr-count::after { animation: none; display: none; } }

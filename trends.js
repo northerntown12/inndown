@@ -22,8 +22,8 @@
     // ↓ Cloudflare에 Worker를 만든 뒤 주소를 넣기 (비어 있으면 줄이 안 보여요)
     var TRENDS_URL = "https://square-hill-7399.sumerboy.workers.dev/";
 
-    var ROLL_MS = 3000;
-    var BACK_MS = 5000;            // 한국어 홈: US를 누른 뒤 한국으로 돌아오기까지 (5초)            // 다음 검색어로 넘어가는 간격
+    var ROLL_MS = 3000;            // 다음 검색어로 넘어가는 간격
+    var BACK_MS = 10000;           // 한국어 홈: US를 누른 뒤 한국으로 돌아오기까지 (10초, 12-01 18:00 5초→10초)
     var REFRESH_MS = 10 * 60000;   // 다시 받는 간격 (10분, 2026-11-29 30분→10분)
 
     var bar = document.getElementById("trendBar");
@@ -127,7 +127,7 @@
             b.classList.toggle("on", on);
             b.setAttribute("aria-pressed", on ? "true" : "false");
             b.title = en ? (b.getAttribute("data-geo") === "US" ? "Trending in the US" : "Trending in Korea")
-                         : (b.getAttribute("data-geo") === "US" ? "미국 검색어 보기 (5초 뒤 한국으로)" : "한국 검색어");
+                         : (b.getAttribute("data-geo") === "US" ? "미국 검색어 보기 (10초 뒤 한국으로)" : "한국 검색어");
         });
         if (!en) geoBox.classList.toggle("tr-us-now", geo === "US");
     }
