@@ -83,7 +83,7 @@
         return "<" + tag + ' class="tr-item">' +
             '<a class="tr-q" href="' + gUrl(nice(it.q)) + '" target="_blank" rel="noopener noreferrer" title="' + esc(T("구글에서 검색: ", "Search Google: ") + nice(it.q)) + '">' +
             '<b class="tr-rank">' + (i + 1) + "</b><span class=\"tr-word\">" + esc(nice(it.q)) + "</span></a>" +
-            (en ? "" : '<a class="tr-n" href="' + nUrl(nice(it.q)) + '" target="_blank" rel="noopener noreferrer" title="' + esc("네이버에서 검색: " + nice(it.q)) + '" aria-label="' + esc("네이버에서 검색: " + nice(it.q)) + '">N</a>') +
+            (en || geo === "US" ? "" : '<a class="tr-n" href="' + nUrl(nice(it.q)) + '" target="_blank" rel="noopener noreferrer" title="' + esc("네이버에서 검색: " + nice(it.q)) + '" aria-label="' + esc("네이버에서 검색: " + nice(it.q)) + '">N</a>') +
             "</" + tag + ">";
     }
     function timeLabel(iso) {
@@ -151,6 +151,7 @@
         var b = e.target.closest("button[data-geo]");
         if (!b || b.getAttribute("data-geo") === geo) return;
         e.stopPropagation();
+        if (panel.hidden) paused = false;   // 단추를 눌러도 굴러가기는 계속
         if (!en) {
             if (b.getAttribute("data-geo") === "KR") { goKR(); return; }
             geo = "US"; syncGeo();
@@ -230,7 +231,8 @@
         });
     }
     // 키보드로 굴러가는 칸에 들어오면 멈추기
-    bar.addEventListener("focusin", function () { paused = true; });
+    /* 2026-12-01: 폰에서 KR·US 단추를 누르면 단추에 초점이 남아 굴러가기가 멈춰 있던 것 → 단추는 빼고 검색어에 들어올 때만 멈춤 */
+    bar.addEventListener("focusin", function (e) { if (!e.target.closest(".tr-geo")) paused = true; });
     bar.addEventListener("focusout", function () { if (panel.hidden) paused = false; });
     document.addEventListener("visibilitychange", function () {
         if (document.hidden) { clearInterval(timer); return; }
