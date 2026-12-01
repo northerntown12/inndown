@@ -12,6 +12,9 @@
      응답이 15초 넘게 없으면 끊고 다시 시도
    - 2026-11-30 16:45: 보이는 시각(서버가 구글에서 받은 시각)이 20분 가까이 늦을 수 있던 것 → 목록 시각이 10분 20초 지나면
      (단, 마지막으로 받은 지 2분은 지나야) 다시 받기. 그래서 보이는 시각이 대개 11~12분 안쪽
+   - 2026-12-01: 한국어 홈에도 [KR | US] 단추. KR(왼쪽)이 기본, 오른쪽 US(파란 바탕·흰 글씨)를 누르면
+     미국 검색어를 보여 주고 BACK_MS(5초) 뒤 저절로 한국으로 돌아옴 (US 단추 아래 줄어드는 막대).
+     한국어 홈은 고른 나라를 기억하지 않음. 받은 목록은 나라별로 잠시 보관해서 돌아올 때 바로 보임
    ========================================================= */
 (function () {
     "use strict";
@@ -19,7 +22,8 @@
     // ↓ Cloudflare에 Worker를 만든 뒤 주소를 넣기 (비어 있으면 줄이 안 보여요)
     var TRENDS_URL = "https://square-hill-7399.sumerboy.workers.dev/";
 
-    var ROLL_MS = 3000;            // 다음 검색어로 넘어가는 간격
+    var ROLL_MS = 3000;
+    var BACK_MS = 5000;            // 한국어 홈: US를 누른 뒤 한국으로 돌아오기까지 (5초)            // 다음 검색어로 넘어가는 간격
     var REFRESH_MS = 10 * 60000;   // 다시 받는 간격 (10분, 2026-11-29 30분→10분)
 
     var bar = document.getElementById("trendBar");
@@ -95,7 +99,8 @@
             '<span class="tr-fire" aria-hidden="true">🔥</span><span class="tr-long">' + T("지금 뜨는 검색어", "Trending now") + '</span><span class="tr-short">' + T("급상승", "Trending") + "</span>" +
         "</button>" +
         '<div class="tr-roll" aria-live="off"><ul class="tr-list"></ul></div>' +
-        (en ? '<span class="tr-geo" role="group" aria-label="Country"><button type="button" data-geo="US">US</button><button type="button" data-geo="KR">KR</button></span>' : "") +
+        (en ? '<span class="tr-geo" role="group" aria-label="Country"><button type="button" data-geo="US">US</button><button type="button" data-geo="KR">KR</button></span>'
+            : '<span class="tr-geo tr-geo-ko" role="group" aria-label="나라"><button type="button" data-geo="KR">KR</button><button type="button" data-geo="US">US</button></span>') +
         '<a class="tr-src" href="https://trends.google.com/trending?geo=KR" target="_blank" rel="noopener noreferrer" title="Data source: Google Trends"><span class="tr-time"></span><span class="tr-by">Google<span class="tr-by2"> ' + T("트렌드", "Trends") + "</span></span></a>" +
         '<button type="button" class="tr-more" aria-expanded="false" aria-controls="trendPanel" aria-label="' + T("1~10위 펼치기", "Show top 10") + '">▾</button>' +
         '<div class="tr-panel" id="trendPanel" hidden>' +
@@ -121,13 +126,38 @@
             var on = b.getAttribute("data-geo") === geo;
             b.classList.toggle("on", on);
             b.setAttribute("aria-pressed", on ? "true" : "false");
-            b.title = b.getAttribute("data-geo") === "US" ? "Trending in the US" : "Trending in Korea";
+            b.title = en ? (b.getAttribute("data-geo") === "US" ? "Trending in the US" : "Trending in Korea")
+                         : (b.getAttribute("data-geo") === "US" ? "미국 검색어 보기 (5초 뒤 한국으로)" : "한국 검색어");
         });
+        if (!en) geoBox.classList.toggle("tr-us-now", geo === "US");
+    }
+    /* 한국어 홈: US는 5초만 보여 주고 한국으로 */
+    var backTimer = null;
+    function scheduleBack() {
+        if (en || geo !== "US") return;
+        clearTimeout(backTimer);
+        var b = geoBox.querySelector('button[data-geo="US"]');
+        b.classList.remove("tr-count"); void b.offsetWidth; b.classList.add("tr-count");   // 줄어드는 막대 다시 시작
+        backTimer = setTimeout(goKR, BACK_MS);
+    }
+    function goKR() {
+        clearTimeout(backTimer);
+        geoBox.querySelector('button[data-geo="US"]').classList.remove("tr-count");
+        if (geo === "KR") return;
+        geo = "KR"; syncGeo();
+        if (cache.KR) show(cache.KR); else load(true);
     }
     if (geoBox) geoBox.addEventListener("click", function (e) {
         var b = e.target.closest("button[data-geo]");
         if (!b || b.getAttribute("data-geo") === geo) return;
         e.stopPropagation();
+        if (!en) {
+            if (b.getAttribute("data-geo") === "KR") { goKR(); return; }
+            geo = "US"; syncGeo();
+            if (cache.US && Date.now() - cache.US.at < REFRESH_MS) { show(cache.US); return; }
+            load(true);
+            return;
+        }
         geo = b.getAttribute("data-geo");
         try { localStorage.setItem("trendGeo.v1", geo); } catch (err) { /* 무시 */ }
         syncGeo();
@@ -136,6 +166,8 @@
     syncGeo();
 
     var items = [], idx = 0, timer = null, paused = false, shownGeo = null;
+    var cache = {};   // 나라별로 마지막에 받은 목록 { data, at }
+    function show(c) { render(c.data); }
 
     function render(data) {
         items = (data && data.items || []).filter(function (it) { return it && it.q; }).slice(0, 10);
@@ -154,6 +186,7 @@
         setPos(false);
         bar.hidden = false;
         start();
+        scheduleBack();
     }
 
     function setPos(anim) {
@@ -217,7 +250,7 @@
         if (demo) { render(demo[geo] || demo); return; }
         if (loading && !force) return;
         if (curCtrl) { try { curCtrl.abort(); } catch (e) { /* 무시 */ } }
-        var my = ++seq;
+        var my = ++seq, reqGeo = geo;
         loading = true;
         lastTry = Date.now();
         var ctrl = curCtrl = window.AbortController ? new AbortController() : null;
@@ -227,9 +260,14 @@
             .then(function (data) {
                 clearTimeout(tm);
                 if (my !== seq) return;          // 더 새 요청이 있으면 버림
-                loading = false; curCtrl = null; lastOk = Date.now();
-                var t = data && data.updated ? Date.parse(data.updated) : NaN;
-                dataAt = isNaN(t) ? lastOk : t;
+                loading = false; curCtrl = null;
+                cache[reqGeo] = { data: data, at: Date.now() };
+                if (en || reqGeo === "KR") {   // 한국어 홈의 잠깐 보는 US 목록은 "새로 받을 때" 계산에 안 넣음
+                    lastOk = Date.now();
+                    var t = data && data.updated ? Date.parse(data.updated) : NaN;
+                    dataAt = isNaN(t) ? lastOk : t;
+                }
+                if (reqGeo !== geo) return;   // 그사이 나라가 바뀜 (보관만)
                 render(data);
             })
             .catch(function () {
@@ -237,6 +275,7 @@
                 if (my !== seq) return;
                 loading = false; curCtrl = null;
                 if (!items.length) { bar.hidden = true; return; }
+                if (!en && reqGeo === "US") { if (geo === "US") goKR(); return; }   // 미국 목록을 못 받으면 바로 한국으로
                 if (shownGeo !== geo) {   // 나라를 바꿨는데 못 받음 → 예전 나라 목록 대신 안내
                     clearInterval(timer); idx = 0; setPos(false);
                     list.innerHTML = '<li class="tr-item"><span class="tr-word tr-fail">' + T("잠시 뒤에 다시 시도해 주세요", "Couldn't load. Try again soon.") + "</span></li>";
@@ -247,6 +286,7 @@
     /* 10분 타이머를 믿지 않고, 시계로 "오래됐나"를 봐요 (잠자기·뒤 탭에서도 돌아오면 바로 새로) */
     function checkFresh() {
         if (demo || document.hidden) return;
+        if (!en && geo === "US") return;   // 한국어 홈에서 미국 목록을 잠깐 보는 중
         var now = Date.now();
         if (now - lastTry < RETRY_MS) return;
         if (now - lastOk >= REFRESH_MS) { load(); return; }                                   // 받은 지 10분

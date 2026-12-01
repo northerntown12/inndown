@@ -242,3 +242,17 @@
     .tr-src { align-self: stretch; height: auto; margin: 0; padding: 0 6px; border: 0; border-radius: 0; background: transparent; font-weight: 900; -webkit-text-stroke: 0.25px currentColor; }   /* 폰 글꼴은 800·900이 같아 보일 수 있어서 살짝 덧그림 */
     .tr-src:hover { background: transparent; }
 }
+
+/* 2026-12-01 한국어 홈: [KR | US] — KR(왼쪽) 기본, US는 늘 파란 바탕·흰 글씨. US를 누르면 5초 동안 미국 검색어,
+   그동안 US 아래 흰 막대가 줄어들고 끝나면 한국으로 (trends.js BACK_MS와 같은 5s) */
+.tr-geo-ko button[data-geo="US"] { color: #fff; background: #073BA6; position: relative; }
+.tr-geo-ko button[data-geo="US"]:hover { background: #0a4cc9; }
+.tr-geo-ko button[data-geo="KR"].on { color: #073BA6; background: #e6ecf8; }
+.tr-geo-ko.tr-us-now button[data-geo="US"] { background: #0a4cc9; box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.55); }
+.tr-geo-ko button.tr-count::after {
+    content: ""; position: absolute; left: 3px; right: 3px; bottom: 2px; height: 2px; border-radius: 2px;
+    background: rgba(255, 255, 255, 0.9); transform-origin: left center;
+    animation: trBack 5s linear forwards;
+}
+@keyframes trBack { from { transform: scaleX(1); } to { transform: scaleX(0); } }
+@media (prefers-reduced-motion: reduce) { .tr-geo-ko button.tr-count::after { animation: none; display: none; } }
