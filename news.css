@@ -301,3 +301,10 @@ html:not([lang^="en"]) .tr-geo { margin: 0 3px 0 2px; }
     .tr-more { width: 44px; }
     .tr-more::before { width: 20px; height: 12px; }
 }
+
+/* 2026-12-01 18:44: ▾ 25% 작게 (PC 18×11 → 14×8, 폰 20×12 → 15×9) + 폰에서 손가락이 닿은 줄 살구색 (trends.js .tr-hot) */
+.tr-more::before { width: 14px; height: 8px; }
+@media screen and (max-width: 768px), screen and (hover: none) and (pointer: coarse) and (max-width: 1000px) {
+    .tr-more::before { width: 15px; height: 9px; }
+}
+.tr-top .tr-item.tr-hot { background: #fdf0d8; }

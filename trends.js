@@ -219,6 +219,7 @@
         btnMore.setAttribute("aria-expanded", open ? "true" : "false");
         btnLabel.setAttribute("aria-expanded", open ? "true" : "false");
         paused = open;
+        if (!open && typeof setHot === "function") setHot(null);
         if (!en && geo === "US") scheduleBack();   // 펼치면 멈추고, 닫으면 다시 10초
     }
     function toggle() { setOpen(panel.hidden); }
@@ -235,9 +236,28 @@
         });
         bar.addEventListener("mouseleave", function () {
             clearTimeout(openTimer);
-            closeTimer = setTimeout(function () { setOpen(false); }, 250);
+            /* 2026-12-01 18:44: 마우스가 떠나도 펼친 1~10위는 그대로 (닫기: ▾·이름표 다시 누르기, 바깥 누르기, Esc) */
+            if (panel.hidden) paused = false;
         });
     }
+    /* 2026-12-01 18:44: 폰에서 1~10위 위를 손가락으로 누르거나 밀면 그 줄에 살구색 막대가 따라다님
+       (PC는 마우스 :hover로 이미 따라다님). 손을 떼도 마지막 줄은 칠해 둠, 닫으면 지움 */
+    var hotRow = null;
+    function setHot(row) {
+        if (row === hotRow) return;
+        if (hotRow) hotRow.classList.remove("tr-hot");
+        hotRow = row;
+        if (row) row.classList.add("tr-hot");
+    }
+    function hotAt(e) {
+        var t = e.touches && e.touches[0]; if (!t) return;
+        var el = document.elementFromPoint(t.clientX, t.clientY);
+        var row = el && el.closest ? el.closest(".tr-top .tr-item") : null;
+        if (row) setHot(row);
+    }
+    panel.addEventListener("touchstart", hotAt, { passive: true });
+    panel.addEventListener("touchmove", hotAt, { passive: true });
+
     // 키보드로 굴러가는 칸에 들어오면 멈추기
     /* 2026-12-01: 폰에서 KR·US 단추를 누르면 단추에 초점이 남아 굴러가기가 멈춰 있던 것 → 단추는 빼고 검색어에 들어올 때만 멈춤 */
     bar.addEventListener("focusin", function (e) { if (!e.target.closest(".tr-geo")) paused = true; });
