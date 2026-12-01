@@ -395,7 +395,7 @@ window.T = window.T || function (ko) { return ko; };   /* lang.js가 없어도 �
 
     /* 2026-12-01 사용자: "컴퓨터가 조금 더 느리게 두어서 더 잘 보이도록"
        AI_WAIT_MIN~AI_WAIT_MIN+AI_WAIT_RAND 밀리초 뒤에 두고(생각한 시간 포함), 돌은 DROP_MS 동안 내려앉음 */
-    var AI_WAIT_MIN = 1000, AI_WAIT_RAND = 400, DROP_MS = 450;
+    var AI_WAIT_MIN = 2000, AI_WAIT_RAND = 800, DROP_MS = 900;   /* 17:40 사용자 "2배 느리게" */
     var dropAnim = null;
     function startDrop(x, y) {
         try { if (window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches) return; } catch (e) {}
