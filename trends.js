@@ -155,7 +155,12 @@
     }
     if (geoBox) geoBox.addEventListener("click", function (e) {
         var b = e.target.closest("button[data-geo]");
-        if (!b || b.getAttribute("data-geo") === geo) return;
+        if (!b) return;
+        if (b.getAttribute("data-geo") === geo) {
+            /* 2026-12-01 18:54: 1~10위가 펼쳐진 상태에서 지금 보고 있는 나라(KR이든 US든)를 또 누르면 닫힘 */
+            if (!panel.hidden) { e.stopPropagation(); setOpen(false); }
+            return;
+        }
         e.stopPropagation();
         if (panel.hidden) paused = false;   // 단추를 눌러도 굴러가기는 계속
         if (!en) {
@@ -214,6 +219,7 @@
     /* ---------- 펼치기 ---------- */
     var openTimer = null, closeTimer = null;
     function setOpen(open) {
+        clearTimeout(openTimer);   // 마우스를 올려 곧 열리려던 것 취소 (닫은 직후 다시 열리지 않게)
         panel.hidden = !open;
         bar.classList.toggle("tr-open", open);
         btnMore.setAttribute("aria-expanded", open ? "true" : "false");
