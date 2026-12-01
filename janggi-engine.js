@@ -87,19 +87,14 @@
     }
     function pieceMoves(b, i, side, mv, capOnly) {
         var t = Math.abs(b[i]), x = X(i), y = Y(i), d, k, nx, ny, j;
-        if (t === A) {
-            /* 2026-11-19 사용자 요청: 사는 자기 궁성 안에서 8방향(앞·뒤·옆·대각선) 어디로든 한 칸 (양쪽 같음) */
+        if (t === A || t === K) {
+            /* 2026-11-19 사용자 요청: 사는 자기 궁성 안에서 8방향(앞·뒤·옆·대각선) 어디로든 한 칸 (양쪽 같음)
+               2026-12-01 사용자 요청: 궁(초·한)도 사와 똑같이 자기 궁성 안 8방향 한 칸 */
             for (var ax = -1; ax <= 1; ax++) for (var ay = -1; ay <= 1; ay++) {
                 if (!ax && !ay) continue;
                 nx = x + ax; ny = y + ay;
                 if (ownPalace(nx, ny, side)) add(b, side, i, I(nx, ny), mv, capOnly);
             }
-        } else if (t === K) {
-            for (d = 0; d < 4; d++) {
-                nx = x + ORTH[d][0]; ny = y + ORTH[d][1];
-                if (ownPalace(nx, ny, side)) add(b, side, i, I(nx, ny), mv, capOnly);
-            }
-            if (DIAG[i]) DIAG[i].forEach(function (q) { add(b, side, i, q, mv, capOnly); });
         } else if (t === H) {
             for (d = 0; d < 4; d++) {
                 var dx = ORTH[d][0], dy = ORTH[d][1];
@@ -353,7 +348,7 @@
     global.Janggi = {
         K: K, A: A, E: E, H: H, R: R, C: C, P: P, SCORE: SCORE,
         X: X, Y: Y, I: I, initialBoard: initialBoard, SETUPS: SETUPS,
-        legalMoves: legalMoves, inCheck: inCheck, makeMove: makeMove, undoMove: undoMove,
+        legalMoves: legalMoves, pseudoMoves: function (b, side) { return genMoves(b, side, false); }, inCheck: inCheck, makeMove: makeMove, undoMove: undoMove,
         material: material, bestMove: bestMove, inPalace: inPalace, DIAG: DIAG
     };
 })(typeof window !== "undefined" ? window : globalThis);

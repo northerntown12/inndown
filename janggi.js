@@ -183,6 +183,7 @@ window.T = window.T || function (ko) { return ko; };   /* lang.js가 없어도 �
                     ' aria-label="' + sideName(p) + " " + NAME[t] + '"><span>' + labels[t][side] + '</span></button>';
         }
         elPieces.innerHTML = html;
+        if (pendingSlide) { var ps = pendingSlide; pendingSlide = null; runSlide(ps); }
         var marks = "";
         if (lastMove) {
             var f = view(lastMove[0]), fx = pos(f[0], f[1]);
@@ -217,14 +218,55 @@ window.T = window.T || function (ko) { return ko; };   /* lang.js가 없어도 �
         $("jResign").disabled = !started || !!thinking || !!over || !hist.length;
     }
 
+    /* ---------- 말이 미끄러져 가는 모습 (2026-12-01) ----------
+       사용자: "상대방 장기알이 움직이는 게 안 보일 만큼 너무 빨라" → 출발 자리에서 도착 자리까지 눈에 보이게 옮김
+       상대(컴퓨터·온라인 상대) 수는 SLIDE_OPP, 내 수는 SLIDE_ME (밀리초). 숫자만 바꾸면 빠르기 조절 */
+    var SLIDE_OPP = 750, SLIDE_ME = 260;
+    var pendingSlide = null;
+    function slideTime(byMe) {
+        try { if (window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches) return 0; } catch (e) {}
+        return byMe ? SLIDE_ME : SLIDE_OPP;
+    }
+    function runSlide(ps) {
+        var btn = elPieces.querySelector('.j-pc[data-i="' + ps.to + '"]');
+        if (!btn || !btn.animate || !ps.ms) return;
+        var f = view(ps.from), t = view(ps.to), a = pos(f[0], f[1]), b = pos(t[0], t[1]);
+        var dx = a[0] - b[0], dy = a[1] - b[1];
+        if (ps.cap) {   // 잡힌 말은 도착할 때까지 그 자리에 보였다가 사라짐
+            var side = ps.cap > 0 ? 0 : 1, tt = Math.abs(ps.cap), sz = Math.round(cell * SIZE[tt]);
+            var labels = settings.hangul ? HANGUL : HANJA;
+            var g = document.createElement("span");
+            g.className = "j-pc " + (ps.cap > 0 ? "cho" : "han") + " t" + tt + (settings.hangul ? " kor" : "");
+            g.style.cssText = "left:" + b[0] + "px;top:" + b[1] + "px;width:" + sz + "px;height:" + sz + "px;font-size:" + Math.round(sz * (settings.hangul ? 0.5 : 0.56)) + "px;pointer-events:none;z-index:1";
+            g.innerHTML = "<span>" + labels[tt][side] + "</span>";
+            elPieces.insertBefore(g, btn);
+            g.animate([{ opacity: 1 }, { opacity: 1, offset: 0.85 }, { opacity: 0 }], { duration: ps.ms + 180, fill: "forwards" })
+                .onfinish = function () { if (g.parentNode) g.parentNode.removeChild(g); };
+        }
+        btn.style.zIndex = 3;
+        var an = btn.animate([
+            { translate: dx + "px " + dy + "px", scale: 1.12 },
+            { translate: (dx * 0.5) + "px " + (dy * 0.5) + "px", scale: 1.16, offset: 0.5 },
+            { translate: "0px 0px", scale: 1 }
+        ], { duration: ps.ms, easing: "cubic-bezier(.35,.05,.25,1)" });
+        an.onfinish = an.oncancel = function () { btn.style.zIndex = ""; };
+    }
+    /* 이번 draw() 때 미끄러지게 예약하고, 소리는 도착할 때 */
+    function slideMove(m, cap, byMe) {
+        var ms = slideTime(byMe);
+        pendingSlide = { from: (m / 100) | 0, to: m % 100, cap: cap, ms: ms };
+        if (ms > 60) setTimeout(function () { sndPlace(!!cap); }, ms - 40); else sndPlace(!!cap);
+    }
+
     /* ---------- 두기 ---------- */
     function refreshLegal() { legalCache = over ? [] : J.legalMoves(board, turn); }
     function doMove(m) {
+        var byMe = turn === gameSide;
         var cap = J.makeMove(board, m);
         hist.push([m, cap]);
         lastMove = [(m / 100) | 0, m % 100];
         turn = -turn; selected = -1;
-        sndPlace(!!cap);
+        slideMove(m, cap, byMe);
         afterMove();
     }
     function doPass() {
@@ -296,6 +338,13 @@ window.T = window.T || function (ko) { return ko; };   /* lang.js가 없어도 �
         if (selected >= 0) {
             var m = selected * 100 + target;
             if (legalCache.indexOf(m) >= 0) { if (mode === "online") onlineMove(m); else doMove(m); return; }
+            /* 2026-12-01: 말이 원래 갈 수 있는 자리인데 막힌 경우 = 가면 내 궁이 잡힘 → 이유를 알려 줌 */
+            if (J.pseudoMoves && J.pseudoMoves(board, turn).indexOf(m) >= 0) {
+                toast(J.inCheck(board, turn)
+                    ? T("장군을 막아야 해요 — 거기로 가도 궁이 잡혀요", "You must answer the check — your king would still be taken")
+                    : T("거기로 가면 궁이 잡혀요 (상대 말이 지키고 있어요)", "Your king would be taken there (that square is guarded)"));
+                return;
+            }
         }
         if (isMine(board[target])) {
             if (selected === target) { selected = -1; draw(); return; }
@@ -736,7 +785,7 @@ window.T = window.T || function (ko) { return ko; };   /* lang.js가 없어도 �
             ON.shownLen = s.moves.length;
             if (oppNew) {
                 if (lm === -1) toast(T("상대가 한 수 쉬었어요", "Opponent passed"));
-                else sndPlace(!!r.caps[r.caps.length - 1]);
+                else slideMove(lm, r.caps[r.caps.length - 1], false);
             }
             if (newGameStarted && s.status === "playing" && !(s.startIn > 400 && s.moves.length === 0)) sndBtn();
             started = true; thinking = false;
@@ -811,7 +860,7 @@ window.T = window.T || function (ko) { return ko; };   /* lang.js가 없어도 �
             if (m >= 0) {
                 var cap = J.makeMove(board, m);
                 hist.push([m, cap]); lastMove = [(m / 100) | 0, m % 100];
-                sndPlace(!!cap);
+                slideMove(m, cap, true);
             } else { hist.push([-1, 0]); lastMove = null; toast(T("한 수 쉼", "Pass")); }
             turn = -turn; selected = -1; legalCache = [];
             me.sending = true; me.shownLen = hist.length;
