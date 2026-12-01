@@ -88,13 +88,14 @@
     function pieceMoves(b, i, side, mv, capOnly) {
         var t = Math.abs(b[i]), x = X(i), y = Y(i), d, k, nx, ny, j;
         if (t === A || t === K) {
-            /* 2026-11-19 사용자 요청: 사는 자기 궁성 안에서 8방향(앞·뒤·옆·대각선) 어디로든 한 칸 (양쪽 같음)
-               2026-12-01 사용자 요청: 궁(초·한)도 사와 똑같이 자기 궁성 안 8방향 한 칸 */
-            for (var ax = -1; ax <= 1; ax++) for (var ay = -1; ay <= 1; ay++) {
-                if (!ax && !ay) continue;
-                nx = x + ax; ny = y + ay;
+            /* 2026-12-01 사용자: "무조건 선을 따라서만, 그래야 장기지"
+               궁·사(초·한 같음): 자기 궁성 안에서 앞·뒤·옆 한 칸 + 궁성 대각선 줄(가운데↔네 귀) 위에서만 대각선 한 칸
+               (11-19의 "사 8방향"과 오늘 오후의 "궁 8방향"은 선 없는 대각선으로도 가서 되돌림) */
+            for (d = 0; d < 4; d++) {
+                nx = x + ORTH[d][0]; ny = y + ORTH[d][1];
                 if (ownPalace(nx, ny, side)) add(b, side, i, I(nx, ny), mv, capOnly);
             }
+            if (DIAG[i] && ownPalace(x, y, side)) DIAG[i].forEach(function (q) { add(b, side, i, q, mv, capOnly); });
         } else if (t === H) {
             for (d = 0; d < 4; d++) {
                 var dx = ORTH[d][0], dy = ORTH[d][1];
