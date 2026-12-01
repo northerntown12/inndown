@@ -286,3 +286,18 @@ html:not([lang^="en"]) .tr-geo { margin: 0 3px 0 2px; }
         color: #0a2f8a; background: #f0f1f3; border-radius: 6px; padding: 4px 7px; text-decoration: none;
     }
 }
+
+/* 2026-12-01 18:33: 맨 오른쪽 ▾가 너무 작아 안 보임 → 3배쯤 크게 (PC·폰, 한·영 홈 모두)
+   글자 ▾ 대신 그린 삼각형(18×11px, 예전 글자 삼각형은 약 6px). 펼치면 위로 뒤집힘 */
+.tr-more { position: relative; width: 42px; font-size: 0; }
+.tr-more::before {
+    content: ""; position: absolute; left: 50%; top: 50%;
+    width: 18px; height: 11px; transform: translate(-50%, -40%);
+    background: currentColor; clip-path: polygon(0 0, 100% 0, 50% 100%); border-radius: 2px;
+    transition: transform 0.2s;
+}
+.tr-open .tr-more::before { transform: translate(-50%, -60%) rotate(180deg); }
+@media screen and (max-width: 768px), screen and (hover: none) and (pointer: coarse) and (max-width: 1000px) {
+    .tr-more { width: 44px; }
+    .tr-more::before { width: 20px; height: 12px; }
+}
