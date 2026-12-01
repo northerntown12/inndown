@@ -256,3 +256,17 @@
 }
 @keyframes trBack { from { transform: scaleX(1); } to { transform: scaleX(0); } }
 @media (prefers-reduced-motion: reduce) { .tr-geo-ko button.tr-count::after { animation: none; display: none; } }
+
+/* 2026-12-01 17:5x: 한국어 홈에 [KR | US]를 넣자 검색어 칸이 좁아져 글자가 가려짐 → 둘레를 줄여 검색어 칸을 넓힘
+   PC: "🔥 지금 뜨는 검색어" → "🔥 급상승", 출처 상자 "17:47 기준 · Google" (트렌드 글자 뺌, 펼친 칸 아래에는 그대로)
+   폰: 🔥만, KR·US 단추를 조금 작게 */
+html:not([lang^="en"]) .tr-long { display: none; }
+html:not([lang^="en"]) .tr-short { display: inline; }
+html:not([lang^="en"]) .tr-by2 { display: none; }
+html:not([lang^="en"]) .tr-geo { margin: 0 3px 0 2px; }
+@media screen and (max-width: 768px), screen and (hover: none) and (pointer: coarse) and (max-width: 1000px) {
+    html:not([lang^="en"]) .tr-short { display: none; }
+    html:not([lang^="en"]) .tr-label { padding: 0 9px; }
+    html:not([lang^="en"]) .tr-geo { margin: 0 2px; }
+    html:not([lang^="en"]) .tr-geo button { font-size: 0.7rem; padding: 5px 6px; }
+}
