@@ -104,6 +104,9 @@
         '<a class="tr-src" href="https://trends.google.com/trending?geo=KR" target="_blank" rel="noopener noreferrer" title="Data source: Google Trends"><span class="tr-time"></span><span class="tr-by">Google<span class="tr-by2"> ' + T("트렌드", "Trends") + "</span></span></a>" +
         '<button type="button" class="tr-more" aria-expanded="false" aria-controls="trendPanel" aria-label="' + T("1~10위 펼치기", "Show top 10") + '">▾</button>' +
         '<div class="tr-panel" id="trendPanel" hidden>' +
+            /* 2026-12-01 18:24: 폰에서 🔥(급상승)을 누르면 펼친 칸 맨 위에 안내 (PC에서는 안 보임, news.css .tr-head) */
+            '<p class="tr-head"><span class="tr-head-t">🔥 ' + T("실시간 급상승 검색어", "Trending searches now") + '</span><span class="tr-head-geo"></span>' +
+            '<a class="tr-head-by" href="https://trends.google.com/trending?geo=KR" target="_blank" rel="noopener noreferrer">Google Trends</a></p>' +
             '<ol class="tr-top"></ol>' +
             '<p class="tr-note">' + T("글자를 누르면 구글, <b>N</b>을 누르면 네이버에서 검색해요 · 10분마다 바뀌어요", "Tap a word to search it on Google · Updates every 10 minutes") +
             ' · <a class="tr-src2" href="https://trends.google.com/trending?geo=KR" target="_blank" rel="noopener noreferrer">Data source: Google Trends</a></p>' +
@@ -121,6 +124,7 @@
     function syncGeo() {
         bar.querySelector(".tr-src").href = srcUrl();
         bar.querySelector(".tr-src2").href = srcUrl();
+        bar.querySelector(".tr-head-by").href = srcUrl();
         if (!geoBox) return;
         geoBox.querySelectorAll("button").forEach(function (b) {
             var on = b.getAttribute("data-geo") === geo;
@@ -137,6 +141,8 @@
         if (en || geo !== "US") return;
         clearTimeout(backTimer);
         var b = geoBox.querySelector('button[data-geo="US"]');
+        /* 2026-12-01 18:27: ▾로 1~10위를 펼쳐 보는 동안은 10초 제한 없음 (닫으면 그때부터 다시 10초) */
+        if (!panel.hidden) { b.classList.remove("tr-count"); return; }
         b.classList.remove("tr-count"); void b.offsetWidth; b.classList.add("tr-count");   // 줄어드는 막대 다시 시작
         backTimer = setTimeout(goKR, BACK_MS);
     }
@@ -182,6 +188,7 @@
         items.forEach(function (it, i) { t += rowHtml(it, i, "li"); });
         top.innerHTML = t;
         elTime.textContent = timeLabel(data.updated) + " " + T("기준 · ", "· ");
+        bar.querySelector(".tr-head-geo").textContent = " · " + (geo === "US" ? T("미국", "US") : T("한국", "Korea")) + " · " + timeLabel(data.updated) + T(" 기준", "");
         idx = 0;
         shownGeo = geo;
         setPos(false);
@@ -212,6 +219,7 @@
         btnMore.setAttribute("aria-expanded", open ? "true" : "false");
         btnLabel.setAttribute("aria-expanded", open ? "true" : "false");
         paused = open;
+        if (!en && geo === "US") scheduleBack();   // 펼치면 멈추고, 닫으면 다시 10초
     }
     function toggle() { setOpen(panel.hidden); }
     btnMore.addEventListener("click", function (e) { e.stopPropagation(); toggle(); });
