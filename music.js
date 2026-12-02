@@ -135,8 +135,20 @@
             if (auto) { vars.mute = 1; vars.end = START_SEC + PLAY_SEC; }
             withYT(function () {
                 if (!stage) return;
-                player = new YT.Player(stage.querySelector(".mu-slot"), {
-                    width: "100%", height: "100%", videoId: it.id, host: "https://www.youtube-nocookie.com", playerVars: vars,
+                /* 20:1x: 유튜브 API가 만드는 틀에는 allow에 "fullscreen"이 없어서 삼성 인터넷 등에서 전체 화면(⛶)이
+                   가로로 됐다가 바로 돌아옴 → 틀을 직접 만들어 allow="…; fullscreen" + allowfullscreen 넣고 API에 붙임 */
+                var q = [];
+                vars.enablejsapi = 1; vars.origin = location.origin;
+                for (var k in vars) q.push(k + "=" + encodeURIComponent(vars[k]));
+                var fr = document.createElement("iframe");
+                fr.setAttribute("allow", "accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share; fullscreen");
+                fr.setAttribute("allowfullscreen", "");
+                fr.setAttribute("referrerpolicy", "strict-origin-when-cross-origin");
+                fr.setAttribute("title", it.title);
+                fr.src = "https://www.youtube-nocookie.com/embed/" + encodeURIComponent(it.id) + "?" + q.join("&");
+                var slot = stage.querySelector(".mu-slot");
+                slot.parentNode.replaceChild(fr, slot);
+                player = new YT.Player(fr, {
                     events: {
                         onReady: function (e) { if (auto) e.target.mute(); e.target.playVideo(); },
                         onStateChange: function (e) { if (e.data === 0) close(true); },
