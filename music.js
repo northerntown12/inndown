@@ -109,8 +109,8 @@
                 h += '<li><button type="button" data-i="' + i + '" title="' + esc(it.title + " — " + (it.channel || "")) + '"><b>' + (i + 1) + "</b><span>" + esc(name(it)) + "</span>" +
                     (it.rank ? "<i>" + T("YouTube " + it.rank + "위", "YouTube #" + it.rank) + "</i>" : "") + "</button></li>";
             });
-            h += '<li class="mu-src">' + T("출처: YouTube 한국 인기 음악 순위 · 곡마다 공식 뮤직비디오 · 매일 자정 바뀌어요<br>재생하면 ", "Source: YouTube popular music in Korea · official music videos · updated daily at midnight (KST)<br>Playback is subject to the ") +
-                '<a href="https://www.youtube.com/t/terms" target="_blank" rel="noopener">' + T("YouTube 약관", "YouTube Terms of Service") + "</a>" + T("이 적용돼요", "") + "</li>";
+            h += '<li class="mu-src">' + T("출처: YouTube 한국 인기 음악 순위 · 모든 곡은 공식 뮤직비디오임. 매일 자정 업데이트.<br>재생시 ", "Source: YouTube popular music in Korea · official music videos · updated daily at midnight (KST)<br>Playback is subject to the ") +
+                '<a href="https://www.youtube.com/t/terms" target="_blank" rel="noopener">' + T("YouTube 약관", "YouTube Terms of Service") + "</a>" + T(" 적용", "") + "</li>";
             list.innerHTML = h;
         }
         function setList(open) {
