@@ -62,10 +62,10 @@
             </ul>
 
             <h2>3. Cookies</h2>
-            <p>Third-party services used on the Site (such as visitor counting) may use cookies. You can refuse or delete cookies in your browser settings; if you refuse cookies, some features may not work properly.</p>
+            <p>Third-party services used on the Site (such as visitor counting) may use cookies. You can refuse or delete cookies in your browser settings; if you refuse cookies, some features may not work properly. The YouTube video players on the Korean home page ("Today's YouTube music") and in blog posts (privacy-enhanced mode) may also use cookies or similar technologies (such as browser storage) when a video plays.</p>
 
             <h2>4. Information stored only in your browser</h2>
-            <p>Information such as your to-dos and notes (including the extra notes made on the Notepad page), the note cover password, your weather location, sound on/off settings, unit converter and exchange calculator choices, the date of birth and saved D-days in the age calculator, values entered in the severance, hourly wage, loan and percent calculators, text typed into the character counter, timer, stopwatch, Pomodoro and interval settings and history, calculator history and memory, the cities and reference city chosen in the world clock, game records (Omok, 2048, Daily Word, Sudoku, Minesweeper, Janggi, and an unfinished Janggi game), the last weather data received, and the Omok and Janggi chat on/off settings are stored only in your browser (local storage). It is not sent to the Site operator's servers and the operator cannot see it. It is deleted when you clear the site data in your browser. Timer notifications are shown only on this device, and only after you allow them with the "Turn on notifications" button; their content is not sent anywhere.</p>
+            <p>Information such as your to-dos and notes (including the extra notes made on the Notepad page), the note cover password, your weather location, sound on/off settings, whether the home music video has already been shown during this visit (cleared when you close the tab), unit converter and exchange calculator choices, the date of birth and saved D-days in the age calculator, values entered in the severance, hourly wage, loan and percent calculators, text typed into the character counter, timer, stopwatch, Pomodoro and interval settings and history, calculator history and memory, the cities and reference city chosen in the world clock, game records (Omok, 2048, Daily Word, Sudoku, Minesweeper, Janggi, and an unfinished Janggi game), the last weather data received, and the Omok and Janggi chat on/off settings are stored only in your browser (local storage). It is not sent to the Site operator's servers and the operator cannot see it. It is deleted when you clear the site data in your browser. Timer notifications are shown only on this device, and only after you allow them with the "Turn on notifications" button; their content is not sent anywhere.</p>
 
             <h2>5. Location information</h2>
             <p>If you use the "My location" feature of the weather widget, and only if you allow it in your browser, your approximate location (latitude and longitude) is sent to the weather service (Open-Meteo) and to a place-name service (BigDataCloud) to load the weather and the name of that area. The operator does not separately collect or store this location information.</p>
@@ -82,9 +82,12 @@
                 <tr><td>ExchangeRate-API</td><td>Exchange-rate information</td></tr>
                 <tr><td>Kakao Postcode service</td><td>Postal code and address search (loaded only when you open the search)</td></tr>
                 <tr><td>Google Fonts</td><td>Web fonts</td></tr>
-                <tr><td>YouTube (Google)</td><td>Playing songs and videos in blog posts (loaded only when you press play, privacy-enhanced mode)</td></tr>
+                <tr><td>YouTube (Google)</td><td>Playing songs and videos in blog posts (loaded only when you press play) / "Today's YouTube music" on the Korean home page (on a computer, plays muted for 30 seconds when the home page opens, once per visit; elsewhere only when you tap the music bar). Privacy-enhanced mode</td></tr>
+                <tr><td>YouTube API Services</td><td>The Korean popular music chart and finding each song's official music video for "Today's YouTube music" (fetched once a day by Cloudflare Workers, so no visitor information is sent to the YouTube API)</td></tr>
                 <tr><td>stats4u</td><td>Visitor counting</td></tr>
             </table>
+
+            <p><b>YouTube API Services:</b> This Site uses YouTube API Services. By using "Today's YouTube music" and its videos, you agree to be bound by the <a href="https://www.youtube.com/t/terms" target="_blank" rel="noopener">YouTube Terms of Service</a>. YouTube (Google) handles personal information under the <a href="https://policies.google.com/privacy" target="_blank" rel="noopener">Google Privacy Policy</a>. We do not receive, store, or share any visitor information through YouTube API Services. We only fetch the music chart, video titles, and channel names; they are refreshed every day and deleted automatically after 7 days.</p>
 
             <h2>7. Retention and deletion</h2>
             <p>Inquiry emails received directly by the operator are <b>kept for one year from the date of our reply and then deleted</b>, so that we can refer to earlier messages if you contact us again. If you ask us to delete them sooner, we will do so right away. Where the law requires them to be kept for a certain period, they are kept for that period. Automatically collected access information is kept and deleted according to each third-party service's policy. Online Omok and Janggi rooms and chat messages are <b>deleted automatically one day (24 hours)</b> after last use, and only the latest 40 messages are kept per room.</p>
@@ -97,7 +100,7 @@
                 <tr><th style="width: auto;">Recipient (country)</th><th style="width: auto;">Items</th><th style="width: auto;">Purpose · when</th><th style="width: auto;">Retention</th></tr>
                 <tr><td>GitHub (USA)</td><td>IP address, browser information, pages visited</td><td>Site hosting · when you open a page</td><td>Per each service's policy</td></tr>
                 <tr><td>Cloudflare (USA and data centers worldwide)</td><td>IP address, browser information, online-match room code, moves and chat</td><td>Data relay, online matches · when you use those features</td><td>Match data deleted automatically after 24 hours; connection data per the service's policy</td></tr>
-                <tr><td>Google (USA) — Google Fonts, YouTube</td><td>IP address, browser information</td><td>Web fonts · when you open a page / video playback · when you press play</td><td>Per each service's policy</td></tr>
+                <tr><td>Google (USA) — Google Fonts, YouTube</td><td>IP address, browser information</td><td>Web fonts · when you open a page / video playback · when you press play in a blog post, or when the Korean home page opens (computer) or you tap its music bar</td><td>Per each service's policy</td></tr>
                 <tr><td>Open-Meteo (Switzerland)</td><td>IP address, coordinates of the area whose weather is shown</td><td>Weather information · when the weather box loads</td><td>Per each service's policy</td></tr>
                 <tr><td>BigDataCloud (Australia)</td><td>IP address, latitude and longitude</td><td>Place name · only when you allow "My location"</td><td>Per each service's policy</td></tr>
                 <tr><td>stats4u (Poland, EU servers)</td><td>IP address, pages visited, referring site</td><td>Visitor counting · when you open the home page</td><td>Per the service's policy (per stats4u, IP kept in access logs for 14 days)</td></tr>
@@ -127,7 +130,7 @@
             <h2>12. Changes to this policy</h2>
             <p>This Privacy Policy may change due to changes in law or in our services. Any changes will be announced on this page.</p>
 
-            <p class="ip-date">Effective date: November 9, 2026 · Last updated: November 28, 2026 (service list completed; sharing, service providers and transfers abroad separated; your rights and children's privacy made more specific; world clock added)</p>
+            <p class="ip-date">Effective date: November 9, 2026 · Last updated: December 2, 2026 ("Today's YouTube music" added to the home page; YouTube API Services notice)</p>
         </article>
     </main>
 
