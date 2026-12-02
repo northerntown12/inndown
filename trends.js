@@ -15,6 +15,8 @@
    - 2026-12-01: 한국어 홈에도 [KR | US] 단추. KR(왼쪽)이 기본, 오른쪽 US(파란 바탕·흰 글씨)를 누르면
      미국 검색어를 보여 주고 BACK_MS(5초) 뒤 저절로 한국으로 돌아옴 (US 단추 아래 줄어드는 막대).
      한국어 홈은 고른 나라를 기억하지 않음. 받은 목록은 나라별로 잠시 보관해서 돌아올 때 바로 보임
+   - 2026-12-02: ① 펼친 1~10위는 마우스가 줄 밖에 있거나(PC) 손가락이 떨어져 있으면(폰) 10초 뒤 저절로 닫힘 (CLOSE_MS)
+     ② 영문 홈도 한국어 홈처럼: 기본 US, KR을 누르면 한국 검색어를 10초 보여 주고 저절로 US로 (고른 나라 기억 안 함)
    ========================================================= */
 (function () {
     "use strict";
@@ -23,7 +25,8 @@
     var TRENDS_URL = "https://square-hill-7399.sumerboy.workers.dev/";
 
     var ROLL_MS = 3000;            // 다음 검색어로 넘어가는 간격
-    var BACK_MS = 10000;           // 한국어 홈: US를 누른 뒤 한국으로 돌아오기까지 (10초, 12-01 18:00 5초→10초)
+    var BACK_MS = 10000;           // 다른 나라를 누른 뒤 원래 나라로 돌아오기까지 (10초, 12-01 18:00 5초→10초, 12-02 영문 홈도)
+    var CLOSE_MS = 10000;          // 펼친 1~10위: 마우스가 밖에 있거나 손가락이 떨어진 채 10초 지나면 닫힘 (12-02)
     var REFRESH_MS = 10 * 60000;   // 다시 받는 간격 (10분, 2026-11-29 30분→10분)
 
     var bar = document.getElementById("trendBar");
@@ -34,8 +37,9 @@
 
     var en = (document.documentElement.lang || "").indexOf("en") === 0;
     function T(ko, e) { return en ? e : ko; }
-    var geo = "KR";
-    if (en) { geo = "US"; try { if (localStorage.getItem("trendGeo.v1") === "KR") geo = "KR"; } catch (e) { /* 무시 */ } }
+    var HOME = en ? "US" : "KR";      // 기본 나라 (영문 홈 미국, 한국어 홈 한국)
+    var AWAY = en ? "KR" : "US";      // 잠깐 보는 나라 (10초 뒤 HOME으로)
+    var geo = HOME;                   // 2026-12-02: 영문 홈도 고른 나라를 기억하지 않음 (trendGeo.v1 안 씀)
     function srcUrl() { return "https://trends.google.com/trending?geo=" + geo; }
     var finePointer = window.matchMedia && window.matchMedia("(hover: hover) and (pointer: fine)").matches;
     var reduce = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -130,28 +134,28 @@
             var on = b.getAttribute("data-geo") === geo;
             b.classList.toggle("on", on);
             b.setAttribute("aria-pressed", on ? "true" : "false");
-            b.title = en ? (b.getAttribute("data-geo") === "US" ? "Trending in the US" : "Trending in Korea")
+            b.title = en ? (b.getAttribute("data-geo") === "US" ? "Trending in the US" : "Trending in Korea (back to US in 10 s)")
                          : (b.getAttribute("data-geo") === "US" ? "미국 검색어 보기 (10초 뒤 한국으로)" : "한국 검색어");
         });
         if (!en) geoBox.classList.toggle("tr-us-now", geo === "US");
     }
-    /* 한국어 홈: US는 5초만 보여 주고 한국으로 */
+    /* 다른 나라(한국어 홈 US, 영문 홈 KR)는 10초만 보여 주고 원래 나라로 */
     var backTimer = null;
     function scheduleBack() {
-        if (en || geo !== "US") return;
+        if (!geoBox || geo === HOME) return;
         clearTimeout(backTimer);
-        var b = geoBox.querySelector('button[data-geo="US"]');
+        var b = geoBox.querySelector('button[data-geo="' + AWAY + '"]');
         /* 2026-12-01 18:27: ▾로 1~10위를 펼쳐 보는 동안은 10초 제한 없음 (닫으면 그때부터 다시 10초) */
         if (!panel.hidden) { b.classList.remove("tr-count"); return; }
         b.classList.remove("tr-count"); void b.offsetWidth; b.classList.add("tr-count");   // 줄어드는 막대 다시 시작
-        backTimer = setTimeout(goKR, BACK_MS);
+        backTimer = setTimeout(goHome, BACK_MS);
     }
-    function goKR() {
+    function goHome() {
         clearTimeout(backTimer);
-        geoBox.querySelector('button[data-geo="US"]').classList.remove("tr-count");
-        if (geo === "KR") return;
-        geo = "KR"; syncGeo();
-        if (cache.KR) show(cache.KR); else load(true);
+        geoBox.querySelector('button[data-geo="' + AWAY + '"]').classList.remove("tr-count");
+        if (geo === HOME) return;
+        geo = HOME; syncGeo();
+        if (cache[HOME]) show(cache[HOME]); else load(true);
     }
     if (geoBox) geoBox.addEventListener("click", function (e) {
         var b = e.target.closest("button[data-geo]");
@@ -163,16 +167,9 @@
         }
         e.stopPropagation();
         if (panel.hidden) paused = false;   // 단추를 눌러도 굴러가기는 계속
-        if (!en) {
-            if (b.getAttribute("data-geo") === "KR") { goKR(); return; }
-            geo = "US"; syncGeo();
-            if (cache.US && Date.now() - cache.US.at < REFRESH_MS) { show(cache.US); return; }
-            load(true);
-            return;
-        }
-        geo = b.getAttribute("data-geo");
-        try { localStorage.setItem("trendGeo.v1", geo); } catch (err) { /* 무시 */ }
-        syncGeo();
+        if (b.getAttribute("data-geo") === HOME) { goHome(); return; }
+        geo = AWAY; syncGeo();
+        if (cache[AWAY] && Date.now() - cache[AWAY].at < REFRESH_MS) { show(cache[AWAY]); return; }
         load(true);
     });
     syncGeo();
@@ -218,15 +215,24 @@
 
     /* ---------- 펼치기 ---------- */
     var openTimer = null, closeTimer = null;
+    /* 2026-12-02: 펼친 채 마우스가 밖에 있거나(PC) 손가락이 떨어져 있으면 10초 뒤 닫힘 */
+    var pointerIn = false;   // PC 마우스가 줄(펼친 칸 포함) 위에 있음 / 폰 손가락이 닿아 있음
+    var autoClose = null;
+    function armClose() {
+        clearTimeout(autoClose);
+        if (panel.hidden || pointerIn) return;
+        autoClose = setTimeout(function () { if (!panel.hidden && !pointerIn) setOpen(false); }, CLOSE_MS);
+    }
     function setOpen(open) {
         clearTimeout(openTimer);   // 마우스를 올려 곧 열리려던 것 취소 (닫은 직후 다시 열리지 않게)
         panel.hidden = !open;
+        armClose();
         bar.classList.toggle("tr-open", open);
         btnMore.setAttribute("aria-expanded", open ? "true" : "false");
         btnLabel.setAttribute("aria-expanded", open ? "true" : "false");
         paused = open;
         if (!open && typeof setHot === "function") setHot(null);
-        if (!en && geo === "US") scheduleBack();   // 펼치면 멈추고, 닫으면 다시 10초
+        if (geo !== HOME) scheduleBack();   // 펼치면 멈추고, 닫으면 다시 10초
     }
     function toggle() { setOpen(panel.hidden); }
     btnMore.addEventListener("click", function (e) { e.stopPropagation(); toggle(); });
@@ -236,11 +242,13 @@
 
     if (finePointer) {
         bar.addEventListener("mouseenter", function () {
+            pointerIn = true; clearTimeout(autoClose);
             clearTimeout(closeTimer);
             paused = true;
             openTimer = setTimeout(function () { setOpen(true); }, 350);
         });
         bar.addEventListener("mouseleave", function () {
+            pointerIn = false; armClose();
             clearTimeout(openTimer);
             /* 2026-12-01 18:44: 마우스가 떠나도 펼친 1~10위는 그대로 (닫기: ▾·이름표 다시 누르기, 바깥 누르기, Esc) */
             if (panel.hidden) paused = false;
@@ -263,6 +271,11 @@
     }
     panel.addEventListener("touchstart", hotAt, { passive: true });
     panel.addEventListener("touchmove", hotAt, { passive: true });
+    /* 폰: 줄·펼친 칸에 손가락이 닿아 있는 동안은 안 닫힘, 떼면 그때부터 10초 */
+    bar.addEventListener("touchstart", function () { pointerIn = true; clearTimeout(autoClose); }, { passive: true });
+    function touchOff() { pointerIn = false; armClose(); }
+    bar.addEventListener("touchend", touchOff, { passive: true });
+    bar.addEventListener("touchcancel", touchOff, { passive: true });
 
     // 키보드로 굴러가는 칸에 들어오면 멈추기
     /* 2026-12-01: 폰에서 KR·US 단추를 누르면 단추에 초점이 남아 굴러가기가 멈춰 있던 것 → 단추는 빼고 검색어에 들어올 때만 멈춤 */
@@ -298,7 +311,7 @@
                 if (my !== seq) return;          // 더 새 요청이 있으면 버림
                 loading = false; curCtrl = null;
                 cache[reqGeo] = { data: data, at: Date.now() };
-                if (en || reqGeo === "KR") {   // 한국어 홈의 잠깐 보는 US 목록은 "새로 받을 때" 계산에 안 넣음
+                if (reqGeo === HOME) {   // 잠깐 보는 다른 나라 목록은 "새로 받을 때" 계산에 안 넣음
                     lastOk = Date.now();
                     var t = data && data.updated ? Date.parse(data.updated) : NaN;
                     dataAt = isNaN(t) ? lastOk : t;
@@ -311,7 +324,7 @@
                 if (my !== seq) return;
                 loading = false; curCtrl = null;
                 if (!items.length) { bar.hidden = true; return; }
-                if (!en && reqGeo === "US") { if (geo === "US") goKR(); return; }   // 미국 목록을 못 받으면 바로 한국으로
+                if (reqGeo === AWAY) { if (geo === AWAY) goHome(); return; }   // 다른 나라 목록을 못 받으면 바로 원래 나라로
                 if (shownGeo !== geo) {   // 나라를 바꿨는데 못 받음 → 예전 나라 목록 대신 안내
                     clearInterval(timer); idx = 0; setPos(false);
                     list.innerHTML = '<li class="tr-item"><span class="tr-word tr-fail">' + T("잠시 뒤에 다시 시도해 주세요", "Couldn't load. Try again soon.") + "</span></li>";
@@ -322,7 +335,7 @@
     /* 10분 타이머를 믿지 않고, 시계로 "오래됐나"를 봐요 (잠자기·뒤 탭에서도 돌아오면 바로 새로) */
     function checkFresh() {
         if (demo || document.hidden) return;
-        if (!en && geo === "US") return;   // 한국어 홈에서 미국 목록을 잠깐 보는 중
+        if (geo !== HOME) return;   // 다른 나라 목록을 잠깐 보는 중
         var now = Date.now();
         if (now - lastTry < RETRY_MS) return;
         if (now - lastOk >= REFRESH_MS) { load(); return; }                                   // 받은 지 10분
