@@ -59,10 +59,10 @@
         ".mu-ctl button{height:20px;padding:0 9px;border:0;border-radius:999px;background:#2b1a0e;color:#fff3c4;font:700 11px/20px 'Segoe UI','Malgun Gothic',sans-serif;cursor:pointer}" +
         /* 폰: 단추를 영상 바로 아래 가운데에 (오른쪽 끝에서 가려지지 않게) */
         ".dc-mobile .dc-home.mu-open{height:236px!important}" +
-        ".dc-mobile .mu-stage{height:236px;background:transparent}" +
-        ".dc-mobile .mu-stage iframe{height:200px;bottom:auto;background:#000}" +
-        ".dc-mobile .mu-ctl{top:auto;bottom:0;left:0;right:0;justify-content:center;gap:10px}" +
-        ".dc-mobile .mu-ctl button{height:30px;padding:0 16px;font-size:13px;line-height:30px}" +
+        ".mu-stage.mu-m{position:absolute;right:auto;height:236px;background:transparent;z-index:50}" +
+        ".mu-stage.mu-m iframe{height:200px;bottom:auto;background:#000}" +
+        ".mu-stage.mu-m .mu-ctl{top:auto;bottom:0;left:0;right:0;justify-content:center;gap:10px}" +
+        ".mu-stage.mu-m .mu-ctl button{height:30px;padding:0 16px;font-size:13px;line-height:30px}" +
         ".dc-mobile .mu-bar,.mu-bar.mu-below{position:relative;left:auto;right:auto;bottom:auto;margin:6px 0 0;height:28px;font-size:12.5px;line-height:28px}" +
         ".mu-list.mu-below{position:relative;top:auto;margin:6px 0 0;max-height:300px}" +
         ".mu-wrap-m{margin:0 0 14px}";
@@ -169,10 +169,25 @@
             window.onYouTubeIframeAPIReady = function () { if (prev) try { prev(); } catch (e) { /* 무시 */ } var w = apiWait; apiWait = []; w.forEach(function (f) { f(); }); };
             var s = document.createElement("script"); s.src = "https://www.youtube.com/iframe_api"; document.head.appendChild(s);
         }
+        function placeStage() {
+            if (!stage || !stage.classList.contains("mu-m")) return;
+            if (document.fullscreenElement || document.webkitFullscreenElement) return;   // 전체 화면 중엔 그대로
+            var r = home.getBoundingClientRect();
+            if (!r.width) return;   // 시계 칸이 잠깐 안 보이면 그대로
+            var op = stage.offsetParent || document.documentElement;
+            var pr = op === document.body && getComputedStyle(op).position === "static" ? { left: -window.scrollX, top: -window.scrollY } : op.getBoundingClientRect();
+            stage.style.left = Math.round(r.left - pr.left) + "px";
+            stage.style.top = Math.round(r.top - pr.top) + "px";
+            stage.style.width = Math.round(r.width) + "px";
+        }
+        window.addEventListener("resize", function () { setTimeout(placeStage, 60); });
+        window.addEventListener("orientationchange", function () { setTimeout(placeStage, 300); });
+        document.addEventListener("fullscreenchange", function () { setTimeout(placeStage, 300); });
+        if (window.ResizeObserver) { try { new ResizeObserver(function () { placeStage(); }).observe(home); } catch (e) { /* 무시 */ } }
         function close(shine) {
             clearTimeout(autoTimer);
             if (player) { try { player.destroy(); } catch (e) { /* 무시 */ } player = null; }
-            if (stage) { stage.remove(); stage = null; }
+            if (stage) { clearInterval(stage._iv); stage.remove(); stage = null; }
             home.classList.remove("mu-open");
             bar.hidden = false;
             if (shine) { bar.classList.remove("mu-shine"); void bar.offsetWidth; bar.classList.add("mu-shine"); }
@@ -191,7 +206,17 @@
                     '<button type="button" class="mu-close" aria-label="' + T("닫기", "Close") + '">✕</button></div>';
             }
             stage.innerHTML = '<div class="mu-slot"></div>' + ctl;
-            home.appendChild(stage);
+            if (mobile) {
+                /* 12-03 08:3x 폰: 영상을 시계 칸 밖(body)에 따로 두고 시계 칸 자리에 맞춰 띄움.
+                   폰을 가로로 돌리면 clock.js가 시계 칸을 PC 배치로 옮기는데, 영상이 그 안에 있으면 같이 옮겨져
+                   다시 불러오느라 전체 화면이 바로 풀렸음 */
+                stage.classList.add("mu-m");
+                document.body.appendChild(stage);
+                placeStage();
+                stage._iv = setInterval(placeStage, 800);   // 위쪽 그림이 늦게 열려 자리가 밀려도 따라감
+            } else {
+                home.appendChild(stage);
+            }
             var tt = stage.querySelector(".mu-tt"); if (tt) { tt.textContent = "🎵 " + title.textContent; tt.title = bar.title; }
             var cb = stage.querySelector(".mu-close"); if (cb) cb.addEventListener("click", function (e) { e.stopPropagation(); close(false); });
             var tm = stage.querySelector(".mu-tmore"); if (tm) tm.addEventListener("click", function (e) { e.stopPropagation(); setList(list.hidden); });
