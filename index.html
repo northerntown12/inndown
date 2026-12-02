@@ -39,6 +39,13 @@
     <link rel="preconnect" href="https://air-quality-api.open-meteo.com" crossorigin>
    <link href="https://fonts.googleapis.com/css2?family=Chewy&family=Gaegu:wght@400;700&family=Montserrat:wght@700;800&display=swap" rel="stylesheet">
 </head>
+    <style>
+/* 2026-12-02 오늘의 YouTube 음악: 폰 목록 왼쪽 정렬 + 재생 중 뒤쪽 시계·펜글씨 숨김 */
+.mu-list, .mu-list li, .mu-list button, .mu-list .mu-src { text-align: left !important; }
+.mu-list button { justify-content: flex-start !important; align-items: center; }
+.mu-list button span { flex: 1 1 auto; }
+.dc-home.mu-open > :not(.mu-stage):not(.mu-list) { visibility: hidden; }
+</style>
     <body>
     <div class="main-banner">
     <video class="banner-happy" autoplay muted loop playsinline preload="metadata" poster="fall-banner-poster.webp">
