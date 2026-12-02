@@ -5,6 +5,8 @@
    - 띠를 누르면 소리 켜고 처음부터 (닫기 ✕), ▾를 누르면 1~30위 목록
    - 자동 재생은 한 번 방문(탭)에 한 번, 화면에 절반 넘게 보일 때만 (유튜브 규칙)
    - 폰: 자동 재생 없음, 띠만. 누르면 영상 열림
+   - 2026-12-02 19:4x: 폰에서는 띠가 "fine..."을 가려서 띠를 시계·종이 칸 아래로 뺌. 직접 틀 때 "⤢ 크게" 버튼
+     (안드로이드 등은 전체 화면 + 가로로 돌리기, 아이폰처럼 안 되는 곳은 화면 가득 검은 바탕에 크게)
    - 목록: MUSIC_URL(Cloudflare Worker square-hill-7399의 /music) — 유튜브 한국 음악 인기 순위 곡마다 공식 뮤직비디오, 매일 자정(한국 시각) 바뀜
    - 띠에는 순위 숫자 없이 "가수 - 곡"(1위 곡에 MV가 없으면 첫 곡이 실제로는 4위일 수 있어서), ▾ 목록에는 실제 유튜브 순위를 작게
    - YouTube 출처 표시 + 약관 링크 (YouTube API 규칙). 목록을 못 받으면 띠도 안 보임 → 시계·펜글씨만
@@ -33,7 +35,12 @@
         "@keyframes muShine{0%,100%{box-shadow:0 1px 4px rgba(0,0,0,.35)}50%{box-shadow:0 0 0 3px #ffcf5c,0 0 14px #ffcf5c}}" +
         ".mu-stage{position:absolute;left:0;top:0;right:0;height:max(200px,100%);z-index:40;background:#000;border-radius:6px;overflow:visible}" +
         ".mu-stage iframe{position:absolute;inset:0;width:100%;height:100%;border:0;border-radius:6px}" +
-        ".mu-close{position:absolute;right:0;top:-24px;height:20px;padding:0 9px;border:0;border-radius:999px;background:#2b1a0e;color:#fff3c4;font:700 11px/20px 'Segoe UI','Malgun Gothic',sans-serif;cursor:pointer}" +
+        ".mu-ctl{position:absolute;right:0;top:-24px;display:flex;gap:4px}" +
+        ".mu-ctl button{height:20px;padding:0 9px;border:0;border-radius:999px;background:#2b1a0e;color:#fff3c4;font:700 11px/20px 'Segoe UI','Malgun Gothic',sans-serif;cursor:pointer}" +
+        ".mu-stage.mu-big{position:fixed;left:0;top:0;right:0;bottom:0;width:auto;height:auto;z-index:2147483000;border-radius:0;background:#000}" +
+        ".mu-stage.mu-big iframe{top:44px;height:calc(100% - 44px);border-radius:0}" +
+        ".mu-stage.mu-big .mu-ctl{top:10px;right:10px}" +
+        ".mu-stage.mu-big .mu-ctl button{height:26px;padding:0 13px;font-size:13px;line-height:26px}" +
         ".mu-list{position:absolute;left:0;right:0;top:calc(100% + 6px);z-index:60;margin:0;padding:6px;list-style:none;max-height:340px;overflow:auto;" +
         "background:#fffaf0;border:1px solid #e3cfa6;border-radius:10px;box-shadow:0 8px 24px rgba(0,0,0,.18);counter-reset:mu}" +
         ".mu-list button{display:flex;gap:7px;width:100%;padding:5px 6px;border:0;border-radius:6px;background:none;text-align:left;cursor:pointer;font:600 12px/1.35 'Segoe UI','Malgun Gothic',sans-serif;color:#3b2412}" +
@@ -45,7 +52,9 @@
         ".mu-list .mu-src{display:block;padding:6px 6px 2px;font:600 10.5px/1.3 'Segoe UI',sans-serif;color:#8a7458}" +
         ".dc-home.mu-open{z-index:41}" +
         ".dc-mobile .dc-home.mu-open{height:max(200px,var(--dc-h))}" +
-        ".dc-mobile .mu-bar{height:26px;font-size:12px;line-height:26px}";
+        ".dc-mobile .mu-bar,.mu-bar.mu-below{position:relative;left:auto;right:auto;bottom:auto;margin:6px 0 0;height:28px;font-size:12.5px;line-height:28px}" +
+        ".mu-list.mu-below{position:relative;top:auto;margin:6px 0 0;max-height:300px}" +
+        ".mu-wrap-m{margin:0 0 14px}";
 
     function boot() {
         var home = document.querySelector(".tree-panel .dc-home") || document.querySelector(".dc-mobile .dc-home");
@@ -64,10 +73,20 @@
         bar.className = "mu-bar"; bar.hidden = true;
         bar.innerHTML = '<button type="button" class="mu-play"><span aria-hidden="true">🎵</span><span class="mu-t"></span><i class="mu-tri" aria-hidden="true"></i></button>' +
             '<button type="button" class="mu-more" aria-expanded="false" aria-label="' + T("1~30위 보기", "Top 30") + '">▾</button>';
-        note.appendChild(bar);
         var list = document.createElement("ol");
         list.className = "mu-list"; list.hidden = true;
-        home.appendChild(list);
+        if (mobile) {
+            /* 폰: 종이 칸이 낮아서(약 135px) 띠가 글씨를 가림 → 시계·종이 칸 바로 아래에 띠와 목록 */
+            var wrapM = document.createElement("div"); wrapM.className = "mu-wrap-m";
+            bar.classList.add("mu-below"); list.classList.add("mu-below");
+            wrapM.appendChild(bar); wrapM.appendChild(list);
+            var holder = home.closest(".dc-mobile") || home;
+            holder.parentNode.insertBefore(wrapM, holder.nextSibling);
+            if (holder.style) holder.style.marginBottom = "6px";
+        } else {
+            note.appendChild(bar);
+            home.appendChild(list);
+        }
         var title = bar.querySelector(".mu-t"), more = bar.querySelector(".mu-more");
 
         function name(it) {   // "가수 - 곡" (곡 제목에 이미 가수 이름이 들어 있으면 곡 제목만)
@@ -106,8 +125,36 @@
             window.onYouTubeIframeAPIReady = function () { if (prev) try { prev(); } catch (e) { /* 무시 */ } var w = apiWait; apiWait = []; w.forEach(function (f) { f(); }); };
             var s = document.createElement("script"); s.src = "https://www.youtube.com/iframe_api"; document.head.appendChild(s);
         }
+        function unBig() {
+            if (!stage) return;
+            stage.classList.remove("mu-big");
+            document.documentElement.style.overflow = "";
+            var fe = document.fullscreenElement || document.webkitFullscreenElement;
+            if (fe) { try { (document.exitFullscreen || document.webkitExitFullscreen).call(document); } catch (e) { /* 무시 */ } }
+            try { if (screen.orientation && screen.orientation.unlock) screen.orientation.unlock(); } catch (e) { /* 무시 */ }
+            var b = stage.querySelector(".mu-big-btn"); if (b) b.textContent = "⤢ " + T("크게", "Bigger");
+        }
+        function big() {
+            if (!stage) return;
+            if (stage.classList.contains("mu-big")) { unBig(); return; }
+            stage.classList.add("mu-big");
+            document.documentElement.style.overflow = "hidden";
+            var b = stage.querySelector(".mu-big-btn"); if (b) b.textContent = "⤡ " + T("작게", "Smaller");
+            var rq = stage.requestFullscreen || stage.webkitRequestFullscreen;
+            if (rq) {
+                try {
+                    var pr = rq.call(stage);
+                    var turn = function () { try { if (screen.orientation && screen.orientation.lock) screen.orientation.lock("landscape").catch(function () { }); } catch (e) { /* 무시 */ } };
+                    if (pr && pr.then) pr.then(turn).catch(function () { /* 안 되면 화면 가득으로만 */ }); else turn();
+                } catch (e) { /* 무시 */ }
+            }
+        }
+        function onFs() { if (stage && stage.classList.contains("mu-big") && !(document.fullscreenElement || document.webkitFullscreenElement)) unBig(); }
+        document.addEventListener("fullscreenchange", onFs);
+        document.addEventListener("webkitfullscreenchange", onFs);
         function close(shine) {
             clearTimeout(autoTimer);
+            unBig();
             if (player) { try { player.destroy(); } catch (e) { /* 무시 */ } player = null; }
             if (stage) { stage.remove(); stage = null; }
             home.classList.remove("mu-open");
@@ -120,9 +167,10 @@
             close(false);
             home.classList.add("mu-open");
             stage = document.createElement("div"); stage.className = "mu-stage";
-            stage.innerHTML = '<div class="mu-slot"></div>' + (auto ? "" : '<button type="button" class="mu-close">✕ ' + T("닫기", "Close") + "</button>");
+            stage.innerHTML = '<div class="mu-slot"></div>' + (auto ? "" : '<div class="mu-ctl"><button type="button" class="mu-big-btn">⤢ ' + T("크게", "Bigger") + '</button><button type="button" class="mu-close">✕ ' + T("닫기", "Close") + "</button></div>");
             home.appendChild(stage);
-            var cb = stage.querySelector(".mu-close"); if (cb) cb.addEventListener("click", function () { close(false); });
+            var cb = stage.querySelector(".mu-close"); if (cb) cb.addEventListener("click", function (e) { e.stopPropagation(); close(false); });
+            var bb = stage.querySelector(".mu-big-btn"); if (bb) bb.addEventListener("click", function (e) { e.stopPropagation(); big(); });
             var vars = { autoplay: 1, playsinline: 1, rel: 0, controls: 1, start: auto ? START_SEC : 0 };
             if (auto) { vars.mute = 1; vars.end = START_SEC + PLAY_SEC; }
             withYT(function () {
@@ -145,7 +193,7 @@
         more.addEventListener("click", function (e) { e.stopPropagation(); setList(list.hidden); });
         list.addEventListener("click", function (e) { var b = e.target.closest("button[data-i]"); if (b) { e.stopPropagation(); play(+b.getAttribute("data-i"), false); } });
         document.addEventListener("click", function (e) { if (!list.hidden && !list.contains(e.target) && !bar.contains(e.target)) setList(false); });
-        document.addEventListener("keydown", function (e) { if (e.key === "Escape") { if (!list.hidden) setList(false); else if (stage) close(false); } });
+        document.addEventListener("keydown", function (e) { if (e.key === "Escape") { if (!list.hidden) setList(false); else if (stage && stage.classList.contains("mu-big")) unBig(); else if (stage) close(false); } });
 
         /* 자동 재생: 한 번 방문(탭)에 한 번, 시계 칸이 화면에 절반 넘게 보일 때 */
         function autoStart() {
