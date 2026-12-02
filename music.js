@@ -117,7 +117,25 @@
             list.hidden = !open; more.setAttribute("aria-expanded", open ? "true" : "false");
             more.textContent = open ? "▴" : "▾";
             if (open) [].forEach.call(list.querySelectorAll("button"), function (b) { b.classList.toggle("on", +b.getAttribute("data-i") === cur); });
+            armListClose();
         }
+        /* 12-03: 순위 목록은 마우스가 목록·띠 밖에 있거나(PC) 손가락이 떨어진 채(폰) 5초 지나면 닫힘 */
+        var LIST_CLOSE_MS = 5000, listIn = false, listTimer = null;
+        function armListClose() {
+            clearTimeout(listTimer);
+            if (list.hidden || listIn) return;
+            listTimer = setTimeout(function () { if (!list.hidden && !listIn) setList(false); }, LIST_CLOSE_MS);
+        }
+        var finePtr = !!(window.matchMedia && window.matchMedia("(hover: hover) and (pointer: fine)").matches);   // 폰의 가짜 마우스 무시
+        [list, bar].forEach(function (el) {
+            if (finePtr) {
+                el.addEventListener("mouseenter", function () { listIn = true; clearTimeout(listTimer); });
+                el.addEventListener("mouseleave", function () { listIn = false; armListClose(); });
+            }
+            el.addEventListener("touchstart", function () { listIn = true; clearTimeout(listTimer); }, { passive: true });
+            el.addEventListener("touchend", function () { listIn = false; armListClose(); }, { passive: true });
+            el.addEventListener("touchcancel", function () { listIn = false; armListClose(); }, { passive: true });
+        });
 
         /* ---- 유튜브 플레이어 ---- */
         var apiWait = [];
