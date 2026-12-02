@@ -34,6 +34,21 @@
         ".mu-stage{position:absolute;left:0;top:0;right:0;height:max(200px,100%);z-index:40;background:#000;border-radius:6px;overflow:visible}" +
         ".mu-stage iframe{position:absolute;inset:0;width:100%;height:100%;border:0;border-radius:6px}" +
         ".mu-ctl{position:absolute;right:0;top:-24px;display:flex;gap:4px}" +
+        /* 목록 모양 (12-03 07:5x 되살림 — 12-02 20:0x "크게" 버튼을 지울 때 실수로 같이 지워졌음) */
+        ".mu-list{position:absolute;left:0;right:0;top:calc(100% + 6px);z-index:60;margin:0;padding:6px;list-style:none;max-height:340px;overflow:auto;" +
+        "background:#fffaf0;border:1px solid #e3cfa6;border-radius:10px;box-shadow:0 8px 24px rgba(0,0,0,.18);text-align:left}" +
+        ".mu-list li{display:block;margin:0;padding:0;list-style:none;text-align:left}" +
+        ".mu-list li::marker{content:none}" +
+        ".mu-list button{display:flex;align-items:center;justify-content:flex-start;gap:7px;width:100%;margin:0;padding:5px 6px;border:0;border-radius:6px;background:none;box-shadow:none;" +
+        "text-align:left;cursor:pointer;font:600 12px/1.35 'Segoe UI','Malgun Gothic',sans-serif;color:#3b2412;text-decoration:none}" +
+        ".mu-list button:hover,.mu-list button.on{background:#f6e3bf}" +
+        ".mu-list b{flex:none;width:18px;text-align:right;color:#b0702a}" +
+        ".mu-list span{flex:1 1 auto;min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;text-align:left}" +
+        ".mu-list i{flex:none;margin-left:auto;padding-left:6px;font:600 10px/1.6 'Segoe UI',sans-serif;font-style:normal;color:#a08a6a}" +
+        ".mu-list .mu-src{display:block;padding:6px 6px 2px;font:600 10.5px/1.3 'Segoe UI',sans-serif;color:#8a7458;text-align:left}" +
+        ".mu-list .mu-src a{color:#8a5a2a}" +
+        /* 재생 중에는 뒤쪽 시계·펜글씨 숨김 (폰에서 닫기 줄 사이로 종이가 비치던 것, 12-02 22:59) */
+        ".dc-home.mu-open>:not(.mu-stage):not(.mu-list){visibility:hidden}" +
         ".mu-ctl button{height:20px;padding:0 9px;border:0;border-radius:999px;background:#2b1a0e;color:#fff3c4;font:700 11px/20px 'Segoe UI','Malgun Gothic',sans-serif;cursor:pointer}" +
         /* 폰: 단추를 영상 바로 아래 가운데에 (오른쪽 끝에서 가려지지 않게) */
         ".dc-mobile .dc-home.mu-open{height:236px!important}" +
