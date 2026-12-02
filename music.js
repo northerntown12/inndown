@@ -49,6 +49,13 @@
         ".mu-list .mu-src a{color:#8a5a2a}" +
         /* 재생 중에는 뒤쪽 시계·펜글씨 숨김 (폰에서 닫기 줄 사이로 종이가 비치던 것, 12-02 22:59) */
         ".dc-home.mu-open>:not(.mu-stage):not(.mu-list){visibility:hidden}" +
+        /* 12-03 PC: 재생 중 영상 바로 위(빈 공간 약 20px)에 반투명 안내 바 — 곡 이름 + ▾ 차트 + ✕ (영상 위에는 안 얹음) */
+        ".dc-home.mu-open .mu-list:not(.mu-below){top:calc(max(200px,100%) + 6px)}" +
+        ".mu-top{position:absolute;left:0;right:0;top:-27px;height:24px;display:flex;align-items:center;border-radius:999px;overflow:hidden;z-index:2;" +
+        "background:rgba(43,26,14,.72);box-shadow:0 1px 4px rgba(0,0,0,.25);font:700 11px/24px 'Segoe UI','Malgun Gothic',sans-serif;color:#fff3c4}" +
+        ".mu-top .mu-tt{flex:1 1 auto;min-width:0;padding:0 6px 0 9px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}" +
+        ".mu-top button{flex:none;height:24px;min-width:26px;padding:0 7px;border:0;border-left:1px solid rgba(255,243,196,.25);background:none;color:inherit;font:inherit;cursor:pointer}" +
+        ".mu-top button:hover{background:rgba(255,255,255,.14)}" +
         ".mu-ctl button{height:20px;padding:0 9px;border:0;border-radius:999px;background:#2b1a0e;color:#fff3c4;font:700 11px/20px 'Segoe UI','Malgun Gothic',sans-serif;cursor:pointer}" +
         /* 폰: 단추를 영상 바로 아래 가운데에 (오른쪽 끝에서 가려지지 않게) */
         ".dc-mobile .dc-home.mu-open{height:236px!important}" +
@@ -127,7 +134,8 @@
             listTimer = setTimeout(function () { if (!list.hidden && !listIn) setList(false); }, LIST_CLOSE_MS);
         }
         var finePtr = !!(window.matchMedia && window.matchMedia("(hover: hover) and (pointer: fine)").matches);   // 폰의 가짜 마우스 무시
-        [list, bar].forEach(function (el) {
+        [list, bar].forEach(trackList);
+        function trackList(el) {
             if (finePtr) {
                 el.addEventListener("mouseenter", function () { listIn = true; clearTimeout(listTimer); });
                 el.addEventListener("mouseleave", function () { listIn = false; armListClose(); });
@@ -135,6 +143,20 @@
             el.addEventListener("touchstart", function () { listIn = true; clearTimeout(listTimer); }, { passive: true });
             el.addEventListener("touchend", function () { listIn = false; armListClose(); }, { passive: true });
             el.addEventListener("touchcancel", function () { listIn = false; armListClose(); }, { passive: true });
+        }
+        /* 12-03 폰: "⛶ 전체 화면" 한 번에 — 영상 틀(iframe)을 전체 화면으로 + 가로로 돌리기 (유튜브 ⛶·삼성 도우미가 폰에서 바로 풀리던 것) */
+        function goFull() {
+            var fr = stage && stage.querySelector("iframe"); if (!fr) return;
+            var rq = fr.requestFullscreen || fr.webkitRequestFullscreen || fr.webkitEnterFullscreen;
+            if (!rq) return;
+            try {
+                var pr = rq.call(fr);
+                var turn = function () { try { if (screen.orientation && screen.orientation.lock) screen.orientation.lock("landscape").catch(function () { }); } catch (e) { /* 무시 */ } };
+                if (pr && pr.then) pr.then(turn).catch(function () { /* 무시 */ }); else turn();
+            } catch (e) { /* 무시 */ }
+        }
+        document.addEventListener("fullscreenchange", function () {
+            if (!document.fullscreenElement) { try { if (screen.orientation && screen.orientation.unlock) screen.orientation.unlock(); } catch (e) { /* 무시 */ } }
         });
 
         /* ---- 유튜브 플레이어 ---- */
@@ -161,9 +183,20 @@
             close(false);
             home.classList.add("mu-open");
             stage = document.createElement("div"); stage.className = "mu-stage";
-            stage.innerHTML = '<div class="mu-slot"></div>' + (auto ? "" : '<div class="mu-ctl"><button type="button" class="mu-close">✕ ' + T("닫기", "Close") + "</button></div>");
+            var ctl;
+            if (mobile) {   // 폰: 영상 아래 가운데 — ⛶ 전체 화면 + ✕ 닫기 (안내 바는 원래 영상 아래에 보임)
+                ctl = '<div class="mu-ctl"><button type="button" class="mu-fs">⛶ ' + T("전체 화면", "Full screen") + '</button><button type="button" class="mu-close">✕ ' + T("닫기", "Close") + "</button></div>";
+            } else {        // PC: 영상 바로 위 반투명 안내 바 (자동 재생 때도)
+                ctl = '<div class="mu-top"><span class="mu-tt"></span><button type="button" class="mu-tmore" aria-label="' + T("차트 보기", "Chart") + '">▾</button>' +
+                    '<button type="button" class="mu-close" aria-label="' + T("닫기", "Close") + '">✕</button></div>';
+            }
+            stage.innerHTML = '<div class="mu-slot"></div>' + ctl;
             home.appendChild(stage);
+            var tt = stage.querySelector(".mu-tt"); if (tt) { tt.textContent = "🎵 " + title.textContent; tt.title = bar.title; }
             var cb = stage.querySelector(".mu-close"); if (cb) cb.addEventListener("click", function (e) { e.stopPropagation(); close(false); });
+            var tm = stage.querySelector(".mu-tmore"); if (tm) tm.addEventListener("click", function (e) { e.stopPropagation(); setList(list.hidden); });
+            var top = stage.querySelector(".mu-top"); if (top) trackList(top);
+            var fb = stage.querySelector(".mu-fs"); if (fb) fb.addEventListener("click", function (e) { e.stopPropagation(); goFull(); });
             var vars = { autoplay: 1, playsinline: 1, rel: 0, controls: 1, fs: 1, start: auto ? START_SEC : 0 };   // fs:1 = 유튜브 전체 화면 버튼
             if (auto) { vars.mute = 1; vars.end = START_SEC + PLAY_SEC; }
             withYT(function () {
@@ -197,7 +230,7 @@
         bar.querySelector(".mu-play").addEventListener("click", function (e) { e.stopPropagation(); play(cur, false); });
         more.addEventListener("click", function (e) { e.stopPropagation(); setList(list.hidden); });
         list.addEventListener("click", function (e) { var b = e.target.closest("button[data-i]"); if (b) { e.stopPropagation(); play(+b.getAttribute("data-i"), false); } });
-        document.addEventListener("click", function (e) { if (!list.hidden && !list.contains(e.target) && !bar.contains(e.target)) setList(false); });
+        document.addEventListener("click", function (e) { if (!list.hidden && !list.contains(e.target) && !bar.contains(e.target) && !(stage && stage.contains(e.target))) setList(false); });
         document.addEventListener("keydown", function (e) { if (e.key === "Escape") { if (!list.hidden) setList(false); else if (stage) close(false); } });
 
         /* 자동 재생: 한 번 방문(탭)에 한 번, 시계 칸이 화면에 절반 넘게 보일 때 */
