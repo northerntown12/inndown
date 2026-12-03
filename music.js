@@ -119,8 +119,8 @@
                     (it.rank ? "<i>" + T("YouTube " + it.rank + "위", "YouTube #" + it.rank) + "</i>" : "") + "</button></li>";
             });
             h += '<li class="mu-src">' + (carol
-                ? T("출처: YouTube 캐롤 인기 영상(조회수 기준) · 모든 곡은 공식 뮤직비디오임. 자정·낮 12시마다 순서 바뀜(12월 31일까지).<br>재생시 ", "Source: popular YouTube Christmas music videos (by views) · official music videos · order changes at midnight and noon KST (until Dec 31)<br>Playback is subject to the ")
-                : T("출처: YouTube 한국 인기 음악 순위 · 모든 곡은 공식 뮤직비디오임. 매일 자정 업데이트.<br>재생시 ", "Source: YouTube popular music in Korea · official music videos · updated daily at midnight (KST)<br>Playback is subject to the ")) +
+                ? T("출처: YouTube 캐롤 인기 영상(조회수 기준) · 모든 곡은 공식 뮤직비디오임. 자정·낮 12시마다 순서 바뀜(12월 31일까지).<br>재생시 ", "Source: popular YouTube Christmas music videos (by views) · all official music videos · order changes at midnight and noon US Eastern time (until Dec 31)<br>Playback is subject to the ")
+                : T("출처: YouTube 한국 인기 음악 순위 · 모든 곡은 공식 뮤직비디오임. 매일 자정 업데이트.<br>재생시 ", "Source: YouTube popular music chart (US) · all official music videos · updated daily at midnight US Eastern time<br>Playback is subject to the ")) +
                 '<a href="https://www.youtube.com/t/terms" target="_blank" rel="noopener">' + T("YouTube 약관", "YouTube Terms of Service") + "</a>" + T(" 적용", "") + "</li>";
             list.innerHTML = h;
         }
@@ -284,7 +284,8 @@
             if (document.readyState === "complete") later(); else window.addEventListener("load", later);
         }
         if (window.__MUSIC_DEMO) got(window.__MUSIC_DEMO);
-        else if (MUSIC_URL) fetch(MUSIC_URL, { cache: "no-store" }).then(function (r) { return r.json(); }).then(got).catch(function () { /* 못 받으면 아무것도 안 보임 */ });
+        /* 12-03: 영문 홈은 ?geo=US (미국, 12월엔 영어 캐롤) */
+        else if (MUSIC_URL) fetch(MUSIC_URL + (en ? "?geo=US" : ""), { cache: "no-store" }).then(function (r) { return r.json(); }).then(got).catch(function () { /* 못 받으면 아무것도 안 보임 */ });
     }
 
     var tries = 0;
