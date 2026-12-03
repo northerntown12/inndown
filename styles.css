@@ -2000,3 +2000,19 @@ button:active {
 .banner-happy, .main-banner .banner-title { transition: opacity 0.25s ease; }
 .banner-happy.banner-fading { opacity: 0.15; }
 .main-banner .banner-title.banner-fading { opacity: 0; }
+
+/* ===== 2026-12-03: 날씨 ↔ 계산기 자리 바꾸기 (사용자 요청) =====
+   PC: 날씨를 왼쪽 위, 계산기를 오른쪽 아래로 (할 일·메모, 로또는 그대로)
+   폰: 시계·메모지(+음악 띠) 바로 다음에 날씨, 그 뒤는 계산기 → 할 일·메모 → 로또 … 그대로
+   되돌리려면 이 묶음을 통째로 지우기 */
+.windows-logo-layout > .square.bottom-right { grid-column: 1; grid-row: 1; }
+.windows-logo-layout > .square.top-left { grid-column: 2; grid-row: 2; }
+.windows-logo-layout > .square.top-right { grid-column: 2; grid-row: 1; }
+.windows-logo-layout > .square.bottom-left { grid-column: 1; grid-row: 2; }
+@media screen and (max-width: 768px), screen and (hover: none) and (pointer: coarse) and (max-width: 1000px) {
+    html body .windows-logo-layout > .square.top-left,
+    html body .windows-logo-layout > .square.top-right,
+    html body .windows-logo-layout > .square.bottom-left,
+    html body .windows-logo-layout > .square.bottom-right { grid-column: auto; grid-row: auto; }
+    html body .windows-logo-layout > .square.bottom-right { order: -1; }
+}
