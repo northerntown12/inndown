@@ -196,6 +196,19 @@
             bar.hidden = false;
             if (shine) { bar.classList.remove("mu-shine"); void bar.offsetWidth; bar.classList.add("mu-shine"); }
         }
+        /* 12-03 17:4x: 연속 재생 — 띠·목록으로 직접 틀면 곡이 끝날 때 다음 곡, 마지막 곡 다음엔 1번으로 (닫을 때까지 계속).
+           같은 플레이어에서 영상만 바꿔서(loadVideoById) 폰 전체 화면도 그대로 이어지고 소리도 안 끊김. 처음 자동 30초는 그대로 */
+        var errRun = 0;
+        function nextTrack(isErr) {
+            if (!player || !items.length) return;
+            errRun = isErr ? errRun + 1 : 0;
+            if (errRun >= items.length) { close(true); return; }   // 모든 곡이 안 되면 닫기
+            cur = (cur + 1) % items.length;
+            label();
+            var tt = stage && stage.querySelector(".mu-tt"); if (tt) { tt.textContent = (carol ? "🎄 " : "🎵 ") + title.textContent; tt.title = bar.title; }
+            if (!list.hidden) [].forEach.call(list.querySelectorAll("button"), function (b) { b.classList.toggle("on", +b.getAttribute("data-i") === cur); });
+            try { player.loadVideoById(items[cur].id); } catch (e) { play(cur, false); }
+        }
         function play(i, auto) {
             var it = items[i]; if (!it) return;
             cur = i; label(); setList(false);
@@ -246,9 +259,13 @@
                 player = new YT.Player(fr, {
                     events: {
                         onReady: function (e) { if (auto) e.target.mute(); e.target.playVideo(); },
-                        onStateChange: function (e) { if (e.data === 0) close(true); },
+                        onStateChange: function (e) {
+                            if (e.data === 1) errRun = 0;
+                            if (e.data === 0) { if (auto) close(true); else nextTrack(false); }   // 12-03: 직접 들을 땐 끝나면 다음 곡 (연속 재생)
+                        },
                         onError: function () {   // 퍼가기 막힌 영상 등 → 다음 곡으로
-                            if (auto && i + 1 < items.length && i < 5) play(i + 1, true); else close(true);
+                            if (auto) { if (i + 1 < items.length && i < 5) play(i + 1, true); else close(true); }
+                            else nextTrack(true);
                         }
                     }
                 });
