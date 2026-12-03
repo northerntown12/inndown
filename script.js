@@ -757,24 +757,26 @@ document.addEventListener("DOMContentLoaded", () => {
 })();
 
 
-/* ===== 맨 위 배너: 왼쪽 위 작은 화살표 = 새 배너(가을 숲) ↔ 옛 배너(하늘) 바꾸기 (2026-11-17) =====
-   고른 것은 이 기기에 기억해요 (bannerOld.v1). 동영상 파일 이름을 바꾸려면 아래 두 줄만 */
+/* ===== 맨 위 배너: 왼쪽 위 작은 화살표 = 다음 배너로 (2026-12-03: 3개 순환) =====
+   홈을 열면 늘 첫 번째(크리스마스). 화살표를 누를 때마다 크리스마스 → 가을 숲 → 하늘 → 크리스마스 … 계속 돌아요.
+   배너를 더하거나 순서를 바꾸려면 아래 BANNERS만 고치면 돼요 (문구 모양은 그대로 .banner-title) */
 (function () {
-    const NEW_SRC = "fall-banner.mp4";
-    const OLD_SRC = "sunmovingpic.mp4";
-    const NEW_TITLE = "Fall takes us back.";       // 배너 위 문구 (모양은 그대로 .banner-title)
-    const OLD_TITLE = "Look up to the sky.";
+    const BANNERS = [
+        { src: "christmas-banner.mp4", title: "Christmas is coming.", poster: "christmas-banner-poster.webp" },
+        { src: "fall-banner.mp4", title: "Fall takes us back.", poster: "fall-banner-poster.webp" },
+        { src: "sunmovingpic.mp4", title: "Look up to the sky.", poster: "" },
+    ];
     const banner = document.querySelector(".main-banner");
     const video = banner && banner.querySelector("video");
     if (!video) return;
     const T2 = window.T || function (ko) { return ko; };
-    const NEW_POSTER = video.getAttribute("poster") || "";   // 2026-11-18: 영상이 뜨기 전 보이는 첫 장면 사진 (가을 배너용)
+    try { localStorage.removeItem("bannerOld.v1"); } catch (e) {}   // 예전 "옛 배너 기억"은 안 씀
 
     function curSrc() {
         const s = video.querySelector("source");
         return (s && s.getAttribute("src")) || video.getAttribute("src") || "";
     }
-    function isOld() { return curSrc().indexOf(OLD_SRC) !== -1; }
+    let idx = Math.max(0, BANNERS.findIndex(function (b) { return curSrc().indexOf(b.src) !== -1; }));
 
     const btn = document.createElement("button");
     btn.type = "button";
@@ -783,31 +785,27 @@ document.addEventListener("DOMContentLoaded", () => {
 
     const titleEl = banner.querySelector(".banner-title");
     function show() {
-        const old = isOld();
-        if (titleEl) titleEl.textContent = old ? OLD_TITLE : NEW_TITLE;
-        /* 화살표는 늘 오른쪽(›) — 누를 때마다 새 배너 ↔ 옛 배너 */
+        if (titleEl) titleEl.textContent = BANNERS[idx].title;
         btn.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9.5 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
-        const label = old ? T2("새 배너 보기", "Show new banner") : T2("옛 배너 보기", "Show previous banner");
+        const label = T2("다음 배너 보기", "Show next banner");
         btn.title = label;
         btn.setAttribute("aria-label", label);
     }
 
-    let firstLoad = true;
-    function swapTo(src, animate) {
-        const wasPaused = video.paused;               // 정지해 둔 상태면 바꾼 뒤에도 정지 (처음 열 때는 autoplay가 알아서 재생)
+    function swapTo(b) {
+        const wasPaused = video.paused;               // 정지해 둔 상태면 바꾼 뒤에도 정지
         const go = function () {
             let s = video.querySelector("source");
             if (!s) { s = document.createElement("source"); s.type = "video/mp4"; video.appendChild(s); }
-            s.setAttribute("src", src);
+            s.setAttribute("src", b.src);
             video.removeAttribute("src");
-            if (NEW_POSTER) { if (src === NEW_SRC) video.setAttribute("poster", NEW_POSTER); else video.removeAttribute("poster"); }
+            if (b.poster) video.setAttribute("poster", b.poster); else video.removeAttribute("poster");
             video.preload = "auto";
-            if (wasPaused && !firstLoad) { video.autoplay = false; video.removeAttribute("autoplay"); }
+            if (wasPaused) { video.autoplay = false; video.removeAttribute("autoplay"); }
             video.load();
             if (!wasPaused) { const p = video.play(); if (p && p.catch) p.catch(function () {}); }
             show();
         };
-        if (!animate) { go(); return; }
         video.classList.add("banner-fading");
         if (titleEl) titleEl.classList.add("banner-fading");
         setTimeout(function () {
@@ -818,15 +816,9 @@ document.addEventListener("DOMContentLoaded", () => {
         }, 250);
     }
 
-    let wantOld = false;
-    try { wantOld = localStorage.getItem("bannerOld.v1") === "1"; } catch (e) {}
-    if (wantOld && !isOld()) swapTo(OLD_SRC, false);
-    else show();
-    firstLoad = false;
-
+    show();
     btn.addEventListener("click", function () {
-        const toOld = !isOld();
-        try { localStorage.setItem("bannerOld.v1", toOld ? "1" : "0"); } catch (e) {}
-        swapTo(toOld ? OLD_SRC : NEW_SRC, true);
+        idx = (idx + 1) % BANNERS.length;
+        swapTo(BANNERS[idx]);
     });
 })();
