@@ -78,6 +78,7 @@
 
     function start(home, note) {
         var mobile = !!home.closest(".dc-mobile") || (window.matchMedia && window.matchMedia("(max-width: 768px)").matches);
+        var carol = false;
         var items = [], cur = 0, stage = null, player = null, autoTimer = null;
 
         var bar = document.createElement("div");
@@ -107,7 +108,8 @@
         }
         function label() {
             var it = items[cur]; if (!it) return;
-            title.textContent = (cur === 0 ? T("오늘의 YouTube 음악 · ", "Today's YouTube music · ") : "") + name(it);
+            var head = carol ? T("오늘의 캐롤 · ", "Today's carol · ") : T("오늘의 YouTube 음악 · ", "Today's YouTube music · ");
+            title.textContent = (cur === 0 ? head : "") + name(it);
             bar.title = it.title + (it.channel ? " — " + it.channel : "") + " (YouTube)";
         }
         function fillList(data) {
@@ -116,7 +118,9 @@
                 h += '<li><button type="button" data-i="' + i + '" title="' + esc(it.title + " — " + (it.channel || "")) + '"><b>' + (i + 1) + "</b><span>" + esc(name(it)) + "</span>" +
                     (it.rank ? "<i>" + T("YouTube " + it.rank + "위", "YouTube #" + it.rank) + "</i>" : "") + "</button></li>";
             });
-            h += '<li class="mu-src">' + T("출처: YouTube 한국 인기 음악 순위 · 모든 곡은 공식 뮤직비디오임. 매일 자정 업데이트.<br>재생시 ", "Source: YouTube popular music in Korea · official music videos · updated daily at midnight (KST)<br>Playback is subject to the ") +
+            h += '<li class="mu-src">' + (carol
+                ? T("출처: YouTube 캐롤 인기 영상(조회수 기준) · 모든 곡은 공식 뮤직비디오임. 자정·낮 12시마다 순서 바뀜(12월 31일까지).<br>재생시 ", "Source: popular YouTube Christmas music videos (by views) · official music videos · order changes at midnight and noon KST (until Dec 31)<br>Playback is subject to the ")
+                : T("출처: YouTube 한국 인기 음악 순위 · 모든 곡은 공식 뮤직비디오임. 매일 자정 업데이트.<br>재생시 ", "Source: YouTube popular music in Korea · official music videos · updated daily at midnight (KST)<br>Playback is subject to the ")) +
                 '<a href="https://www.youtube.com/t/terms" target="_blank" rel="noopener">' + T("YouTube 약관", "YouTube Terms of Service") + "</a>" + T(" 적용", "") + "</li>";
             list.innerHTML = h;
         }
@@ -217,7 +221,7 @@
             } else {
                 home.appendChild(stage);
             }
-            var tt = stage.querySelector(".mu-tt"); if (tt) { tt.textContent = "🎵 " + title.textContent; tt.title = bar.title; }
+            var tt = stage.querySelector(".mu-tt"); if (tt) { tt.textContent = (carol ? "🎄 " : "🎵 ") + title.textContent; tt.title = bar.title; }
             var cb = stage.querySelector(".mu-close"); if (cb) cb.addEventListener("click", function (e) { e.stopPropagation(); close(false); });
             var tm = stage.querySelector(".mu-tmore"); if (tm) tm.addEventListener("click", function (e) { e.stopPropagation(); setList(list.hidden); });
             var top = stage.querySelector(".mu-top"); if (top) trackList(top);
@@ -273,6 +277,8 @@
         function got(data) {
             items = (data && data.items || []).filter(function (it) { return it && it.id && it.title; }).slice(0, 30);
             if (!items.length) return;
+            carol = data.mode === "carol";   // 12월: 오늘의 캐롤 (12-03)
+            var ic = bar.querySelector('.mu-play span[aria-hidden]'); if (ic) ic.textContent = carol ? "🎄" : "🎵";
             cur = 0; label(); fillList(data);
             var later = function () { setTimeout(autoStart, AUTO_DELAY); };
             if (document.readyState === "complete") later(); else window.addEventListener("load", later);
