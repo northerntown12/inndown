@@ -815,3 +815,31 @@ body.info-page.pg-contact { --accent: #f07a52; --accent-soft: #ffe3d8; }
 .info-bar .ib-tools:is(:focus-visible, :has(:focus-visible)) .ib-pop6 { transition-delay: 0.6s; clip-path: inset(-4px 0 0 -4px round 5px); }
 .info-bar .ib-tools:hover .ib-pop7 { transition-delay: 0.72s; clip-path: inset(-4px 0 0 -4px round 5px); }
 .info-bar .ib-tools:is(:focus-visible, :has(:focus-visible)) .ib-pop7 { transition-delay: 0.72s; clip-path: inset(-4px 0 0 -4px round 5px); }
+
+/* ---------- 2026-12-03: 안내 막대 3개 색 = A안 "보석 톤" (사용자 선택) ----------
+   지금 색 느낌(자주·진청·보라)을 살려 비스듬한 그라데이션 + 위쪽 은은한 빛 반사(첫 번째 겹 배경).
+   ::before·::after는 마우스를 대면 튀어나오는 막대라 빛 반사는 배경 겹으로만. 예전 색으로 돌리려면 이 묶음을 통째로 지우기 */
+.info-bar .ib-about {
+    background:
+        linear-gradient(180deg, rgba(255, 255, 255, 0.22), rgba(255, 255, 255, 0) 55%),
+        linear-gradient(110deg, #6d2463 0%, #a2407f 55%, #c9608f 100%);
+    color: #fff;
+    text-shadow: 0 1px 1px rgba(0, 0, 0, 0.22);
+}
+.info-bar .ib-navy {
+    background:
+        linear-gradient(180deg, rgba(255, 255, 255, 0.2), rgba(255, 255, 255, 0) 55%),
+        linear-gradient(110deg, #16285a 0%, #1f4f86 55%, #2a7f9c 100%);
+    color: #eaf4ff;
+    text-shadow: 0 1px 1px rgba(0, 0, 0, 0.25);
+}
+.info-bar .ib-ivory {
+    background:
+        linear-gradient(180deg, rgba(255, 255, 255, 0.22), rgba(255, 255, 255, 0) 55%),
+        linear-gradient(110deg, #3d2f8f 0%, #6a52c4 55%, #9a7fe6 100%);
+    border: 0;
+    color: #fff;
+    text-shadow: 0 1px 1px rgba(0, 0, 0, 0.22);
+}
+.info-bar .ib-ivory .ib-ic { color: #ffe6a8; }   /* 게임 아이콘: 보라 위라 연한 금색 */
+.info-bar .ib-bar { box-shadow: 0 1px 0 rgba(0, 0, 0, 0.08), inset 0 -2px 0 rgba(0, 0, 0, 0.16); }
