@@ -762,7 +762,7 @@ document.addEventListener("DOMContentLoaded", () => {
    배너를 더하거나 순서를 바꾸려면 아래 BANNERS만 고치면 돼요 (문구 모양은 그대로 .banner-title) */
 (function () {
     const BANNERS = [
-        { src: "christmas-banner.mp4", title: "Christmas is coming.", poster: "christmas-banner-poster.webp" },
+        { src: "christmas-banner.mp4", title: "Christmas is coming...", poster: "christmas-banner-poster.webp" },
         { src: "fall-banner.mp4", title: "Fall takes us back.", poster: "fall-banner-poster.webp" },
         { src: "sunmovingpic.mp4", title: "Look up to the sky.", poster: "" },
     ];
