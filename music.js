@@ -58,11 +58,12 @@
         ".mu-top button:hover{background:rgba(255,255,255,.14)}" +
         ".mu-ctl button{height:20px;padding:0 9px;border:0;border-radius:999px;background:#2b1a0e;color:#fff3c4;font:700 11px/20px 'Segoe UI','Malgun Gothic',sans-serif;cursor:pointer}" +
         /* 폰: 단추를 영상 바로 아래 가운데에 (오른쪽 끝에서 가려지지 않게) */
-        ".dc-mobile .dc-home.mu-open{height:236px!important}" +
-        ".mu-stage.mu-m{position:absolute;right:auto;height:236px;background:transparent;z-index:50}" +
+        ".dc-mobile .dc-home.mu-open{height:222px!important}" +
+        ".mu-stage.mu-m{position:absolute;right:auto;height:222px;background:transparent;z-index:50}" +
         ".mu-stage.mu-m iframe{height:200px;bottom:auto;background:#000}" +
-        ".mu-stage.mu-m .mu-ctl{top:auto;bottom:0;left:0;right:0;justify-content:center;gap:10px}" +
-        ".mu-stage.mu-m .mu-ctl button{height:30px;padding:0 16px;font-size:13px;line-height:30px}" +
+        ".mu-stage.mu-m .mu-ctl{top:auto;bottom:0;left:0;right:0;justify-content:center;gap:6px}" +
+        /* 12-03 18:1x: 폰 단추 45% 작게 (30px → 17px, 사용자 요청). 아래 빈 줄도 236 → 222px */
+        ".mu-stage.mu-m .mu-ctl button{height:17px;padding:0 9px;font-size:7.5px;line-height:17px}" +
         ".dc-mobile .mu-bar,.mu-bar.mu-below{position:relative;left:auto;right:auto;bottom:auto;margin:6px 0 0;height:28px;font-size:12.5px;line-height:28px}" +
         ".mu-list.mu-below{position:relative;top:auto;margin:6px 0 0;max-height:300px}" +
         ".mu-wrap-m{margin:0 0 14px}";
