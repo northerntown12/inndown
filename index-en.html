@@ -49,7 +49,7 @@
         .tf-brand { display: inline-flex; align-items: center; gap: 6px; text-decoration: none; color: #24364b;
             font-family: 'Montserrat', 'Segoe UI', sans-serif; font-weight: 800; font-size: 15px; letter-spacing: 0.01em; white-space: nowrap; }
         /* styles.css의 * { font-weight: normal } 이 span·b에 바로 걸려서 따로 지정 (PC: Montserrat 굵게) */
-        .tf-brand span, .tf-brand b { font-family: 'Montserrat', 'Segoe UI', sans-serif; font-weight: 600; }
+        .tf-brand span, .tf-brand b { font-family: 'Montserrat', 'Segoe UI', sans-serif; font-weight: 700; }   /* 12-05: PC 조금 더 진하게 (예전 600) */
         .tf-brand b { color: #f28a1e; }
         .tf-brand img { width: 20px; height: 20px; border-radius: 5px; display: block; }
         .top-fix .lang-switch { position: static !important; margin-left: auto; }
@@ -57,7 +57,7 @@
         @media screen and (max-width: 768px), screen and (hover: none) and (pointer: coarse) and (max-width: 1000px) {
             .top-fix { height: 38px; border-bottom: 1px solid rgba(36, 54, 75, 0.10); box-shadow: 0 1px 6px rgba(36, 54, 75, 0.06); }
             .top-fix-in::after { display: none; }
-            .tf-brand span, .tf-brand b { font-family: 'Segoe UI', sans-serif; font-weight: normal; }   /* 폰은 굵기 그대로 */
+            .tf-brand span, .tf-brand b { font-family: 'Segoe UI', sans-serif; font-weight: 700; }   /* 12-05: 폰도 진하게 (예전 normal) */
             .top-fix-in { padding: 0 10px; }
             .tf-brand { font-size: 14px; }
             body { padding-top: 50px; }
