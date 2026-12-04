@@ -41,7 +41,7 @@
     <!-- 2026-12-04: 맨 위 고정 줄 (왼쪽 WowEzBox.com + W 아이콘, 오른쪽 언어 버튼). 스크롤해도 화면 위에 붙어 있음. 되돌리려면 이 묶음 통째로 지우기 -->
     <style>
         .top-fix { position: fixed; top: 0; left: 0; right: 0; z-index: 900; height: 34px;
-            background: rgba(255, 255, 255, 0.86); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px);
+            background: rgba(255, 255, 255, 0.35); -webkit-backdrop-filter: blur(1.5px); backdrop-filter: blur(1.5px);   /* 12-04 18:4x: 뒤 내용이 잘 보이게 더 투명하게 (예전 0.86, blur 8px) */
             }
         .top-fix-in { position: relative; max-width: 1556px; height: 100%; margin: 0 auto; padding: 0 28px; display: flex; align-items: center; gap: 10px; }
         /* 12-04 18:3x: PC는 아래 선을 내용 폭(배너 폭)만큼만 */
