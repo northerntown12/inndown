@@ -4,7 +4,7 @@
          시계가 이미 "항상 위" 창을 쓰고 있으면 보통 창). 옆 모니터로도 가져갈 수 있어요.
    - 표시창 더블클릭: 홈 자리 → 따로 띄우기 / 떠 있으면 → 원래 자리. 빈 자리(점선)를 눌러도 돌아와요.
    - 따로 뜬 창을 닫으면 원래 자리로. 홈페이지를 닫으면 떠 있는 창도 닫아요.
-   - 폰: 손가락으로 화면 안에서만 옮기기(창 없음), 더블탭하면 화면 위에 떠요.
+   - 폰: 이 기능 없음(12-04 19:0x 사용자 요청) — 끌기·더블탭·안내 글씨 모두 꺼요. 원래 계산기 그대로.
    - 표시창 왼쪽 아래에 희미한 안내 글씨(HINT_*). 숫자가 길어져 겹치면 잠깐 숨어요.
    - 되돌리려면 index.html·index-en.html에서 이 파일 줄을 빼면 돼요. */
 (function () {
@@ -40,7 +40,9 @@
         ".calculator.cf-float:not(.cf-moved) { right: 16px; bottom: 16px; }" +
         ".calculator .cf-hint { position: absolute; left: 8px; bottom: 3px; z-index: 1; font-size: 9.5px; line-height: 1.1; font-weight: normal;" +
         " color: rgba(255,255,255,.38); letter-spacing: .02em; white-space: nowrap; pointer-events: none; transition: opacity .2s; }" +
-        ".calculator .cf-hint.cf-hide { opacity: 0; }";
+        ".calculator .cf-hint.cf-hide { opacity: 0; }" +
+        /* 폰: 옮기기 기능 없음 → 안내 글씨 숨기고 표시창도 보통으로 */
+        "@media " + MOBILE_QUERY + " { .calculator .cf-hint { display: none; } .calculator .display { cursor: auto; touch-action: auto; user-select: auto; -webkit-user-select: auto; } }";
     var st = document.createElement("style");
     st.textContent = CSS;
     document.head.appendChild(st);
@@ -204,6 +206,7 @@
     /* ---------- 끌어서 옮기기 (PC 마우스 + 폰 손가락) ---------- */
     var drag = null;
     disp.addEventListener("pointerdown", function (e) {
+        if (isMobile()) return;   // 폰: 끌기 없음
         if (win || calc.ownerDocument !== document) return;
         if (e.target.closest && e.target.closest("a, button")) return;
         if (e.pointerType === "mouse" && e.button !== 0) return;
@@ -214,6 +217,7 @@
             dx: e.clientX - r.left, dy: e.clientY - r.top, w: r.width, h: r.height,
             noWin: isMobile() || e.pointerType !== "mouse"
         };
+        drag.out0 = outXY(r.left, r.top);   // 처음부터 화면 아래로 걸쳐 있으면(스크롤 안 한 상태) 그만큼은 빼고 셈
         try { disp.setPointerCapture(e.pointerId); } catch (err) {}
     });
     function detach() {
@@ -223,6 +227,10 @@
         document.body.appendChild(calc);
         calc.classList.add("cf-float", "cf-moved");
         sendAway();
+    }
+    function outXY(x, y) {   // 계산기가 창 밖으로 나간 비율 [가로, 세로]
+        return [Math.max(0, -x, x + drag.w - window.innerWidth) / drag.w,
+                Math.max(0, -y, y + drag.h - window.innerHeight) / drag.h];
     }
     function endDrag() {
         if (!drag) return;
@@ -250,8 +258,8 @@
         e.preventDefault();
         if (drag.leaving) return;
         var x = e.clientX - drag.dx, y = e.clientY - drag.dy;
-        var out = Math.max(Math.max(0, -x, x + drag.w - window.innerWidth) / drag.w,
-                           Math.max(0, -y, y + drag.h - window.innerHeight) / drag.h);
+        var o = outXY(x, y);
+        var out = Math.max(o[0] - drag.out0[0], o[1] - drag.out0[1]);
         if (!drag.noWin && out >= OUT_AT) {
             drag.leaving = true;
             var d = drag;
@@ -274,11 +282,17 @@
     window.addEventListener("pagehide", function () { if (win && !win.closed) { try { win.close(); } catch (e) {} } });
 
     disp.addEventListener("dblclick", function (e) {
+        if (isMobile() && !win && !calc.classList.contains("cf-float")) return;   // 폰: 띄우기 없음
         if (e.target.closest && e.target.closest("a, button")) return;
         e.preventDefault();
         toggle();
     });
     ph.addEventListener("click", backHome);
+
+    // 창을 줄여 폰 크기가 되면 떠 있던 계산기는 제자리로 (따로 뜬 창은 그대로)
+    var mq = window.matchMedia(MOBILE_QUERY);
+    function onMq() { if (mq.matches && calc.classList.contains("cf-float")) backHome(); }
+    if (mq.addEventListener) mq.addEventListener("change", onMq); else if (mq.addListener) mq.addListener(onMq);
 
     hintUpdate();
     if (document.fonts && document.fonts.ready) document.fonts.ready.then(fitHint);
