@@ -37,7 +37,7 @@
     <link rel="preconnect" href="https://gentle-glitter-54be.sumerboy.workers.dev" crossorigin>
     <link rel="preconnect" href="https://api.open-meteo.com" crossorigin>
     <link rel="preconnect" href="https://air-quality-api.open-meteo.com" crossorigin>
-   <link href="https://fonts.googleapis.com/css2?family=Chewy&family=Gaegu:wght@400;700&family=Montserrat:wght@700;800&display=swap" rel="stylesheet">
+   <link href="https://fonts.googleapis.com/css2?family=Chewy&family=Gaegu:wght@400;700&family=Montserrat:wght@600;700;800&display=swap" rel="stylesheet">
 </head>
     <body>
     <!-- 2026-12-04: 맨 위 고정 줄 (왼쪽 WowEzBox.com + W 아이콘, 오른쪽 언어 버튼). 스크롤해도 화면 위에 붙어 있음. 되돌리려면 이 묶음 통째로 지우기 -->
@@ -48,14 +48,15 @@
         .top-fix-in { position: relative; max-width: 1556px; height: 100%; margin: 0 auto; padding: 0 28px; display: flex; align-items: center; gap: 10px; }
         /* 12-04 18:3x: PC는 아래 선을 내용 폭(배너 폭)만큼만 */
         .top-fix-in::after { content: ""; position: absolute; left: 28px; right: 28px; bottom: 0; height: 1px; background: rgba(36, 54, 75, 0.14); }
-        .tf-brand { display: inline-flex; align-items: center; gap: 0; text-decoration: none; color: #24364b;
+        .tf-brand { display: inline-flex; align-items: center; gap: 6px; text-decoration: none; color: #24364b;
             font-family: 'Montserrat', 'Segoe UI', sans-serif; font-weight: 800; font-size: 15px; letter-spacing: 0.01em; white-space: nowrap; }
         /* styles.css의 * { font-weight: normal } 이 span·b에 바로 걸려서 따로 지정 (PC: Montserrat 굵게) */
-        .tf-brand span, .tf-brand b { font-family: 'Montserrat', 'Segoe UI', sans-serif; font-weight: 800; }
+        .tf-brand span, .tf-brand b { font-family: 'Montserrat', 'Segoe UI', sans-serif; font-weight: 600; }
         .tf-brand b { color: #f28a1e; }
         .tf-brand img { width: 20px; height: 20px; border-radius: 5px; display: block; }
         .top-fix .lang-switch { position: static !important; margin-left: auto; }
         body { padding-top: 46px; }
+        .site-footer .visitor-counter { margin-top: 0; }   /* 12-04 18:4x: 이메일과 방문자 카운터 사이 간격 없앰 (원래 18px) */
         @media screen and (max-width: 768px), screen and (hover: none) and (pointer: coarse) and (max-width: 1000px) {
             .top-fix { height: 38px; border-bottom: 1px solid rgba(36, 54, 75, 0.10); box-shadow: 0 1px 6px rgba(36, 54, 75, 0.06); }
             .top-fix-in::after { display: none; }
@@ -361,7 +362,7 @@
         <div class="footer-main-line" aria-hidden="true"></div>
         <div class="copyright-row">
             <span class="copyright-side-line" aria-hidden="true"></span>
-            <p class="copyright">Copyright © 2026 WowEzBox<img src="apple-touch-icon.png" alt="" aria-hidden="true" width="15" height="15" style="width:15px;height:15px;margin-left:0;vertical-align:-2px;border-radius:3px">. All rights reserved.</p>
+            <p class="copyright">Copyright © 2026 WowEzBox<img src="apple-touch-icon.png" alt="" aria-hidden="true" width="15" height="15" style="width:15px;height:15px;margin-left:4px;vertical-align:-2px;border-radius:3px">. All rights reserved.</p>
             <span class="copyright-side-line" aria-hidden="true"></span>
         </div>
         <p class="footer-privacy"><a href="privacy.html" target="_blank" rel="noopener">개인정보처리방침</a></p>
