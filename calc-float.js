@@ -289,6 +289,25 @@
     });
     ph.addEventListener("click", backHome);
 
+    /* 12-04 19:1x: 따로 뜬 창 안에서 "크게 ⤢"를 누르면, 그 창(옆 모니터)에서 도구 창("toolsWin")으로 열어요.
+       그래야 계산기 크게 보기 페이지의 "← 홈으로"를 눌렀을 때 새 홈이 또 열리지 않고 그 페이지만 닫혀요 (lang.js의 toolsWin 처리).
+       (홈 화면 안에 있을 때는 index.html 맨 아래 스크립트가 같은 방식으로 열어요) */
+    calc.addEventListener("click", function (e) {
+        if (!win) return;
+        var a = e.target.closest && e.target.closest("a.calc-more");
+        if (!a || e.ctrlKey || e.metaKey || e.shiftKey) return;
+        e.preventDefault();
+        var url = a.href, s = win.screen || screen;
+        var w = Math.min(1000, s.availWidth - 40), h = Math.min(900, s.availHeight - 60);
+        var x = Math.round((s.availLeft || 0) + Math.max(0, (s.availWidth - w) / 2));
+        var y = Math.round((s.availTop || 0) + Math.max(0, (s.availHeight - h) / 2));
+        var t = null;
+        try { t = win.open(url, "toolsWin", "width=" + w + ",height=" + h + ",left=" + x + ",top=" + y + ",resizable=yes,scrollbars=yes"); } catch (err) { t = null; }
+        if (!t) { try { t = window.open(url, "toolsWin", "width=" + w + ",height=" + h + ",resizable=yes,scrollbars=yes"); } catch (err) { t = null; } }   // 그 창에서 못 열면 홈에서
+        if (t) { try { t.focus(); } catch (err) {} }
+        else { try { win.open(url, "_blank"); } catch (err) {} }
+    });
+
     // 창을 줄여 폰 크기가 되면 떠 있던 계산기는 제자리로 (따로 뜬 창은 그대로)
     var mq = window.matchMedia(MOBILE_QUERY);
     function onMq() { if (mq.matches && calc.classList.contains("cf-float")) backHome(); }
