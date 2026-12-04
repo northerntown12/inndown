@@ -87,6 +87,7 @@ window.T = window.T || function (ko) { return ko; };   /* lang.js가 없어도 �
         ".dc-mobile { --dc-w: " + MOBILE_CLOCK_WIDTH + "px; --dc-h: calc(var(--dc-w) * " + CLOCK_H_RATIO + "); --dc-gap: " + DC_GAP_MOBILE + "px; --dc-dig-h: calc(var(--dc-w) * " + (DIG_VB_H / VB_W) + "); margin: 0 0 20px; position: relative; z-index: 1; }",
         ".dc-mobile .dc-home { position: relative; right: auto; width: 100%; gap: 8px; }",
         ".dc-mobile .dc-grip { visibility: hidden; }",
+        ".dc-mobile .dc-wrap { cursor: default; touch-action: auto; }",   /* 2026-12-04: 폰은 시계 고정 (끌기·띄우기 없음) */
         ".dc-mobile .dc-ph { font-size: 8px; line-height: 1.25; padding: 2px; }",
         ".dc-mobile .dc-note-text { font-size: min(21px, 13cqw); padding: 8% 5px 0 12%; }"
     ].join("\n");
@@ -526,6 +527,7 @@ window.T = window.T || function (ko) { return ko; };   /* lang.js가 없어도 �
     var WINS = [];                 // 떠 있는 창들: { w, isPip, x0, y0, moved }
 
     function hintUpdate() {
+        if (isMobile() && !DIG.win && !DIG.wrap.classList.contains("dc-float")) { hint.textContent = ""; home.classList.remove("dc-split"); return; }   // 2026-12-04: 폰은 안내 글씨 없음
         if (DIG.win) hint.textContent = HINT_WIN;
         else if (DIG.wrap.classList.contains("dc-float")) hint.textContent = HINT_AWAY;
         else hint.textContent = HINT_HOME;
@@ -712,6 +714,7 @@ window.T = window.T || function (ko) { return ko; };   /* lang.js가 없어도 �
     var drag = null;
     var OUT_AT = 0.33;
     function canDrag(e, list) {
+        if (isMobile()) return false;   // 2026-12-04: 폰은 시계 고정 (끌기 없음)
         return (e.button === 0 || e.pointerType !== "mouse") &&
             list.every(function (p) { return !p.win && p.wrap.ownerDocument === document; });
     }
@@ -819,10 +822,19 @@ window.T = window.T || function (ko) { return ko; };   /* lang.js가 없어도 �
     });
 
     // 더블클릭(폰은 더블탭): 창 안·화면 위에서는 그 조각만 홈으로, 홈에서는 따로 띄우기
-    function onDbl(p) { return function (e) { e.preventDefault(); toggle([p]); }; }
+    function onDbl(p) { return function (e) {
+        if (isMobile() && !p.win && !p.wrap.classList.contains("dc-float")) return;   // 2026-12-04: 폰은 띄우기 없음
+        e.preventDefault(); toggle([p]);
+    }; }
     ANA.wrap.addEventListener("dblclick", onDbl(ANA));
     DIG.wrap.addEventListener("dblclick", onDbl(DIG));
-    grip.addEventListener("dblclick", function (e) { e.preventDefault(); toggle([ANA, DIG]); });
+    grip.addEventListener("dblclick", function (e) { if (isMobile()) return; e.preventDefault(); toggle([ANA, DIG]); });
+    /* 2026-12-04: 폰 크기가 되면 화면 위에 떠 있던 시계는 제자리로 (따로 뜬 창은 그대로) */
+    function onMobileChange() {
+        if (isMobile()) PIECES.forEach(function (p) { if (!p.win && p.wrap.classList.contains("dc-float")) backHome(p); });
+        hintUpdate();
+    }
+    if (mq.addEventListener) mq.addEventListener("change", onMobileChange); else mq.addListener(onMobileChange);
     ANA.ph.addEventListener("click", function () { backHome(ANA); });
     DIG.ph.addEventListener("click", function () { backHome(DIG); });
     hintUpdate();
