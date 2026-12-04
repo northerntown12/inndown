@@ -843,3 +843,21 @@ body.info-page.pg-contact { --accent: #f07a52; --accent-soft: #ffe3d8; }
 }
 .info-bar .ib-ivory .ib-ic { color: #ffe6a8; }   /* 게임 아이콘: 보라 위라 연한 금색 */
 .info-bar .ib-bar { box-shadow: 0 1px 0 rgba(0, 0, 0, 0.08), inset 0 -2px 0 rgba(0, 0, 0, 0.16); }
+
+/* ===== 2026-12-04: 안내 페이지(소개·개인정보처리방침·연락 이메일, 한·영) 위 막대 =====
+   블로그 이름은 뺐고, 화면을 세로로 3등분했을 때 맨 오른쪽 칸의 왼쪽 끝에서
+   "← 홈으로" → 그 오른쪽에 언어 버튼(lang.js가 넣음) 순서로 놓음.
+   폭 720px 이하(폰)는 오른쪽 칸이 좁아서 예전처럼 오른쪽 끝에 붙임.
+   되돌리려면 이 묶음을 통째로 지우기 */
+.info-page .bp-top-in {
+    max-width: none;
+    padding-left: 66.667%;        /* 막대 폭의 2/3 지점부터 시작 */
+    padding-right: 16px;
+    justify-content: flex-start;
+    gap: 10px;
+}
+.info-page .bp-top-in .bp-home { order: 1; margin-left: 0; }
+.info-page .bp-top-in .lang-switch.ls-inbar { order: 2; margin-left: 0; margin-right: 0; }
+@media (max-width: 720px) {
+    .info-page .bp-top-in { padding-left: 12px; padding-right: 12px; justify-content: flex-end; }
+}
