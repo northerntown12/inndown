@@ -40,6 +40,34 @@
    <link href="https://fonts.googleapis.com/css2?family=Chewy&family=Gaegu:wght@400;700&family=Montserrat:wght@700;800&display=swap" rel="stylesheet">
 </head>
     <body>
+    <!-- 2026-12-04: 맨 위 고정 줄 (왼쪽 WowEzBox.com + W 아이콘, 오른쪽 언어 버튼). 스크롤해도 화면 위에 붙어 있음. 되돌리려면 이 묶음 통째로 지우기 -->
+    <style>
+        .top-fix { position: fixed; top: 0; left: 0; right: 0; z-index: 900; height: 34px;
+            background: rgba(255, 255, 255, 0.86); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px);
+            border-bottom: 1px solid rgba(36, 54, 75, 0.10); box-shadow: 0 1px 6px rgba(36, 54, 75, 0.06); }
+        .top-fix-in { max-width: 1500px; height: 100%; margin: 0 auto; padding: 0 28px; display: flex; align-items: center; gap: 10px; }
+        .tf-brand { display: inline-flex; align-items: center; gap: 6px; text-decoration: none; color: #24364b;
+            font-family: 'Montserrat', 'Segoe UI', sans-serif; font-weight: 800; font-size: 15px; letter-spacing: 0.01em; white-space: nowrap; }
+        .tf-brand b { font: inherit; color: #f28a1e; }
+        .tf-brand img { width: 20px; height: 20px; border-radius: 5px; display: block; }
+        .top-fix .lang-switch { position: static !important; margin-left: auto; }
+        body { padding-top: 46px; }
+        @media screen and (max-width: 768px), screen and (hover: none) and (pointer: coarse) and (max-width: 1000px) {
+            .top-fix { height: 38px; }
+            .top-fix-in { padding: 0 10px; }
+            .tf-brand { font-size: 14px; }
+            body { padding-top: 50px; }
+        }
+    </style>
+    <div class="top-fix"><div class="top-fix-in">
+        <a class="tf-brand" href="index.html" aria-label="WowEzBox 홈"><span>WowEzBox<b>.com</b></span><img src="apple-touch-icon.png" alt="" width="20" height="20"></a>
+    </div></div>
+    <script>
+        document.addEventListener("DOMContentLoaded", function () {
+            var ls = document.querySelector(".lang-switch"), bar = document.querySelector(".top-fix-in");
+            if (ls && bar) { ls.classList.remove("ls-banner"); bar.appendChild(ls); }
+        });
+    </script>
     <div class="main-banner">
     <video class="banner-happy" autoplay muted loop playsinline preload="metadata" poster="christmas-banner-poster.webp">
         <source src="christmas-banner.mp4" type="video/mp4">
