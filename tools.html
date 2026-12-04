@@ -27,6 +27,12 @@
     <link href="https://fonts.googleapis.com/css2?family=Chewy&family=Noto+Sans+KR:wght@400;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="blog.css">
     <link rel="stylesheet" href="tools-page.css">
+    <!-- 2026-12-05: 맨 위 막대를 홈 맨 위 줄처럼 투명하게 — 색은 원래 남색(남보라) 그대로, 반투명 55% + 살짝 흐림. 글씨·버튼 색은 원래대로. 되돌리려면 이 style 묶음만 지우기 -->
+    <style>
+        .tool-page.theme-hub .bp-top { background: linear-gradient(180deg, rgba(54, 52, 122, 0.55), rgba(31, 29, 82, 0.55));
+            -webkit-backdrop-filter: blur(1.5px); backdrop-filter: blur(1.5px); box-shadow: 0 2px 8px rgba(31, 29, 82, 0.15); }
+        .tool-page.theme-hub .bp-brand, .tool-page.theme-hub .bp-home { text-shadow: 0 1px 2px rgba(20, 18, 60, 0.45); }   /* 뒤 내용이 비쳐도 글씨가 읽히게 */
+    </style>
     <style>.bp-back { display: none !important; }   /* 도구 모음에는 ‹ 이전 화살표 없음 (예전 lang.js가 캐시에 남아 있어도 안 보이게) */</style>
 </head>
 <body class="blog-page tool-page theme-hub">
