@@ -105,6 +105,7 @@
         win = null;
         clearFloat();
         if (widget.parentNode !== square) square.insertBefore(widget, ph);
+        showForeign();
         square.classList.remove("mf-away");
         if (w && !w.closed) { try { w.close(); } catch (e) {} }
         hintUpdate();
@@ -135,6 +136,7 @@
     var WIN_CSS =
         "html,body{margin:0!important;padding:0!important;height:100%;overflow:hidden;background:#f3df7c!important}" +
         "body{display:flex;align-items:center;justify-content:center}" +
+        "body>*:not(.memo-widget){display:none!important}" +
         ".memo-widget{position:relative!important;left:auto!important;top:auto!important;box-shadow:none!important;" +
         "width:min(100vw,100vh)!important;height:min(100vw,100vh)!important;flex:none}" +
         ".memo-pad > h2{cursor:default}" +
@@ -155,6 +157,32 @@
         var n2 = doc.createElement("style");
         n2.textContent = WIN_CSS;
         doc.head.appendChild(n2);
+    }
+
+    /* 12-04 20:0x: 맞춤법 검사 같은 브라우저 확장 프로그램이 메모 입력칸 옆에 몰래 붙여 둔 요소가
+       따로 뜬 창으로 같이 따라가면, 그 창에는 확장 프로그램의 모양(css)이 없어서
+       "To see a suggestion, mouse over it…" 같은 글씨가 크게 드러나요 → 우리 것이 아닌 요소는 창에서 숨겨요 */
+    var OURS = /^(memo-|mc-|mf-|uc-)/;
+    function isForeign(el) {
+        if (!el || el.nodeType !== 1) return false;
+        var tag = el.tagName.toLowerCase();
+        if (tag.indexOf("-") >= 0) return true;                 // 확장 프로그램이 쓰는 이름표(예: lt-mirror, grammarly-extension)
+        if (/^(input|textarea|button|select|label|li|ul|span|a|svg|path|ellipse|circle|rect|g|use|h2|p|div|style|link|br|b|i|small|strong|em)$/.test(tag) === false) return true;
+        var cls = (el.getAttribute("class") || "") + " " + (el.id || "");
+        if (/gramm|languagetool|\blt-|msedit|spellcheck|lingva|prowritingaid|ginger/i.test(cls)) return true;
+        if (el.hasAttribute("data-grammarly-part") || el.hasAttribute("data-gramm_editor")) return el.tagName !== "TEXTAREA" && el.tagName !== "INPUT" ? true : false;
+        return false;
+    }
+    function hideForeign(root) {
+        if (!root || !root.querySelectorAll) return;
+        Array.prototype.forEach.call(root.querySelectorAll("*"), function (el) {
+            if (isForeign(el)) { el.style.setProperty("display", "none", "important"); el.setAttribute("data-mf-hidden", "1"); }
+        });
+    }
+    function showForeign() {   // 홈으로 돌아오면 다시 원래대로 (확장 프로그램이 제 모양으로 다시 처리)
+        Array.prototype.forEach.call(widget.querySelectorAll("[data-mf-hidden]"), function (el) {
+            el.style.removeProperty("display"); el.removeAttribute("data-mf-hidden");
+        });
     }
 
     function setupWindow(w, isPip) {
@@ -206,6 +234,11 @@
         win = w;
         widget.classList.add("mf-inwin");
         w.document.body.appendChild(widget);
+        hideForeign(w.document.body);
+        try {   // 창에 있는 동안 새로 붙는 것도 숨겨요
+            var mo = new MutationObserver(function () { if (win === w) hideForeign(w.document.body); });
+            mo.observe(w.document.body, { childList: true, subtree: true });
+        } catch (e) {}
         sendAway();
         hintUpdate();
         try { window.dispatchEvent(new Event("resize")); } catch (e) {}
