@@ -44,16 +44,22 @@
     <style>
         .top-fix { position: fixed; top: 0; left: 0; right: 0; z-index: 900; height: 34px;
             background: rgba(255, 255, 255, 0.86); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px);
-            border-bottom: 1px solid rgba(36, 54, 75, 0.10); box-shadow: 0 1px 6px rgba(36, 54, 75, 0.06); }
-        .top-fix-in { max-width: 1500px; height: 100%; margin: 0 auto; padding: 0 28px; display: flex; align-items: center; gap: 10px; }
-        .tf-brand { display: inline-flex; align-items: center; gap: 6px; text-decoration: none; color: #24364b;
+            }
+        .top-fix-in { position: relative; max-width: 1556px; height: 100%; margin: 0 auto; padding: 0 28px; display: flex; align-items: center; gap: 10px; }
+        /* 12-04 18:3x: PC는 아래 선을 내용 폭(배너 폭)만큼만 */
+        .top-fix-in::after { content: ""; position: absolute; left: 28px; right: 28px; bottom: 0; height: 1px; background: rgba(36, 54, 75, 0.14); }
+        .tf-brand { display: inline-flex; align-items: center; gap: 0; text-decoration: none; color: #24364b;
             font-family: 'Montserrat', 'Segoe UI', sans-serif; font-weight: 800; font-size: 15px; letter-spacing: 0.01em; white-space: nowrap; }
-        .tf-brand b { font: inherit; color: #f28a1e; }
+        /* styles.css의 * { font-weight: normal } 이 span·b에 바로 걸려서 따로 지정 (PC: Montserrat 굵게) */
+        .tf-brand span, .tf-brand b { font-family: 'Montserrat', 'Segoe UI', sans-serif; font-weight: 800; }
+        .tf-brand b { color: #f28a1e; }
         .tf-brand img { width: 20px; height: 20px; border-radius: 5px; display: block; }
         .top-fix .lang-switch { position: static !important; margin-left: auto; }
         body { padding-top: 46px; }
         @media screen and (max-width: 768px), screen and (hover: none) and (pointer: coarse) and (max-width: 1000px) {
-            .top-fix { height: 38px; }
+            .top-fix { height: 38px; border-bottom: 1px solid rgba(36, 54, 75, 0.10); box-shadow: 0 1px 6px rgba(36, 54, 75, 0.06); }
+            .top-fix-in::after { display: none; }
+            .tf-brand span, .tf-brand b { font-family: 'Segoe UI', sans-serif; font-weight: normal; }   /* 폰은 굵기 그대로 */
             .top-fix-in { padding: 0 10px; }
             .tf-brand { font-size: 14px; }
             body { padding-top: 50px; }
@@ -355,7 +361,7 @@
         <div class="footer-main-line" aria-hidden="true"></div>
         <div class="copyright-row">
             <span class="copyright-side-line" aria-hidden="true"></span>
-            <p class="copyright">Copyright © 2026 WowEzBox<img src="apple-touch-icon.png" alt="" aria-hidden="true" width="15" height="15" style="width:15px;height:15px;margin-left:4px;vertical-align:-2px;border-radius:3px">. All rights reserved.</p>
+            <p class="copyright">Copyright © 2026 WowEzBox<img src="apple-touch-icon.png" alt="" aria-hidden="true" width="15" height="15" style="width:15px;height:15px;margin-left:0;vertical-align:-2px;border-radius:3px">. All rights reserved.</p>
             <span class="copyright-side-line" aria-hidden="true"></span>
         </div>
         <p class="footer-privacy"><a href="privacy.html" target="_blank" rel="noopener">개인정보처리방침</a></p>
