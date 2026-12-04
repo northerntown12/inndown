@@ -126,7 +126,8 @@
         "html,body{margin:0!important;padding:0!important;height:100%;overflow:hidden;background:#2b2f5c!important}" +
         "body{display:flex}" +
         ".calculator{position:relative!important;flex:1;width:auto!important;height:100vh!important;left:auto!important;top:auto!important;box-shadow:none!important;box-sizing:border-box}" +
-        ".calculator .display{cursor:default}";
+        ".calculator .display{cursor:default}" +
+        ".calculator .cf-hint{display:block!important}";   // 작은 창은 폭이 좁아 '폰' 규칙에 걸리므로 다시 보이게
 
     function copyStyles(doc) {
         Array.prototype.forEach.call(document.querySelectorAll('link[rel="stylesheet"]'), function (l) {
