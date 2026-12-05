@@ -33,6 +33,39 @@ window.T = window.T || function (ko) { return ko; };   /* lang.js가 없어도 �
         ]}
     ];
 
+    /* 영문 홈(index-en.html): 미국·영국·프랑스·독일·일본 (2026-12-05)
+       종목 기호는 Yahoo Finance 기호 그대로 (Worker는 아무 기호나 최대 20개 받음).
+       ⚠ 애드센스 신청 때는 한·영 모두 시세 칸을 링크 칸으로 바꿀 예정 */
+    var YF = "https://finance.yahoo.com/quote/";
+    var GROUPS_EN = [
+        { title: "Major indices", items: [
+            { sym: "^GSPC",  name: "S&P 500",    kind: "idx", flag: "US" },
+            { sym: "^IXIC",  name: "Nasdaq",     kind: "idx", flag: "US" },
+            { sym: "^FTSE",  name: "FTSE 100",   kind: "idx", flag: "UK" },
+            { sym: "^FCHI",  name: "CAC 40",     kind: "idx", flag: "FR" },
+            { sym: "^GDAXI", name: "DAX",        kind: "idx", flag: "DE" },
+            { sym: "^N225",  name: "Nikkei 225", kind: "idx", flag: "JP" }
+        ]},
+        { title: "Popular stocks", items: [
+            { sym: "NVDA",    name: "NVIDIA",      kind: "usd", flag: "US" },
+            { sym: "AAPL",    name: "Apple",       kind: "usd", flag: "US" },
+            { sym: "AZN.L",   name: "AstraZeneca", kind: "gbp", flag: "UK" },   // 런던 시세는 펜스(GBp) → 100으로 나눠 £
+            { sym: "MC.PA",   name: "LVMH",        kind: "eur", flag: "FR" },
+            { sym: "SAP.DE",  name: "SAP",         kind: "eur", flag: "DE" },
+            { sym: "7203.T",  name: "Toyota",      kind: "jpy", flag: "JP" }
+        ]}
+    ];
+    if (window.SITE_EN) {
+        GROUPS = GROUPS_EN;
+        GROUPS.forEach(function (g) { g.items.forEach(function (it) { it.url = YF + encodeURIComponent(it.sym); }); });
+        STORAGE_KEY = "stockQuotesEn.v1";   // 한국 홈과 저장값 따로
+        /* 영미식 색: 오름 초록 ▲ / 내림 빨강 ▼ (한국 홈은 빨강 오름 / 파랑 내림 그대로) */
+        widget.classList.add("stk-west");
+        var wst = document.createElement("style");
+        wst.textContent = ".stock-widget.stk-west .stk-chg.up{color:#6fe39a}.stock-widget.stk-west .stk-chg.down{color:#ff8a8a}";
+        document.head.appendChild(wst);
+    }
+
     /* ---------- 화면 만들기 ---------- */
     var cells = {};   // 심볼 → { price, chg }
     var allSymbols = [];
@@ -60,7 +93,7 @@ window.T = window.T || function (ko) { return ko; };   /* lang.js가 없어도 �
             name.href = it.url;
             name.target = "_blank";
             name.rel = "noopener noreferrer";
-            name.title = T("네이버 증권에서 보기", "View on Naver Finance");
+            name.title = T("네이버 증권에서 보기", "View on Yahoo Finance");
             var price = el("b", "stk-price", "--");
             var chg = el("span", "stk-chg", "--");
             li.appendChild(name);
@@ -86,6 +119,9 @@ window.T = window.T || function (ko) { return ko; };   /* lang.js가 없어도 �
     function fmtPrice(item, p) {
         if (item.kind === "krw") return fmtNum(p, 0) + T("원", " KRW");
         if (item.kind === "usd") return "$" + fmtNum(p, 2);
+        if (item.kind === "gbp") return "\u00A3" + fmtNum(p / 100, 2);   // GBp(펜스) → £
+        if (item.kind === "eur") return "\u20AC" + fmtNum(p, 2);
+        if (item.kind === "jpy") return "\u00A5" + fmtNum(p, 0);
         return fmtNum(p, 2);
     }
 
@@ -147,7 +183,19 @@ window.T = window.T || function (ko) { return ko; };   /* lang.js가 없어도 �
         }
         return 0;
     }
+    function paintDateEn(quotes) {
+        var mk = [
+            ["US", marketDay(firstTime(quotes, ["^GSPC", "^IXIC", "NVDA"]), "America/New_York")],
+            ["Europe", marketDay(firstTime(quotes, ["^FTSE", "^GDAXI", "^FCHI"]), "Europe/London")],
+            ["Japan", marketDay(firstTime(quotes, ["^N225", "7203.T"]), "Asia/Tokyo")]
+        ].filter(function (x) { return x[1]; });
+        if (!mk.length) { dateEl.textContent = ""; return; }
+        var same = mk.every(function (x) { return x[1].key === mk[0][1].key; });
+        if (same) { dateEl.textContent = "Trading day " + mk[0][1].text; return; }
+        dateEl.textContent = mk.map(function (x) { return x[0] + " " + x[1].text.replace(/^[A-Za-z]+, /, ""); }).join(" · ");
+    }
     function paintDate(quotes) {
+        if (window.SITE_EN) { paintDateEn(quotes); return; }
         var kr = marketDay(firstTime(quotes, ["^KS11", "^KQ11", "005930.KS"]), "Asia/Seoul");
         var us = marketDay(firstTime(quotes, ["^GSPC", "^DJI", "^IXIC", "NVDA"]), "America/New_York");
         if (!kr && !us) { dateEl.textContent = ""; return; }
