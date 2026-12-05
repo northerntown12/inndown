@@ -1,7 +1,7 @@
 /* =====================================================================
    radio.js — 홈 빨간 칸(졸라맨 칸)에 인터넷 라디오 (2026-12-05)
    - 평소: 졸라맨 그대로. 칸 오른쪽 위 작은 "라디오" 버튼만 보임
-   - 버튼 → 방송국 고르기 (한국 홈 5개, 영문 홈 미국·영국 6개) → 방송사 "공식" 웹 플레이어를 작은 창으로 엶
+   - 버튼 → 방송국 고르기 (한국 홈 6개, 영문 홈 미국·영국 6개) → 방송사 "공식" 웹 플레이어를 작은 창으로 엶
      (방송을 우리 사이트가 직접 받아서 틀지 않음 — 방송사 약관·애드센스 걱정 없게)
    - 듣는 동안: 칸 안에 "ON AIR · 방송 이름" 화면 (졸라맨은 잠시 숨김)
    - [끄기]를 누르거나 그 작은 창을 닫으면 → 다시 졸라맨
@@ -24,6 +24,8 @@ window.T = window.T || function (ko) { return ko; };
           url: "https://www.sbs.co.kr/live/S07", w: 1100, h: 820 },
         { id: "kbs", ko: "KBS 클래식FM", en: "KBS Classic FM", short: "KBS", fq: "93.1", color: "#ffd84a",
           url: "https://onair.kbs.co.kr/index.html?sname=onair&stype=live&ch_code=24", w: 1100, h: 820 },
+        { id: "cbs", ko: "CBS 음악FM", en: "CBS Music FM", short: "CBS", fq: "93.9", color: "#ff8fc0",
+          url: "https://www.cbs.co.kr/onair/musicFm", w: 1100, h: 820 },   /* 12-05 18:50 추가 (표준FM 98.1은 /onair/fm) */
         { id: "tbn", ko: "tbn 교통방송", en: "tbn Traffic", short: "tbn", fq: "100.5", color: "#7be0a6",
           url: "https://www.tbn.or.kr/onair/tbnlive.tbn?area_code=6", w: 850, h: 485 },
         { id: "ebs", ko: "EBS FM", en: "EBS FM", short: "EBS", fq: "104.5", color: "#c9a6ff",
