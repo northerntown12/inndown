@@ -1,6 +1,6 @@
 /* =====================================================================
    tip.js — 영문 홈 팁 계산기 (2026-12-05, 예전 "Korean Address" 칸 자리)
-   - 금액 → 팁 % → 나눌 인원 → Tip / Total / Each
+   - 금액 → 팁 % → 나눌 인원 → Tip / Total / Each, ↺ 초기화(금액 비우고 1명)
    - $ (미국: 15·18·20·22%) / £ (영국: 10·12.5·15·20%) 바꾸기
    - 만화풍 노랑→연두 바탕 + 물방울 무늬 + $·£ 낙서 (그림 파일 없이 CSS·SVG)
    - 마지막 선택(통화·%·인원)은 기기에 기억 tipCalc.v1 (금액은 기억 안 함)
@@ -55,6 +55,10 @@
         ".tip-widget .tp-bill input{flex:1;min-width:0;border:0;outline:0;background:transparent;font:700 15px/1 'Segoe UI',Arial,sans-serif;color:#1f2a44;padding:0}",
         ".tip-widget .tp-bill input::placeholder{color:#b9b2a0;font-weight:600}",
         ".tip-widget .tp-bill:focus-within{box-shadow:0 0 0 2px #ff7a7a}",
+        /* 초기화 버튼 (12-05 19:3x): 금액 칸 안 오른쪽 끝 */
+        ".tip-widget .tp-clr{flex:none;width:19px;height:19px;margin-left:3px;border:2px solid #1f2a44;border-radius:50%;background:#ffe95c;color:#1f2a44;cursor:pointer;padding:0;display:inline-flex;align-items:center;justify-content:center;transition:transform .2s}",
+        ".tip-widget .tp-clr:hover{background:#ff7a7a;color:#fff;transform:rotate(-90deg)}",
+        ".tip-widget .tp-clr svg{width:11px;height:11px;display:block}",
         ".tip-widget .tp-pcts{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;margin-bottom:5px}",
         ".tip-widget .tp-pcts button{border:2px solid #1f2a44;border-radius:7px;background:#fff;padding:3px 0;font:800 11px/1.1 Arial,sans-serif;color:#1f2a44;cursor:pointer;",
         "box-shadow:0 2px 0 #1f2a44;transition:transform .08s,box-shadow .08s}",
@@ -82,6 +86,7 @@
         ".tip-widget .tp-title{font-size:23px}.tip-widget .tp-title svg{width:22px;height:22px}",
         ".tip-widget .tp-cur button{font-size:14px;padding:3px 12px}",
         ".tip-widget .tp-bill{height:42px;margin-bottom:9px}.tip-widget .tp-bill span,.tip-widget .tp-bill input{font-size:18px}",
+        ".tip-widget .tp-clr{width:30px;height:30px}.tip-widget .tp-clr svg{width:16px;height:16px}",
         ".tip-widget .tp-pcts{gap:7px;margin-bottom:9px}.tip-widget .tp-pcts button{font-size:15px;padding:8px 0}",
         ".tip-widget .tp-row{margin-bottom:9px}.tip-widget .tp-ppl button{width:30px;height:30px;font-size:17px}.tip-widget .tp-ppl output{font-size:17px;min-width:24px}",
         ".tip-widget .tp-res{padding:8px 12px}.tip-widget .tp-res .tp-each{font-size:21px}.tip-widget .tp-res .tp-each small{font-size:13px}}"
@@ -102,7 +107,8 @@
     box.innerHTML =
         '<div class="tp-head"><h3 class="tp-title">Tip Calculator' + ICON + '</h3>' +
         '<div class="tp-cur" role="group" aria-label="Currency"><button type="button" data-c="usd" title="US dollars">$</button><button type="button" data-c="gbp" title="British pounds">£</button></div></div>' +
-        '<label class="tp-bill"><span class="tp-sym">$</span><input type="text" inputmode="decimal" autocomplete="off" placeholder="Bill amount" aria-label="Bill amount"></label>' +
+        '<div class="tp-bill"><span class="tp-sym">$</span><input type="text" inputmode="decimal" autocomplete="off" placeholder="Bill amount" aria-label="Bill amount">' +
+        '<button type="button" class="tp-clr" title="Reset" aria-label="Reset to zero"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8a5 5 0 1 0 1.6-3.7"/><path d="M2.6 2.2v3.2h3.2"/></svg></button></div>' +
         '<div class="tp-pcts" role="group" aria-label="Tip percentage"></div>' +
         '<div class="tp-row"><span class="tp-ppl"><b>Split</b><button type="button" class="tp-minus" aria-label="Fewer people">−</button>' +
         '<output aria-live="polite">1</output><button type="button" class="tp-plus" aria-label="More people">+</button></span>' +
@@ -149,6 +155,10 @@
     pcts.addEventListener("click", function (e) {
         var b = e.target.closest("button"); if (!b) return;
         st.pct = +b.getAttribute("data-p"); drawPcts(); calc(); save();
+    });
+    q(".tp-clr").addEventListener("click", function () {   // 초기화: 금액 비우기 + 인원 1명 (통화·%는 그대로)
+        inp.value = ""; st.ppl = 1; calc(); save();
+        try { inp.focus(); } catch (e) {}
     });
     q(".tp-minus").addEventListener("click", function () { if (st.ppl > 1) { st.ppl--; calc(); save(); } });
     q(".tp-plus").addEventListener("click", function () { if (st.ppl < 20) { st.ppl++; calc(); save(); } });
