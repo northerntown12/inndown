@@ -36,7 +36,7 @@ window.T = window.T || function (ko) { return ko; };
         { id: "bbc4", ko: "BBC Radio 4", en: "BBC Radio 4", short: "BBC 4", fq: "93.5", city: "London · Talk", color: "#5ec8ff",
           url: "https://www.bbc.com/audio/play/live/bbc_radio_fourfm", w: 1100, h: 820 },
         { id: "wnyc", ko: "WNYC", en: "WNYC", short: "WNYC", fq: "93.9", city: "New York · Talk", color: "#ff9a3c",
-          url: "https://www.wnyc.org/streams/", w: 1100, h: 820 },
+          url: "https://www.wnyc.org/", w: 1100, h: 820 },
         { id: "capital", ko: "Capital FM", en: "Capital FM", short: "Capital", fq: "95.8", city: "London · Pop", color: "#ffe14d",
           url: "https://www.globalplayer.com/live/capital/uk/", w: 1100, h: 820 },
         { id: "heart", ko: "Heart", en: "Heart", short: "Heart", fq: "106.2", city: "London · Pop", color: "#ffb3d1",
