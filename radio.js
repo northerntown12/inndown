@@ -275,7 +275,7 @@ window.T = window.T || function (ko) { return ko; };
     window.addEventListener("resize", fit);
     fit();
 
-    /* 언어를 바꾸거나(한↔영) 새로고침해도 듣던 방송 이어 보이기 (2026-12-05 18:2x)
+    /* 언어를 바꾸거나(한↔영) 새로고침해도 듣던 방송 이어 보이기 (2026-12-05 18:2x) — 단, 그 언어 홈의 방송일 때만
        - 같은 탭에서 열린 라디오 작은 창을 이름(wezRadio)으로 다시 찾음 (주소를 안 넘기면 그 창은 그대로)
        - 방송사 페이지는 우리 사이트와 주소가 달라 location을 못 읽음 → 읽히면(빈 새 창이 열린 것) 바로 닫음 */
     (function restore() {
@@ -284,6 +284,9 @@ window.T = window.T || function (ko) { return ko; };
         if (!saved || !saved.id) return;
         var s = findStation(saved.id);
         if (!s) { clearNow(); return; }
+        /* 다른 언어 홈의 방송이면(영문 홈에서 튼 KCRW를 한국 홈에서 볼 때 등) 이 칸은 졸라맨 그대로.
+           저장값은 지우지 않음 → 원래 언어 홈으로 돌아가면 다시 ON AIR (12-05 18:3x 사용자 요청) */
+        if (STATIONS.indexOf(s) < 0) return;
         var w = null;
         try { w = window.open("", WIN_NAME); } catch (e) { w = null; }
         if (!w) { clearNow(); return; }               // 창이 없고 팝업도 막힘 → 졸라맨
