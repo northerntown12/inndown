@@ -321,20 +321,25 @@ window.T = window.T || function (ko) { return ko; };   /* lang.js가 없어도 �
         setArm(m, "B", 76, 58, "low");
         return { m: m };
     }
-    function sToSofa(t, u) {                    // ⑥ 잔 들고 왼쪽 소파로
+    function sToSofa(t, u) {                    // ⑥ 잔 들고 왼쪽 소파로 → 뒤로 돌아 앉기 (12-05 22:3x: 앞을 보고 걷게)
         var grab = smooth(u / 0.5), hold = smooth((u - 0.45) / 0.1);
-        var walk = clamp((u - 0.6) / 3.3), amp = smooth((u - 0.55) / 0.1) * (1 - smooth((u - 3.85) / 0.15));
+        var walk = clamp((u - 0.6) / 3.0), amp = smooth((u - 0.55) / 0.1) * (1 - smooth((u - 3.5) / 0.15));
+        var turn = smooth((u - 3.65) / 0.4);       // 소파 앞에서 뒤로 돎 (왼쪽 보던 몸 → 오른쪽)
         var w = walkP(t, -1, amp, 2);
         var x = lerp(70, SIT_X, walk);
-        var stand = mkPose({ x: x, y: w.y, lean: -14 * grab * (1 - hold) + w.lean, A: w.A, B: w.B, L: w.L, R: w.R, smile: 1, hold: hold });
+        var stand = mkPose({ x: x, y: w.y, lean: -14 * grab * (1 - hold) + w.lean * (1 - turn),
+            hdx: lerp(-1.2, 0.6, turn), A: lerpArr(w.A, [14, 10], turn), B: w.B, L: w.L, R: w.R, smile: 1, hold: hold });
         var sit = sitPose({ smile: 1, hold: 1 });
-        var sw = smooth((u - 3.9) / 0.9);
+        var sw = smooth((u - 4.05) / 0.85);
         var m = lerpArr(stand, sit, sw);
-        var s = shoulder(m);
-        var hx = hold > 0.5 ? lerp(s[0] + 5, MUG_REST[0], sw) : lerp(s[0] + 3, 58.2, grab);
-        var hy = hold > 0.5 ? lerp(s[1] + 12, MUG_REST[1], sw) : lerp(s[1] + 14, 53.6, grab);
+        var s = shoulder(m), hx, hy;
+        if (hold < 0.5) { hx = lerp(s[0] + 3, 58.2, grab); hy = lerp(s[1] + 14, 53.6, grab); }
+        else {
+            var fx = lerp(s[0] - 5.5, s[0] + 5.5, turn), fy = s[1] + 11;   // 걸을 땐 잔이 앞(왼쪽), 돌면 오른쪽
+            hx = lerp(fx, MUG_REST[0], sw); hy = lerp(fy, MUG_REST[1], sw);
+        }
         setArm(m, "B", hx, hy, "low");
-        return { m: m };
+        return { m: m, mugFlip: hold > 0.5 ? 1 - turn : 0 };
     }
     function sCoffee(t, u) {                    // ⑦ 커피 + 음악 (12초, 세 번 홀짝)
         var m = sitPose({ hdy: 0.7 * Math.sin(t * 6.2), hdx: 0.4 * Math.sin(t * 3.1), smile: 1, hold: 1, A: [28, 62] });
@@ -507,8 +512,8 @@ window.T = window.T || function (ko) { return ko; };   /* lang.js가 없어도 �
         var hold = m[14];
         mug.setAttribute("opacity", (hold * fade).toFixed(2));
         if (h && hold > 0.01) {
-            var tilt = S.sip ? -25 * S.sip : 0;
-            mug.setAttribute("transform", "translate(" + h.bx.toFixed(1) + " " + h.by.toFixed(1) + ") rotate(" + tilt.toFixed(1) + ")");
+            var tilt = S.sip ? -25 * S.sip : 0, sxm = S.mugFlip ? 1 - 2 * S.mugFlip : 1;   // 왼쪽으로 걸을 땐 잔을 좌우로 뒤집음
+            mug.setAttribute("transform", "translate(" + h.bx.toFixed(1) + " " + h.by.toFixed(1) + ") rotate(" + tilt.toFixed(1) + ") scale(" + sxm.toFixed(2) + " 1)");
             var st = "";
             for (var s2 = 0; s2 < 2; s2++) {
                 var p2 = (t * 0.8 + s2 * 0.5) % 1, y0 = -4 - p2 * 6;
