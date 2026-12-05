@@ -282,17 +282,16 @@ window.T = window.T || function (ko) { return ko; };
     window.addEventListener("resize", fit);
     fit();
 
-    /* ---------- 폰: 졸라맨 칸을 게임 칸 아래 맨 끝으로 (2026-12-05 20:4x) ----------
+    /* ---------- 폰: 졸라맨 칸을 팁 계산기(영문)·우편번호(한국) 바로 아래에 (2026-12-05 20:4x 게임 아래 → 20:5x 이 자리) ----------
        PC처럼 졸라맨이 보이고, 오른쪽 위 [라디오]를 누르면 채널 목록.
        채널을 누르면 같은 탭에서 방송사 공식 페이지로 이동 (폰은 작은 창을 못 띄움 → ON AIR 화면 없음).
-       채널을 바꾸려면 폰 '뒤로'로 와서 다시 [라디오] → 다른 채널. PC로 넓히면 원래 자리(우편번호/팁 계산기 아래)로 돌아감 */
+       채널을 바꾸려면 폰 '뒤로'로 와서 다시 [라디오] → 다른 채널. 칸은 원래 자리(.pst-col 안, 팁 계산기/우편번호 다음) 그대로 두고 폰에서 보이게만 함 */
     var MQ = "screen and (max-width: 768px), screen and (hover: none) and (pointer: coarse) and (max-width: 1000px)";
     var mq = window.matchMedia ? window.matchMedia(MQ) : null;
-    var homeParent = box.parentNode, homeNext = box.nextSibling;
     var pcss = document.createElement("style");
     pcss.id = "radio-phone-css";
     pcss.textContent = "@media " + MQ + "{" +
-        ".ad-sidebar .ad-grid>#spare-widget.rd-phone{display:block;order:8;grid-column:1;grid-row:auto;flex:none;height:auto;aspect-ratio:3/2;min-height:0;border-radius:8px}" +
+        ".ad-grid .pst-col>#spare-widget.rd-phone{display:block;flex:none;height:auto;aspect-ratio:3/2;min-height:0;margin-top:14px;border-radius:8px}" +
         "#spare-widget.rd-phone .rd-btn{top:6px;right:8px;height:24px;padding:0 9px 0 10px;font-size:12.5px;gap:4px}" +
         "#spare-widget.rd-phone .rd-btn svg{width:14px;height:14px}" +
         "#spare-widget.rd-phone .rd-panel{padding:8px 8px;gap:7px}" +
@@ -304,14 +303,8 @@ window.T = window.T || function (ko) { return ko; };
     document.head.appendChild(pcss);
     function isPhone() { return box.classList.contains("rd-phone"); }
     function place() {
-        var grid = document.querySelector(".ad-sidebar .ad-grid");
-        var gw = grid && grid.querySelector(".game-widget");
-        if (mq && mq.matches && grid && gw) {
-            if (!isPhone()) { closeMenu(); grid.insertBefore(box, gw.nextSibling); box.classList.add("rd-phone"); }
-        } else if (isPhone()) {
-            closeMenu(); box.classList.remove("rd-phone");
-            homeParent.insertBefore(box, homeNext && homeNext.parentNode === homeParent ? homeNext : null);
-        }
+        var on = !!(mq && mq.matches);
+        if (on !== isPhone()) { closeMenu(); box.classList.toggle("rd-phone", on); }
         fit();
     }
     if (mq) { if (mq.addEventListener) mq.addEventListener("change", place); else if (mq.addListener) mq.addListener(place); }
