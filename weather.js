@@ -147,8 +147,33 @@ window.T = window.T || function (ko) { return ko; };   /* lang.js가 없어도 �
         { label: "제주", en: "Jeju",   lat: 33.4996, lon: 126.5312, aliases: ["제주도", "제주시"] }
     ];
 
+    /* 영문 홈 목록 (2026-12-05 23:2x 사용자 지정, 이 순서대로). 한국어 홈은 위 PRESETS 그대로 */
+    var WORLD = [
+        { label: "서울", en: "Seoul", lat: 37.5665, lon: 126.9780 },
+        { label: "도쿄", en: "Tokyo", lat: 35.6762, lon: 139.6503 },
+        { label: "뉴욕", en: "New York", lat: 40.7128, lon: -74.0060, aliases: ["newyork", "nyc"] },
+        { label: "파리", en: "Paris", lat: 48.8566, lon: 2.3522 },
+        { label: "런던", en: "London", lat: 51.5074, lon: -0.1278 },
+        { label: "로마", en: "Rome", lat: 41.9028, lon: 12.4964 },
+        { label: "취리히", en: "Zurich", lat: 47.3769, lon: 8.5417, aliases: ["zürich"] },
+        { label: "베를린", en: "Berlin", lat: 52.5200, lon: 13.4050 },
+        { label: "마드리드", en: "Madrid", lat: 40.4168, lon: -3.7038 },
+        { label: "모스크바", en: "Moscow", lat: 55.7558, lon: 37.6173 },
+        { label: "하노이", en: "Hanoi", lat: 21.0278, lon: 105.8342 },
+        { label: "상하이", en: "Shanghai", lat: 31.2304, lon: 121.4737 },
+        { label: "베이징", en: "Beijing", lat: 39.9042, lon: 116.4074 },
+        { label: "로스앤젤레스", en: "Los Angeles", lat: 34.0522, lon: -118.2437, aliases: ["la", "엘에이"] },
+        { label: "토론토", en: "Toronto", lat: 43.6532, lon: -79.3832 },
+        { label: "상파울루", en: "São Paulo", lat: -23.5505, lon: -46.6333, aliases: ["saopaulo", "상파울로"] },
+        { label: "부에노스아이레스", en: "Buenos Aires", lat: -34.6037, lon: -58.3816 },
+        { label: "시드니", en: "Sydney", lat: -33.8688, lon: 151.2093 },
+        { label: "싱가포르", en: "Singapore", lat: 1.3521, lon: 103.8198 },   // 23:3x 추가
+        { label: "두바이", en: "Dubai", lat: 25.2048, lon: 55.2708 }
+    ];
+    var LIST = window.SITE_EN ? WORLD : PRESETS;   // 화살표 목록에 보일 도시
+
     /* 검색용 이름(공백 제거)을 미리 만들어 둬요: 이름, 이름+시, 별칭 */
-    PRESETS.forEach(function (p) {
+    PRESETS.concat(WORLD).forEach(function (p) {
         var base = normalize(p.label);
         p.keys = [base, base + "시"];
         (p.aliases || []).forEach(function (a) { p.keys.push(normalize(a)); });
@@ -160,7 +185,8 @@ window.T = window.T || function (ko) { return ko; };   /* lang.js가 없어도 �
         if (!place) return "";
         if (!window.SITE_EN) return place.label;
         if (place.en) return place.en;
-        for (var i = 0; i < PRESETS.length; i++) if (PRESETS[i].label === place.label) return PRESETS[i].en || place.label;
+        var all = PRESETS.concat(WORLD);
+        for (var i = 0; i < all.length; i++) if (all[i].label === place.label) return all[i].en || place.label;
         if (place.label === "📍 현재 위치") return "📍 My location";
         return place.label;
     }
@@ -618,8 +644,9 @@ window.T = window.T || function (ko) { return ko; };   /* lang.js가 없어도 �
     function findPreset(query) {
         var key = normalize(query);
         if (!key) return null;
-        for (var i = 0; i < PRESETS.length; i++) {
-            if (PRESETS[i].keys.indexOf(key) !== -1) return PRESETS[i];
+        var all = LIST.concat(LIST === PRESETS ? WORLD : PRESETS);   // 보이는 목록 먼저, 그다음 다른 목록 (영문 홈에서 한국 도시를 쳐도 찾음)
+        for (var i = 0; i < all.length; i++) {
+            if (all[i].keys.indexOf(key) !== -1) return all[i];
         }
         return null;
     }
@@ -650,7 +677,7 @@ window.T = window.T || function (ko) { return ko; };   /* lang.js가 없어도 �
             count++;
         }
 
-        PRESETS.forEach(function (p) {
+        LIST.forEach(function (p) {
             if (key) {
                 var match = p.keys.some(function (k) { return k.indexOf(key) !== -1; });
                 if (!match) return;

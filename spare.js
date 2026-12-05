@@ -218,7 +218,7 @@ window.T = window.T || function (ko) { return ko; };   /* lang.js가 없어도 �
     tableMug.setAttribute("transform", "translate(57.6 54.2)");
 
     /* 말풍선 글자는 장면이 정해진 뒤 아래에서 만듦 */
-    var zzz = ["Z", "Z", "Z"].map(function (s, i) { return txt(root, s, 0, 0, 9 + i * 3, { "font-family": "'Arial Black', 'Segoe UI', Arial, sans-serif", "font-weight": 900, stroke: "#d62839", "stroke-width": 2.4, "paint-order": "stroke" }); });   // 12-05 23:1x 크고 진하게 (9·12·15)   // 12-05 22:4x 더 크게 (예전 4~6.4)
+    var zzz = ["Z", "Z", "Z"].map(function (s, i) { return txt(root, s, 0, 0, 6.3 + i * 2.1, { "font-family": "'Arial Black', 'Segoe UI', Arial, sans-serif", "font-weight": 900, stroke: "#d62839", "stroke-width": 2.4, "paint-order": "stroke" }); });   // 12-05 23:1x 크고 진하게 → 23:3x 30% 줄임 (6.3·8.4·10.5)   // 12-05 22:4x 더 크게 (예전 4~6.4)
 
     box.appendChild(wrap);
 
@@ -529,8 +529,8 @@ window.T = window.T || function (ko) { return ko; };   /* lang.js가 없어도 �
             var a = S.zzz || 0;
             if (!h || a <= 0) { z.setAttribute("opacity", 0); return; }
             var on = clamp((zc - k * 0.18) / 0.06) * (1 - clamp((zc - 0.86) / 0.1));
-            z.setAttribute("x", (h.hx + 4 + k * 7).toFixed(1));
-            z.setAttribute("y", (h.hy - 4 - k * 8 - 1.2 * Math.sin(t * 3 + k)).toFixed(1));
+            z.setAttribute("x", (h.hx + 4 + k * 5).toFixed(1));
+            z.setAttribute("y", (h.hy - 4 - k * 5.6 - 1 * Math.sin(t * 3 + k)).toFixed(1));
             z.setAttribute("opacity", (a * fade * on).toFixed(2));
         });
 
