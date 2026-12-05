@@ -1,7 +1,7 @@
 /* =====================================================================
    radio.js — 홈 빨간 칸(졸라맨 칸)에 인터넷 라디오 (2026-12-05)
    - 평소: 졸라맨 그대로. 칸 오른쪽 위 작은 "라디오" 버튼만 보임
-   - 버튼 → 방송국 5개 고르기 → 방송사 "공식" 웹 플레이어를 작은 창으로 엶
+   - 버튼 → 방송국 고르기 (한국 홈 5개, 영문 홈 미국·영국 6개) → 방송사 "공식" 웹 플레이어를 작은 창으로 엶
      (방송을 우리 사이트가 직접 받아서 틀지 않음 — 방송사 약관·애드센스 걱정 없게)
    - 듣는 동안: 칸 안에 "ON AIR · 방송 이름" 화면 (졸라맨은 잠시 숨김)
    - [끄기]를 누르거나 그 작은 창을 닫으면 → 다시 졸라맨
@@ -29,6 +29,25 @@ window.T = window.T || function (ko) { return ko; };
         { id: "ebs", ko: "EBS FM", en: "EBS FM", short: "EBS", fq: "104.5", color: "#c9a6ff",
           url: "https://www.ebs.co.kr/onair?channelCodeString=radio", w: 1100, h: 820 }
     ];
+    /* 영문 홈(index-en.html)에서는 미국·영국 방송 6개 (2026-12-05 오후)
+       토크 2 · 팝 2 · 클래식 2. 모두 방송사 공식 웹 플레이어, 한국에서 들을 수 있는 곳만.
+       (BBC는 영국 밖에서 Radio 4·World Service만 됨 / 미국 iHeart 팝 방송은 한국에서 막힘) */
+    var STATIONS_EN = [
+        { id: "bbc4", ko: "BBC Radio 4", en: "BBC Radio 4", short: "BBC 4", fq: "93.5", city: "London · Talk", color: "#5ec8ff",
+          url: "https://www.bbc.com/audio/play/live/bbc_radio_fourfm", w: 1100, h: 820 },
+        { id: "wnyc", ko: "WNYC", en: "WNYC", short: "WNYC", fq: "93.9", city: "New York · Talk", color: "#ff9a3c",
+          url: "https://www.wnyc.org/streams/", w: 1100, h: 820 },
+        { id: "capital", ko: "Capital FM", en: "Capital FM", short: "Capital", fq: "95.8", city: "London · Pop", color: "#ffe14d",
+          url: "https://www.globalplayer.com/live/capital/uk/", w: 1100, h: 820 },
+        { id: "heart", ko: "Heart", en: "Heart", short: "Heart", fq: "106.2", city: "London · Pop", color: "#ffb3d1",
+          url: "https://www.globalplayer.com/live/heart/uk/", w: 1100, h: 820 },
+        { id: "classicfm", ko: "Classic FM", en: "Classic FM", short: "Classic", fq: "100.9", city: "London · Classical", color: "#c9a6ff",
+          url: "https://www.globalplayer.com/live/classicfm/uk/", w: 1100, h: 820 },
+        { id: "wqxr", ko: "WQXR", en: "WQXR", short: "WQXR", fq: "105.9", city: "New York · Classical", color: "#7be0a6",
+          url: "https://www.wqxr.org/", w: 1100, h: 820 }
+    ];
+    if (window.SITE_EN) STATIONS = STATIONS_EN;
+    box.style.setProperty("--rd-n", STATIONS.length);
     var WIN_NAME = "wezRadio";
 
     /* ---------- 모양 ---------- */
@@ -69,7 +88,7 @@ window.T = window.T || function (ko) { return ko; };
         "color:#d62839;font:800 9.5px/1.2 'Segoe UI',sans-serif;letter-spacing:.12em}",
         ".rd-air i{width:6px;height:6px;border-radius:50%;background:#d62839;animation:rdBlink 1s infinite}",
         ".rd-name{font-size:15px;font-weight:700;line-height:1.15;text-shadow:0 1px 0 rgba(0,0,0,.15)}",
-        ".rd-fq{font-size:9.5px;opacity:.85;letter-spacing:.04em}",
+        ".rd-fq{font-size:9.5px;opacity:.85;letter-spacing:.04em;white-space:pre-line;line-height:1.35}",
         ".rd-eq{display:flex;align-items:flex-end;gap:3px;height:20px}",
         ".rd-eq b{width:4px;border-radius:2px 2px 0 0;background:var(--rd-c,#fff);animation:rdEq 1s ease-in-out infinite}",
         ".rd-eq b:nth-child(2){animation-delay:-.6s}.rd-eq b:nth-child(3){animation-delay:-.3s}",
@@ -87,7 +106,7 @@ window.T = window.T || function (ko) { return ko; };
         "@media (prefers-reduced-motion:reduce){.rd-eq b,.rd-air i,.rd-btn .rd-dot{animation:none;height:60%}}",
         /* 칸이 낮을 때(1100px 이하에서 72px 높이 등) 글씨를 줄임 */
         ".spare-widget.rd-tiny .rd-list h3,.spare-widget.rd-tiny .rd-note,.spare-widget.rd-tiny .rd-fq,.spare-widget.rd-tiny .rd-eq{display:none}",
-        ".spare-widget.rd-tiny .rd-grid{grid-template-columns:repeat(5,1fr);gap:2px}",
+        ".spare-widget.rd-tiny .rd-grid{grid-template-columns:repeat(var(--rd-n,5),1fr);gap:2px}",
         ".spare-widget.rd-tiny .rd-st{padding:2px 3px;font-size:9px;justify-content:center}",
         ".spare-widget.rd-tiny .rd-st small{display:none}",
         ".spare-widget.rd-tiny .rd-name{font-size:11px}",
@@ -119,7 +138,7 @@ window.T = window.T || function (ko) { return ko; };
     btn.type = "button";
     btn.className = "rd-btn";
     btn.innerHTML = '<span>' + T("라디오", "Radio") + '</span>' + ICON_RADIO + '<i class="rd-dot"></i>';
-    btn.title = T("인터넷 라디오 듣기 (방송사 공식 플레이어가 작은 창으로 열려요)", "Listen to Korean radio (opens the station's official player in a small window)");
+    btn.title = T("인터넷 라디오 듣기 (방송사 공식 플레이어가 작은 창으로 열려요)", "Listen to US & UK radio (opens the station's official player in a small window)");
     btn.setAttribute("aria-label", T("인터넷 라디오", "Internet radio"));
 
     var list = document.createElement("div");
@@ -164,7 +183,7 @@ window.T = window.T || function (ko) { return ko; };
         cur = s;
         now.style.setProperty("--rd-c", s.color);
         now.querySelector(".rd-name").textContent = name(s);
-        now.querySelector(".rd-fq").textContent = "FM " + s.fq + " MHz" + (s.id === "tbn" ? T(" (경인)", " (Gyeongin)") : "");
+        now.querySelector(".rd-fq").textContent = "FM " + s.fq + " MHz" + (s.city ? "\n" + s.city : "") + (s.id === "tbn" ? T(" (경인)", " (Gyeongin)") : "");
         box.classList.add("rd-playing");
         btn.title = T("듣는 중: ", "Now playing: ") + name(s);
         closeMenu();
@@ -183,7 +202,7 @@ window.T = window.T || function (ko) { return ko; };
         win = null;
         cur = null;
         box.classList.remove("rd-playing");
-        btn.title = T("인터넷 라디오 듣기 (방송사 공식 플레이어가 작은 창으로 열려요)", "Listen to Korean radio (opens the station's official player in a small window)");
+        btn.title = T("인터넷 라디오 듣기 (방송사 공식 플레이어가 작은 창으로 열려요)", "Listen to US & UK radio (opens the station's official player in a small window)");
     }
 
     function play(s) {
