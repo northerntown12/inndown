@@ -55,6 +55,7 @@ window.T = window.T || function (ko) { return ko; };
         for (var i = 0; i < all.length; i++) if (all[i].id === id) return all[i];
         return null;
     }
+    var BACK_KEY = "radioBack.v1";                 // 폰: 방송사 페이지로 간 표시 (뒤로 오면 채널 목록)
     var NOW_KEY = "radioNow.v1";                   // 이 탭에서 듣는 방송 (sessionStorage: 탭을 닫으면 사라짐)
     function saveNow(s) { try { sessionStorage.setItem(NOW_KEY, JSON.stringify({ id: s.id, t: Date.now() })); } catch (e) {} }
     function clearNow() { try { sessionStorage.removeItem(NOW_KEY); } catch (e) {} }
@@ -181,14 +182,16 @@ window.T = window.T || function (ko) { return ko; };
 
     /* ---------- 상태 ---------- */
     var win = null, cur = null, watch = null;
+    var backId = null, idleT = null;              // 폰: 방송사 페이지에서 '뒤로' 왔을 때 표시할 채널 · 5초 타이머
 
     function openMenu() {
         box.classList.add("rd-menu");
         list.querySelectorAll(".rd-st").forEach(function (b) {
-            b.classList.toggle("rd-cur", !!cur && b.getAttribute("data-id") === cur.id);
+            var bid = b.getAttribute("data-id");
+            b.classList.toggle("rd-cur", (!!cur && bid === cur.id) || (!cur && bid === backId));
         });
     }
-    function closeMenu() { box.classList.remove("rd-menu"); }
+    function closeMenu() { box.classList.remove("rd-menu"); clearTimeout(idleT); idleT = null; }
 
     function showPlaying(s) {
         cur = s;
@@ -212,14 +215,18 @@ window.T = window.T || function (ko) { return ko; };
         watch = null;
         if (!already && win) { try { win.close(); } catch (e) {} }
         win = null;
+        var was = cur;
         cur = null;
         clearNow();
         box.classList.remove("rd-playing");
+        /* PC (12-05 21:0x): 플레이어가 닫히면(창을 닫거나 [끄기]) 채널 목록을 5초 보여 줌 → 다른 채널을 안 고르면 졸라맨 */
+        if (was && !isPhone()) { backId = was.id; openMenu(); armIdle(); }
         btn.title = T("인터넷 라디오 듣기 (방송사 공식 플레이어가 작은 창으로 열려요)", "Listen to US & UK radio (opens the station's official player in a small window)");
     }
 
     function play(s) {
-        if (box.classList.contains("rd-phone")) {          // 폰: 같은 탭에서 방송사 페이지로 (뒤로 오면 졸라맨)
+        if (box.classList.contains("rd-phone")) {          // 폰: 같은 탭에서 방송사 페이지로 (뒤로 오면 채널 목록 → 5초 뒤 졸라맨)
+            try { sessionStorage.setItem(BACK_KEY, JSON.stringify({ id: s.id, t: Date.now() })); } catch (e) {}
             closeMenu();
             location.href = s.url;
             return;
@@ -309,6 +316,26 @@ window.T = window.T || function (ko) { return ko; };
     }
     if (mq) { if (mq.addEventListener) mq.addEventListener("change", place); else if (mq.addListener) mq.addListener(place); }
     place();
+
+    /* 폰: 방송사 페이지에서 '뒤로' 오면 졸라맨 대신 채널 목록(듣던 채널 표시) → 5초 동안 입력이 없으면 졸라맨 (12-05 21:0x)
+       페이지가 새로 열릴 때와, 폰 브라우저가 이전 화면을 그대로 되살릴 때(pageshow persisted) 둘 다 확인 */
+    function armIdle() {
+        clearTimeout(idleT);
+        idleT = setTimeout(function () { idleT = null; closeMenu(); }, 5000);
+    }
+    function checkBack() {
+        var v = null;
+        try { v = JSON.parse(sessionStorage.getItem(BACK_KEY)); sessionStorage.removeItem(BACK_KEY); } catch (e) { v = null; }
+        if (!v || !v.id || !isPhone() || Date.now() - (v.t || 0) > 12 * 3600 * 1000) return;
+        backId = v.id;
+        openMenu();
+        armIdle();
+    }
+    ["touchstart", "pointerdown", "mousemove", "keydown", "wheel"].forEach(function (ev) {   // 칸 안에서 손가락·마우스·키 입력이 있으면 5초 다시 셈
+        box.addEventListener(ev, function () { if (idleT) armIdle(); }, { passive: true });
+    });
+    window.addEventListener("pageshow", function (e) { if (e.persisted) checkBack(); });
+    checkBack();
 
     /* 언어를 바꾸거나(한↔영) 새로고침해도 듣던 방송 이어 보이기 (2026-12-05 18:2x) — 단, 그 언어 홈의 방송일 때만
        - 같은 탭에서 열린 라디오 작은 창을 이름(wezRadio)으로 다시 찾음 (주소를 안 넘기면 그 창은 그대로)
