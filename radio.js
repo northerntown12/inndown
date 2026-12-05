@@ -46,7 +46,16 @@ window.T = window.T || function (ko) { return ko; };
         { id: "wqxr", ko: "WQXR", en: "WQXR", short: "WQXR", fq: "105.9", city: "New York · Classical", color: "#7be0a6",
           url: "https://www.wqxr.org/", w: 1100, h: 820 }
     ];
+    var STATIONS_KO = STATIONS;
     if (window.SITE_EN) STATIONS = STATIONS_EN;
+    function findStation(id) {                     // 한·영 목록 모두에서 찾기 (언어를 바꿔도 이어 듣기)
+        var all = STATIONS_KO.concat(STATIONS_EN);
+        for (var i = 0; i < all.length; i++) if (all[i].id === id) return all[i];
+        return null;
+    }
+    var NOW_KEY = "radioNow.v1";                   // 이 탭에서 듣는 방송 (sessionStorage: 탭을 닫으면 사라짐)
+    function saveNow(s) { try { sessionStorage.setItem(NOW_KEY, JSON.stringify({ id: s.id, t: Date.now() })); } catch (e) {} }
+    function clearNow() { try { sessionStorage.removeItem(NOW_KEY); } catch (e) {} }
     box.style.setProperty("--rd-n", STATIONS.length);
     var WIN_NAME = "wezRadio";
 
@@ -185,6 +194,7 @@ window.T = window.T || function (ko) { return ko; };
         now.querySelector(".rd-name").textContent = name(s);
         now.querySelector(".rd-fq").textContent = "FM " + s.fq + " MHz" + (s.city ? "\n" + s.city : "") + (s.id === "tbn" ? T(" (경인)", " (Gyeongin)") : "");
         box.classList.add("rd-playing");
+        saveNow(s);
         btn.title = T("듣는 중: ", "Now playing: ") + name(s);
         closeMenu();
         clearInterval(watch);
@@ -201,6 +211,7 @@ window.T = window.T || function (ko) { return ko; };
         if (!already && win) { try { win.close(); } catch (e) {} }
         win = null;
         cur = null;
+        clearNow();
         box.classList.remove("rd-playing");
         btn.title = T("인터넷 라디오 듣기 (방송사 공식 플레이어가 작은 창으로 열려요)", "Listen to US & UK radio (opens the station's official player in a small window)");
     }
@@ -263,6 +274,29 @@ window.T = window.T || function (ko) { return ko; };
     if (window.ResizeObserver) new ResizeObserver(fit).observe(box);
     window.addEventListener("resize", fit);
     fit();
+
+    /* 언어를 바꾸거나(한↔영) 새로고침해도 듣던 방송 이어 보이기 (2026-12-05 18:2x)
+       - 같은 탭에서 열린 라디오 작은 창을 이름(wezRadio)으로 다시 찾음 (주소를 안 넘기면 그 창은 그대로)
+       - 방송사 페이지는 우리 사이트와 주소가 달라 location을 못 읽음 → 읽히면(빈 새 창이 열린 것) 바로 닫음 */
+    (function restore() {
+        var saved = null;
+        try { saved = JSON.parse(sessionStorage.getItem(NOW_KEY)); } catch (e) { saved = null; }
+        if (!saved || !saved.id) return;
+        var s = findStation(saved.id);
+        if (!s) { clearNow(); return; }
+        var w = null;
+        try { w = window.open("", WIN_NAME); } catch (e) { w = null; }
+        if (!w) { clearNow(); return; }               // 창이 없고 팝업도 막힘 → 졸라맨
+        var mineBlank = false;
+        try { void w.location.href; mineBlank = true; } catch (e) { mineBlank = false; }
+        if (mineBlank) {                              // 라디오 창이 이미 닫혀서 빈 창이 새로 열린 것
+            try { w.close(); } catch (e) {}
+            clearNow();
+            return;
+        }
+        win = w;
+        showPlaying(s);
+    })();
 
     box._radio = { play: play, stop: stop, stations: STATIONS };   // (점검용)
 })();
