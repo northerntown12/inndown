@@ -30,13 +30,13 @@ window.T = window.T || function (ko) { return ko; };
           url: "https://www.ebs.co.kr/onair?channelCodeString=radio", w: 1100, h: 820 }
     ];
     /* 영문 홈(index-en.html)에서는 미국·영국 방송 6개 (2026-12-05 오후)
-       토크 2 · 팝 2 · 클래식 2. 모두 방송사 공식 웹 플레이어, 한국에서 들을 수 있는 곳만.
+       토크 1 · LA 음악·뉴스 1 · 팝 2 · 클래식 2. 모두 방송사 공식 웹 플레이어, 한국에서 들을 수 있는 곳만.
        (BBC는 영국 밖에서 Radio 4·World Service만 됨 / 미국 iHeart 팝 방송은 한국에서 막힘) */
     var STATIONS_EN = [
         { id: "bbc4", ko: "BBC Radio 4", en: "BBC Radio 4", short: "BBC 4", fq: "93.5", city: "London · Talk", color: "#5ec8ff",
           url: "https://www.bbc.com/audio/play/live/bbc_radio_fourfm", w: 1100, h: 820 },
-        { id: "wnyc", ko: "WNYC", en: "WNYC", short: "WNYC", fq: "93.9", city: "New York · Talk", color: "#ff9a3c",
-          url: "https://www.wnyc.org/", w: 1100, h: 820 },
+        { id: "kcrw", ko: "KCRW", en: "KCRW", short: "KCRW", fq: "89.9", city: "Los Angeles · Music & News", color: "#ff9a3c",
+          url: "https://www.kcrw.com/", w: 1100, h: 820 },   /* 12-05 17:52 WNYC 대신 (WNYC는 https://www.wnyc.org/) */
         { id: "capital", ko: "Capital FM", en: "Capital FM", short: "Capital", fq: "95.8", city: "London · Pop", color: "#ffe14d",
           url: "https://www.globalplayer.com/live/capital/uk/", w: 1100, h: 820 },
         { id: "heart", ko: "Heart", en: "Heart", short: "Heart", fq: "106.2", city: "London · Pop", color: "#ffb3d1",
