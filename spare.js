@@ -1,5 +1,18 @@
 window.T = window.T || function (ko) { return ko; };   /* lang.js가 없어도 한국어로 동작 */
 
+/* =====================================================================
+   spare.js — 홈 빨간 칸 졸라맨 애니메이션
+   2026-12-05 21:3x 새 이야기 "크리스마스 저녁" (약 52초 반복, 21:4x 거실 배치 바꿈):
+     ① 퇴근길 붐비는 거리(전구 줄·MERRY XMAS 간판·초승달, 털모자·목도리)
+     ② 집 도착(문 리스·지붕 전구·굴뚝 연기) "다 왔다~"
+     ③ 가벼운 옷차림으로 창밖 — 눈이 내림 "눈이다…"
+     ④ 집 안: 크리스마스트리·벽난로 "와~"
+     ⑤ 턴테이블 바늘 → 레코드가 돌고 ♪
+     ⑥ 커피잔을 들고 소파에 앉음
+     ⑦ 웃으며 커피 + 음악에 고개 까딱 (12초)
+     ⑧ 행복한 미소로 소파에서 잠듦 "Zzz"
+   예전 이야기(사무실 → 상자 → 퇴근 → 가족 → 폰 보며 ㅋㅋㅋ)는 깃허브 기록 / spare-old-1205.js
+   ===================================================================== */
 (function () {
     "use strict";
 
@@ -9,6 +22,7 @@ window.T = window.T || function (ko) { return ko; };   /* lang.js가 없어도 �
     var NS = "http://www.w3.org/2000/svg";
     var TORSO = 19, TH = 11, SH = 11, UA = 9, FA = 9, HR = 5.5;   // 몸 치수 (화면 120 x 80 기준)
     var SL = [90, 2], SR = [88, 8];                               // 앉은 다리
+    var FL = 70;                                                  // 바닥 높이
 
     function mk(tag, attrs, parent) {
         var e = document.createElementNS(NS, tag);
@@ -17,60 +31,135 @@ window.T = window.T || function (ko) { return ko; };   /* lang.js가 없어도 �
         return e;
     }
 
+    /* ---------- 수학 도우미 ---------- */
+    function clamp(v) { return v < 0 ? 0 : v > 1 ? 1 : v; }
+    function smooth(v) { v = clamp(v); return v * v * (3 - 2 * v); }
+    function rad(a) { return a * Math.PI / 180; }
+    function P(x, y) { return x.toFixed(1) + " " + y.toFixed(1); }
+    function lerp(a, b, w) { return a + (b - a) * w; }
+    function lerpArr(a, b, w) { return a.map(function (v, i) { return v + (b[i] - v) * w; }); }
+    function win(t, a, b) { return clamp((t - a) / 0.25) * clamp((b - t) / 0.25); }
+    function blink(t, ph, sp) { return 0.25 + 0.75 * Math.max(0, Math.sin(t * (sp || 3) + ph)); }
+
     /* ---------- 그림 틀 ---------- */
     var wrap = document.createElement("div");
     wrap.className = "spare-scene";
     var svg = mk("svg", { viewBox: "0 0 120 80", preserveAspectRatio: "xMidYMid meet", "aria-hidden": "true" }, wrap);
+    var defs = mk("defs", {}, svg);
+    var clip = mk("clipPath", { id: "spWinClip" }, defs);
+    mk("rect", { x: 59, y: 17, width: 42, height: 36 }, clip);
+    var clip2 = mk("clipPath", { id: "spLivClip" }, defs);
+    mk("rect", { x: 19, y: 7, width: 60, height: 17 }, clip2);
     var root = mk("g", { fill: "none", stroke: "#fff", "stroke-width": 2.2, "stroke-linecap": "round", "stroke-linejoin": "round" }, svg);
 
-    function layer(paths) {
-        var g = mk("g", { "stroke-width": 1.4 }, root);
-        paths.forEach(function (d) { mk("path", { d: d }, g); });
+    function layer(paths, sw) {
+        var g = mk("g", { "stroke-width": sw || 1.4 }, root);
+        (paths || []).forEach(function (d) { mk("path", { d: d }, g); });
         return g;
     }
+    function dot(parent, x, y, r) { return mk("circle", { cx: x, cy: y, r: r || 0.8, fill: "#fff", stroke: "none" }, parent); }
+    function txt(parent, s, x, y, size, extra) {
+        var e = mk("text", Object.assign({ x: x, y: y, "font-size": size, "font-weight": 700,
+            "font-family": "Gaegu, 'Malgun Gothic', sans-serif", fill: "#fff", stroke: "none" }, extra || {}), parent);
+        e.textContent = s;
+        return e;
+    }
+    // 2차 곡선 위의 점들 (전구 줄)
+    function quadPts(p0, p1, p2, n) {
+        var out = [];
+        for (var i = 1; i < n; i++) {
+            var s = i / n, a = (1 - s) * (1 - s), b = 2 * (1 - s) * s, c = s * s;
+            out.push([a * p0[0] + b * p1[0] + c * p2[0], a * p0[1] + b * p1[1] + c * p2[1]]);
+        }
+        return out;
+    }
 
-    var FLOOR = "M4 70 H116";
-    var bg = {
-        office: layer([FLOOR,
-            "M37 59 H54 M38 59 V45 M40 59 V70 M52 59 V70",                     // 의자
-            "M60 52 H106 M64 52 V70 M102 52 V70",                              // 책상
-            "M80 36 H98 V50 H80 Z M89 50 V52"]),                               // 모니터
-        site: layer([FLOOR,
-            "M6 70 V61 H15 V70 M15 70 V61 H24 V70 M6 61 V52 H15 V61",          // 왼쪽 상자 더미
-            "M98 70 V28 M114 70 V28 M98 42 H114 M98 56 H114",                  // 선반
-            "M100 56 V47 H108 V56"]),                                          // 아래 선반 상자
-        street: layer([FLOOR]),
-        hall: layer([FLOOR, "M96 70 V38 H112 V70 M109 55 H110"]),
-        living: layer([FLOOR,
-            "M44 60 V40 M44 60 H72 M46 60 V70 M70 60 V70 M72 60 V52",          // 소파
-            "M75 55 H90 M77 55 V70 M88 55 V70",                                // 옆 탁자
-            "M14 20 H30 V34 H14 Z"])                                           // 액자
-    };
-    mk("circle", { cx: 104, cy: 12, r: 4 }, bg.street);                          // 해
-    var clockG = mk("g", {}, bg.office);                                         // 벽시계
-    mk("circle", { cx: 20, cy: 16, r: 5.5 }, clockG);
-    var clockHand = mk("path", { d: "" }, clockG);
+    var FLOOR = "M2 " + FL + " H118";
+    var bulbs = [];   // 반짝이는 점들 { el, ph, sp, bg }
 
-    var house = layer(["M82 42 V70 M112 42 V70 M78 42 L97 24 L116 42", "M92 70 V52 H102 V70"]);
+    /* ① 거리 */
+    var bgCity = layer([FLOOR,
+        "M2 70 V30 H20 V70", "M20 70 V38 H36 V70",              // 왼쪽 건물
+        "M86 70 V34 H104 V70", "M104 70 V26 H118 V70",           // 오른쪽 건물
+        "M88 40 H102 V46 H88 Z",                                 // 간판 틀
+        "M54 70 V38 M54 38 Q58 37 59 40",                        // 가로등
+        "M76 6 a4 4 0 1 0 2.4 7.2 a3.2 3.2 0 1 1 -2.4 -7.2"]);  // 초승달
+    var cityWin = layer(["M5 34 h3 v3 h-3 Z M12 34 h3 v3 h-3 Z M5 44 h3 v3 h-3 Z M12 44 h3 v3 h-3 Z M5 54 h3 v3 h-3 Z M12 54 h3 v3 h-3 Z",
+        "M24 42 h3 v3 h-3 Z M30 42 h3 v3 h-3 Z M24 52 h3 v3 h-3 Z M30 52 h3 v3 h-3 Z",
+        "M90 52 h3 v3 h-3 Z M96 52 h3 v3 h-3 Z M108 32 h3 v3 h-3 Z M108 42 h3 v3 h-3 Z M108 52 h3 v3 h-3 Z"], 0.9);
+    bgCity.appendChild(cityWin);
+    txt(bgCity, "MERRY XMAS", 95, 44.6, 3.3, { "text-anchor": "middle", "font-family": "'Segoe UI', Arial, sans-serif", "letter-spacing": "0.2" });
+    mk("path", { d: "M2 18 Q31 28 60 18 Q89 28 118 18", "stroke-width": 0.7 }, bgCity);   // 전구 줄
+    quadPts([2, 18], [31, 28], [60, 18], 7).concat(quadPts([60, 18], [89, 28], [118, 18], 7)).forEach(function (q, i) {
+        bulbs.push({ el: dot(bgCity, q[0], q[1] + 1.2, 0.95), ph: i * 1.7, sp: 3.2 });
+    });
+    [[64, 4], [100, 8], [44, 9], [24, 5]].forEach(function (q, i) { bulbs.push({ el: dot(bgCity, q[0], q[1], 0.45), ph: i * 2.3, sp: 1.6 }); });   // 별
+    var lampGlow = dot(bgCity, 58.6, 41.3, 1.1);
 
-    var tablePhone = mk("rect", { x: 76, y: 53.4, width: 8, height: 1.6, "stroke-width": 1.1 }, root);   // 탁자 위 폰
+    /* ② 집 앞 */
+    var bgHouse = layer([FLOOR,
+        "M58 44 V70 M104 44 V70 M53 44 L81 22 L109 44",           // 집 벽·지붕
+        "M92 30 V20 H98 V35",                                     // 굴뚝
+        "M76 70 V52 H86 V70",                                     // 문
+        "M62 50 H72 V60 H62 Z M67 50 V60 M62 55 H72",             // 창
+        "M30 32 L24 44 H36 Z M30 38 L22 52 H38 Z M28 52 V56 H32 V52",   // 작은 나무
+        "M14 6 a4 4 0 1 0 2.4 7.2 a3.2 3.2 0 1 1 -2.4 -7.2"]);   // 초승달
+    mk("circle", { cx: 81, cy: 57, r: 2.4, "stroke-width": 1.2 }, bgHouse);                  // 리스
+    mk("path", { d: "M80 59.2 l1 1.4 l1 -1.4", "stroke-width": 0.9 }, bgHouse);             // 리본
+    var smoke = mk("path", { d: "", "stroke-width": 1.1 }, bgHouse);
+    [[57, 41], [62, 37], [67, 33], [72, 29], [77, 25.5], [85, 25.5], [90, 29], [95, 33], [100, 37], [105, 41]].forEach(function (q, i) {
+        bulbs.push({ el: dot(bgHouse, q[0], q[1] + 1.4, 0.9), ph: i * 1.3, sp: 3.6 });
+    });
+    bulbs.push({ el: dot(bgHouse, 30, 31, 0.9), ph: 0.5, sp: 2.2 });
+    bulbs.push({ el: dot(bgHouse, 27, 47, 0.7), ph: 1.5, sp: 2.6 });
+    bulbs.push({ el: dot(bgHouse, 33, 49, 0.7), ph: 2.7, sp: 2.4 });
 
-    /* ---------- 머리카락 (2026-11-11) ----------
-       머리 가운데를 (0,0)으로 놓고 그린 뒤, 그릴 때마다 머리 위치·기울기에 맞춰 옮겨요.
-       man  : 꾸불꾸불한 머리카락 5개
-       kid  : 곧은 머리카락 3개
-       woman: 어깨까지 내려오는 긴 머리 + 옆으로 넘긴 앞머리 */
+    /* ③ 창가 */
+    var bgWindow = layer([FLOOR,
+        "M58 16 H102 V54 H58 Z M80 16 V54 M58 35 H102",           // 창틀
+        "M55 54 H105",                                            // 창턱
+        "M50 12 H110", "M55 12 Q50 34 56 58", "M105 12 Q110 34 104 58"]);   // 커튼
+    var outside = mk("g", { "clip-path": "url(#spWinClip)" }, bgWindow);
+    mk("path", { d: "M58 48 L66 42 L74 48 M84 50 L92 43 L100 50", "stroke-width": 0.9 }, outside);   // 창밖 지붕
+    var flakes = [];
+    for (var fi = 0; fi < 18; fi++) flakes.push({ el: dot(outside, 0, 0, fi % 3 ? 0.55 : 0.8), i: fi });
+
+    /* ④~⑧ 거실 (12-05 21:4x 배치: 왼쪽부터 소파 · 트리 · 선반 위 턴테이블 · 벽난로, 벽에 큰 유리창) */
+    var bgLiving = layer([FLOOR,
+        "M18 6 H80 V25 H18 Z M38.7 6 V25 M59.3 6 V25", "M16 25 H82",                          // 큰 유리창 (3칸) + 창턱
+        "M9 60 V41 M9 60 H30 M11 60 V70 M28 60 V70 M30 60 V52 M9 41 q1.5 -1.5 3 0",            // 소파 (맨 왼쪽)
+        "M45 31 L39 40 H51 Z M45 36 L37 49 H53 Z M45 44 L35 60 H55 Z M43 60 V65 H47 V60",    // 트리
+        "M33 70 V64 H40 V70 M36.5 64 V70 M33 67 H40 M35 64 q1.5 -2 1.5 0 q0 -2 1.5 0",        // 선물 상자
+        "M57 55 H80 M59 55 V70 M78 55 V70 M59 62 H78",                                        // 선반
+        "M63 55 V52 H77 V55",                                                                 // 턴테이블 몸통
+        "M84 70 V44 H106 V70 M82 44 H108 M88 70 V57 Q95 49 102 57 V70 M89 69 H101",          // 벽난로
+        "M89 44 V48 H91 V50 H88 M99 44 V48 H101 V50 H98"]);                                   // 양말
+    var livOut = mk("g", { "clip-path": "url(#spLivClip)" }, bgLiving);
+    mk("path", { d: "M18 22 L26 17 L34 22 M60 23 L68 17.5 L76 23", "stroke-width": 0.8 }, livOut);   // 창밖 지붕
+    var flakes2 = [];
+    for (var fj = 0; fj < 16; fj++) flakes2.push({ el: dot(livOut, 0, 0, fj % 3 ? 0.5 : 0.75), i: fj });
+    mk("path", { d: "M45 26.6 l0.9 2 2.1 0.2 -1.6 1.4 0.5 2.1 -1.9 -1.1 -1.9 1.1 0.5 -2.1 -1.6 -1.4 2.1 -0.2 Z", fill: "#fff", "stroke-width": 0.6 }, bgLiving);   // 별
+    [[42, 39], [48, 38], [40, 47], [45, 45], [50, 47], [38, 57], [43, 54], [48, 57], [52, 55]].forEach(function (q, i) {
+        bulbs.push({ el: dot(bgLiving, q[0], q[1], 0.85), ph: i * 1.9, sp: 2.8 });
+    });
+    var flame = mk("path", { d: "", "stroke-width": 1.2 }, bgLiving);
+    mk("ellipse", { cx: 70, cy: 51.4, rx: 5.6, ry: 1.3, "stroke-width": 1 }, bgLiving);     // 레코드
+    var recDot = dot(bgLiving, 70, 51.4, 0.55);
+    var arm = mk("path", { d: "", "stroke-width": 1 }, bgLiving);                            // 톤암
+    var tableMug = mk("g", { "stroke-width": 1 }, root);
+    var notes = ["\u266A", "\u266B", "\u266A"].map(function (s) { return txt(root, s, 0, 0, 6); });
+
+    /* ---------- 사람 ---------- */
     function hairPath(type, k) {
-        var r = HR * k, d = "", i, j;
+        var r = HR * k, d = "", j;
         function f(v) { return v.toFixed(2); }
         if (type === "man") {
             [-62, -31, 0, 31, 62].forEach(function (deg, n) {
                 var a = rad(deg), dx = Math.sin(a), dy = -Math.cos(a), px = -dy, py = dx;
                 var L = 4.4 - Math.abs(deg) / 62 * 0.9, A = 0.85, flip = n % 2 ? -1 : 1;
                 for (j = 0; j <= 10; j++) {
-                    var t = j / 10, w = flip * A * Math.sin(t * Math.PI * 2.5) * (0.4 + 0.6 * t);
-                    var x = dx * (r + L * t) + px * w, y = dy * (r + L * t) + py * w;
-                    d += (j ? "L" : "M") + f(x) + " " + f(y);
+                    var tt = j / 10, w = flip * A * Math.sin(tt * Math.PI * 2.5) * (0.4 + 0.6 * tt);
+                    d += (j ? "L" : "M") + f(dx * (r + L * tt) + px * w) + " " + f(dy * (r + L * tt) + py * w);
                 }
             });
         } else if (type === "kid") {
@@ -79,75 +168,65 @@ window.T = window.T || function (ko) { return ko; };   /* lang.js가 없어도 �
                 d += "M" + f(dx * r) + " " + f(dy * r) + "L" + f(dx * (r + 2.6)) + " " + f(dy * (r + 2.6));
             });
         } else if (type === "woman") {
-            var e = r + 4.4;                               // 머리끝 높이 (어깨 언저리)
+            var e = r + 4.4;
             d += "M" + f(-r - 1.1) + " " + f(e) +
                  "C" + f(-r - 2.1) + " " + f(r * 0.4) + " " + f(-r - 2.0) + " " + f(-r * 1.05) + " " + f(0) + " " + f(-r - 1.5) +
                  "C" + f(r + 2.0) + " " + f(-r * 1.05) + " " + f(r + 2.1) + " " + f(r * 0.4) + " " + f(r + 1.1) + " " + f(e);
-            d += "M" + f(-r - 1.1) + " " + f(e) + "q-0.7 0.7 -1.7 0.4";          // 머리끝이 바깥으로 살짝 말림
-            d += "M" + f(r + 1.1) + " " + f(e) + "q0.7 0.7 1.7 0.4";
-            d += "M" + f(-r * 0.9) + " " + f(-r * 0.35) + "Q" + f(-r * 0.15) + " " + f(-r * 0.2) + " " + f(r * 0.45) + " " + f(-r * 0.98);   // 옆으로 넘긴 앞머리
+            d += "M" + f(-r - 1.1) + " " + f(e) + "q-0.7 0.7 -1.7 0.4M" + f(r + 1.1) + " " + f(e) + "q0.7 0.7 1.7 0.4";
+            d += "M" + f(-r * 0.9) + " " + f(-r * 0.35) + "Q" + f(-r * 0.15) + " " + f(-r * 0.2) + " " + f(r * 0.45) + " " + f(-r * 0.98);
         }
         return d;
     }
 
-    /* ---------- 졸라맨 ---------- */
-    function makeFig(k, hairType) {
+    function makeFig(k, hairType, withWear) {
         var g = mk("g", { "stroke-width": (2.2 * (0.55 + 0.45 * k)).toFixed(2) }, root);
         var body = mk("path", { d: "" }, g);
         var head = mk("circle", { r: HR * k, cx: 0, cy: 0 }, g);
         var hair = mk("path", { d: hairPath(hairType, k),
             "stroke-width": hairType === "woman" ? 1.35 : hairType === "kid" ? 1.0 : 1.1 }, g);
-        var face = mk("g", { "stroke-width": 1.2 }, g);
-        mk("path", { d: "M-3.6 -1 l1.6 -1.7 l1.6 1.7 M2 -1 l1.6 -1.7 l1.6 1.7" }, face);
-        mk("path", { d: "M-3.2 1 Q0 7.5 3.2 1 Z", fill: "#fff" }, face);
-        face.setAttribute("opacity", 0);      // 얼굴은 주인공이 웃을 때만 보여요
-        return { k: k, g: g, body: body, head: head, hair: hair, face: face };
+        var f = { k: k, g: g, body: body, head: head, hair: hair };
+        if (withWear) {   // 털모자 + 목도리 (주인공, 밖에서만)
+            f.hat = mk("g", { "stroke-width": 1.3 }, g);
+            mk("path", { d: "M-5.7 -1.6 Q-5 -8.6 0 -8.8 Q5 -8.6 5.7 -1.6 Z M-6.2 -1.6 H6.2", fill: "#d62839" }, f.hat);
+            mk("circle", { cx: 0, cy: -10, r: 1.4, fill: "#fff", stroke: "none" }, f.hat);
+            f.scarf = mk("path", { d: "", "stroke-width": 1.7 }, g);
+            // 얼굴: 웃음(^^ + 미소) / 잠(감은 눈 + 미소)
+            f.smile = mk("g", { "stroke-width": 1.1 }, g);
+            mk("path", { d: "M-3.6 -0.8 l1.5 -1.6 l1.5 1.6 M0.6 -0.8 l1.5 -1.6 l1.5 1.6 M-2.4 1.6 Q0 4.3 2.4 1.6" }, f.smile);
+            f.sleep = mk("g", { "stroke-width": 1.1 }, g);
+            mk("path", { d: "M-3.7 -1.3 q1.6 1.5 3.2 0 M0.5 -1.3 q1.6 1.5 3.2 0 M-2.2 1.8 Q0 3.9 2.2 1.8" }, f.sleep);
+        }
+        return f;
     }
-    var wife = makeFig(1, "woman"), col = makeFig(1, "none"), kid = makeFig(0.55, "kid"), main = makeFig(1, "none");   // 남자는 머리카락 없음 (곱슬 5가닥을 다시 쓰려면 "none" → "man")
 
-    var boxEl = mk("rect", { x: 0, y: 0, width: 9, height: 9, "stroke-width": 1.5 }, root);   // 나르는 박스
-    var phoneEl = mk("g", { "stroke-width": 1.2 }, root);                                       // 손에 든 폰
-    mk("rect", { x: -1, y: -9, width: 6, height: 10, rx: 1.3 }, phoneEl);
-    var scrollEl = mk("path", { d: "", "stroke-width": 0.8 }, phoneEl);
-    var wifi = [];
-    [2.5, 5, 7.5].forEach(function (r) {
-        var q = r * 0.707;
-        wifi.push(mk("path", { d: "M" + (2 - q) + " " + (-10.5 - q) + " A" + r + " " + r + " 0 0 1 " + (2 + q) + " " + (-10.5 - q), "stroke-width": 1.1 }, phoneEl));
-    });
+    // 지나가는 사람들 (거리 장면, 주인공 뒤)
+    var crowd = [
+        { f: makeFig(0.85, "woman"), x0: 120, v: -9.5, fr: 1.8, a: 0.55 },
+        { f: makeFig(0.55, "kid"),   x0: 129, v: -9.5, fr: 2.9, a: 0.55 },
+        { f: makeFig(0.8, "none"),   x0: 10,  v: 7.5,  fr: 1.7, a: 0.5 },
+        { f: makeFig(0.78, "man"),   x0: 70,  v: -12,  fr: 2.1, a: 0.5 },
+        { f: makeFig(0.82, "none"),  x0: 40,  v: -8,   fr: 1.7, a: 0.45 }
+    ];
+    var main = makeFig(1, "none", true);
 
-    /* 말풍선 글자: [글자, x, y, 크기, 시작초, 끝초, 튀는 정도] */
-    var TEXTS = [
-        [T("안녕~", "Hi~"),     41, 15,  7,  6.2,  8.2, 0],
-        [T("다녀왔어~", "I'm home~"), 38, 14,  T(7, 6.4), 12.8, 14.2, 0],
-        [T("휴~", "Phew~"),       T(80, 76), 38,  8, 14.9, 16.9, 1],
-        [T("음~", "Hmm~"),       74, 30,  8, 22.4, 24.4, 1.5],
-        ["?",         72, 26, 10, 24.8, 27.0, 2.5],
-        [T("ㅋㅋㅋ", "LOL"),    74, 28, 10, 27.4, 29.7, 2.5],
-        [T("ㅋㅋ", "haha"),      T(14, 10), 48,  8, 27.6, 29.7, 2.5]
-    ].map(function (a) {
-        var e = mk("text", { x: a[1], y: a[2], "font-size": a[3], "font-weight": 700,
-            "font-family": "Gaegu, 'Malgun Gothic', sans-serif", fill: "#fff", stroke: "none" }, root);
-        e.textContent = a[0];
-        return { el: e, y: a[2], t0: a[4], t1: a[5], bounce: a[6] };
-    });
+    // 커피잔 (손에 / 탁자 위): 손잡이가 (0,0) 근처
+    var MUG = "M1 -3.4 H4.4 V0 Q4.4 0.8 3.6 0.8 H1.8 Q1 0.8 1 0 Z M1 -2.6 Q-0.8 -2.6 -0.8 -1.4 Q-0.8 -0.2 1 -0.2";
+    var mug = mk("g", { "stroke-width": 1 }, root);
+    mk("path", { d: MUG }, mug);
+    var steam = mk("path", { d: "", "stroke-width": 0.8 }, mug);
+    mk("path", { d: MUG }, tableMug);
+    tableMug.setAttribute("transform", "translate(57.6 54.2)");
+
+    /* 말풍선 글자는 장면이 정해진 뒤 아래에서 만듦 */
+    var zzz = ["z", "z", "Z"].map(function (s, i) { return txt(root, s, 0, 0, 4 + i * 1.2); });
 
     box.appendChild(wrap);
 
-    /* ---------- 수학 도우미 ---------- */
-    function clamp(v) { return v < 0 ? 0 : v > 1 ? 1 : v; }
-    function smooth(v) { v = clamp(v); return v * v * (3 - 2 * v); }
-    function rad(a) { return a * Math.PI / 180; }
-    function P(x, y) { return x.toFixed(1) + " " + y.toFixed(1); }
-    function lerpArr(a, b, w) { return a.map(function (v, i) { return v + (b[i] - v) * w; }); }
-    function win(t, a, b) { return clamp((t - a) / 0.25) * clamp((b - t) / 0.25); }
-
-    // 각도: 아래쪽 = 0°, 오른쪽 = +
+    /* ---------- 몸 계산 ---------- */
     function limb(x, y, a1, l1, a2, l2) {
         var mx = x + Math.sin(rad(a1)) * l1, my = y + Math.cos(rad(a1)) * l1;
         return { mx: mx, my: my, ex: mx + Math.sin(rad(a2)) * l2, ey: my + Math.cos(rad(a2)) * l2 };
     }
-
-    // 손이 닿을 곳(tx,ty)을 정하면 팔 각도를 계산해 줘요. mode: 팔꿈치가 low(아래)/high(위)/left/right 쪽
     function ik(sx, sy, tx, ty, l1, l2, mode) {
         var dx = tx - sx, dy = ty - sy, dist = Math.sqrt(dx * dx + dy * dy) || 0.01;
         var d = Math.min(l1 + l2 - 0.05, Math.max(Math.abs(l1 - l2) + 0.05, dist));
@@ -165,11 +244,11 @@ window.T = window.T || function (ko) { return ko; };   /* lang.js가 없어도 �
         return [best.a1 * 180 / Math.PI, a2 * 180 / Math.PI];
     }
 
-    /* 포즈 = [엉덩이x, 엉덩이y, 몸기울기, 머리dx, 머리dy, 팔A위·아래, 팔B위·아래, 다리A위·아래, 다리B위·아래, 웃음, 폰 쥠] */
+    /* 포즈 = [엉덩이x, 엉덩이y, 몸기울기, 머리dx, 머리dy, 팔A위·아래, 팔B위·아래, 다리A위·아래, 다리B위·아래, 웃음, 잔 쥠, 잠, 모자·목도리] */
     function mkPose(o) {
         var A = o.A || [-14, -10], B = o.B || [14, 10], L = o.L || [-6, -6], R = o.R || [6, 6];
         return [o.x || 0, o.y == null ? 48 : o.y, o.lean || 0, o.hdx || 0, o.hdy || 0,
-                A[0], A[1], B[0], B[1], L[0], L[1], R[0], R[1], o.laugh || 0, o.hold || 0];
+                A[0], A[1], B[0], B[1], L[0], L[1], R[0], R[1], o.smile || 0, o.hold || 0, o.sleep || 0, o.wear || 0];
     }
     function shoulder(p) {
         var l = rad(p[2]);
@@ -184,13 +263,6 @@ window.T = window.T || function (ko) { return ko; };   /* lang.js가 없어도 �
         p[which === "A" ? 5 : 7] = a[0];
         p[which === "A" ? 6 : 8] = a[1];
     }
-    function mixArm(p, which, rest, w) {
-        var i = which === "A" ? 5 : 7;
-        p[i] = rest[0] + (p[i] - rest[0]) * w;
-        p[i + 1] = rest[1] + (p[i + 1] - rest[1]) * w;
-    }
-
-    // 걷기: dir = 1(오른쪽) / -1(왼쪽), amp = 걷는 정도(0~1)
     function walkP(t, dir, amp, freq) {
         var ph = t * 2 * Math.PI * freq, s = Math.sin(ph), c = Math.cos(ph), r = 1 - amp;
         var th1 = 32 * s * amp * dir, th2 = -32 * s * amp * dir;
@@ -204,132 +276,113 @@ window.T = window.T || function (ko) { return ko; };   /* lang.js가 없어도 �
             lean: 5 * dir * amp
         };
     }
-    function waveArm(t, dir, off) {
-        return [130 * dir, dir * (160 + 24 * Math.sin(t * 2 * Math.PI * 2.2 + (off || 0)))];
+    function sitPose(o) {
+        return mkPose(Object.assign({ x: 16, y: 59, lean: -10, L: SL, R: SR }, o));
     }
-
-    var V = [66, 45];   // 폰을 들여다보는 손 위치
 
     /* ---------- 장면들 ---------- */
-    function sOffice(t, u) {
-        var k = Math.sin(t * 20);
-        return { m: mkPose({ x: 48, y: 59, hdy: 0.6 * Math.sin(u * 3), A: [40, 82 + 4 * k], B: [34, 78 - 4 * k], L: SL, R: SR }) };
-    }
+    var TONE = [66.4, 50.2];    // 톤암 머리(바늘) 내린 자리
 
-    function sSite(t, u) {
-        var x = 36 + 54 * clamp((u - 0.1) / 1.9);
-        var w = walkP(t, 1, 1 - smooth((u - 1.9) / 0.2), 2);
-        var m = mkPose({ x: x, y: w.y, lean: -4, L: w.L, R: w.R });
-        var place = smooth((u - 2.0) / 0.5);
-        var cx = (x + 9) + (106 - (x + 9)) * place, cy = 36.5 + place;
-        setArm(m, "A", cx - 4, cy + 2.5, "low");
-        setArm(m, "B", cx - 4, cy - 1.5, "low");
-        var rw = smooth((u - 2.55) / 0.25);
-        if (rw > 0) {
-            var a = [m[5], m[6]], b = [m[7], m[8]];
-            var ra = lerpArr(a, [-14, -10], rw), rb = lerpArr(b, [14, 10], rw);
-            m[5] = ra[0]; m[6] = ra[1]; m[7] = rb[0]; m[8] = rb[1];
-        }
-        m[2] = -4 * (1 - rw);
-        return { m: m, box: { x: cx - 4.5, y: cy - 4.5 } };
+    function sCity(t, u) {                      // ① 퇴근길
+        var w = walkP(t, 1, 1, 2);
+        var m = mkPose({ x: 4 + 104 * clamp(u / 7), y: w.y, lean: w.lean, A: w.A, B: w.B, L: w.L, R: w.R, wear: 1 });
+        var cr = crowd.map(function (c) {
+            var x = ((c.x0 + c.v * u) % 150 + 150) % 150 - 15, dir = c.v > 0 ? 1 : -1, k = c.f.k;
+            var cw = walkP(t + c.x0, dir, 1, c.fr);
+            return { f: c.f, a: c.a, p: mkPose({ x: x, y: FL - 22 * k + (cw.y - 48) * k, lean: cw.lean, A: cw.A, B: cw.B, L: cw.L, R: cw.R }) };
+        });
+        return { m: m, crowd: cr };
     }
-
-    function sBye(t, u) {
-        var cu = clamp((u - 1.9) / 1.1), cx = 34 - 26 * cu;
-        var amp = smooth((u - 1.85) / 0.1) * (1 - smooth((u - 2.95) / 0.05));
+    function sHouse(t, u) {                     // ② 집 앞
+        var amp = 1 - smooth((u - 3.0) / 0.25);
+        var w = walkP(t, 1, amp, 2);
+        return { m: mkPose({ x: 6 + 75 * clamp(u / 3.1), y: w.y, lean: w.lean, A: w.A, B: w.B, L: w.L, R: w.R, wear: 1 }) };
+    }
+    function sWindow(t, u) {                    // ③ 창가
+        var m = mkPose({ x: 44, lean: 2, hdx: 0.6, hdy: -0.6 + 0.3 * Math.sin(u * 1.4), smile: smooth((u - 2.2) / 0.6) * 0.9,
+            A: [-12, -8] });
+        var reach = smooth((u - 1.0) / 0.9) * (1 - smooth((u - 5.6) / 0.8));
+        setArm(m, "B", lerp(m[0] + 9, 59.5, reach), lerp(56, 38, reach), "low");
+        return { m: m };
+    }
+    var SIT_X = 16, MUG_REST = [24, 52], MUG_LAP = [22.5, 57.5];
+    function sReveal(t, u) {                    // ④ 집 안 (선반 앞에 서서 둘러봄)
+        var look = Math.sin(u * 1.1);
+        var m = mkPose({ x: 70, lean: -1 + 1.5 * look, hdx: 1.2 * look, smile: smooth((u - 1.0) / 0.6) });
+        setArm(m, "A", 63, 58, "low");
+        setArm(m, "B", 76, 58, "low");
+        return { m: m };
+    }
+    function sNeedle(t, u) {                    // ⑤ 바늘
+        var reach = smooth((u - 0.2) / 0.8) * (1 - smooth((u - 2.0) / 0.7));
+        var m = mkPose({ x: 70, lean: -10 * reach, hdx: -0.6, hdy: 0.8 * reach, smile: 1 });
+        var down = smooth((u - 1.05) / 0.3);
+        setArm(m, "A", lerp(63, TONE[0] - 0.3, reach), lerp(58, TONE[1] - 1.6 + 1.4 * down, reach), "low");
+        setArm(m, "B", 76, 58, "low");
+        return { m: m };
+    }
+    function sToSofa(t, u) {                    // ⑥ 잔 들고 왼쪽 소파로
+        var grab = smooth(u / 0.5), hold = smooth((u - 0.45) / 0.1);
+        var walk = clamp((u - 0.6) / 3.3), amp = smooth((u - 0.55) / 0.1) * (1 - smooth((u - 3.85) / 0.15));
         var w = walkP(t, -1, amp, 2);
-        return {
-            m: mkPose({ x: 64, A: waveArm(t, 1) }),
-            col: { p: mkPose({ x: cx, y: w.y, lean: w.lean, A: waveArm(t, -1, 1), B: w.B, L: w.L, R: w.R }),
-                   a: clamp(u / 0.3) * (1 - smooth((u - 2.55) / 0.4)) }
-        };
-    }
-
-    function sHome(t, u) {
-        var x = 64 + 33 * clamp((u - 0.1) / 2.2), w = walkP(t, 1, 1, 2);
-        return { m: mkPose({ x: x, y: w.y, lean: w.lean, A: w.A, B: w.B, L: w.L, R: w.R }) };
-    }
-
-    function sFamily(t, u) {
-        var x = 104 - 32 * clamp((u - 0.1) / 1.2);
-        var w = walkP(t, -1, 1 - smooth((u - 1.25) / 0.15), 2);
-        var A = lerpArr(w.A, waveArm(t, -1), smooth((u - 1.3) / 0.3));
-        var m = mkPose({ x: x, y: w.y, lean: w.lean, A: A, B: w.B, L: w.L, R: w.R });
-
-        var wf = mkPose({ x: 32, A: waveArm(t, 1, 0.5) });
-
-        var kx = 46 + 16 * clamp((u - 1.3) / 0.7);
-        var kamp = smooth((u - 1.25) / 0.1) * (1 - smooth((u - 1.95) / 0.1));
-        var kw = walkP(t, 1, kamp, 3.2), ku = smooth((u - 2.0) / 0.2);
-        var ky = 57.9 + (kw.y - 48) * 0.55 - 3.5 * ku * Math.abs(Math.sin((u - 2.0) * 9));
-        var kp = mkPose({ x: kx, y: ky, lean: kw.lean,
-            A: lerpArr(kw.A, [160, 170], ku), B: lerpArr(kw.B, [-160, -170], ku), L: kw.L, R: kw.R });
-        return { m: m, wife: { p: wf, a: 1 }, kid: { p: kp, a: 1 } };
-    }
-
-    function sSofa(t, u) {
-        return { m: mkPose({ x: 56, y: 59 + 0.4 * Math.sin(u * 2), lean: -12 + 0.8 * Math.sin(u * 1.5), hdx: -1,
-            A: [30, 60], B: [22, 70], L: [90, 2 + 10 * Math.max(0, Math.sin(u * 5))], R: SR }) };
-    }
-
-    function sGrab(t, u) {
-        var w1 = smooth(u / 0.6), w2 = smooth((u - 0.95) / 0.9);
-        var lean = u < 0.95 ? -12 + 37 * w1 : 25 - 25 * smooth((u - 0.95) / 0.8);
-        var m = mkPose({ x: 56, y: 59, lean: lean, hdx: -1 + 2 * w2, hdy: w2, B: [20, 70], L: SL, R: SR,
-            hold: smooth((u - 0.85) / 0.15) });
-        setArm(m, "A", 77 + (V[0] - 77) * w2, 53.5 + (V[1] - 53.5) * w2, "low");
-        mixArm(m, "A", [30, 60], w1);
+        var x = lerp(70, SIT_X, walk);
+        var stand = mkPose({ x: x, y: w.y, lean: -14 * grab * (1 - hold) + w.lean, A: w.A, B: w.B, L: w.L, R: w.R, smile: 1, hold: hold });
+        var sit = sitPose({ smile: 1, hold: 1 });
+        var sw = smooth((u - 3.9) / 0.9);
+        var m = lerpArr(stand, sit, sw);
+        var s = shoulder(m);
+        var hx = hold > 0.5 ? lerp(s[0] + 5, MUG_REST[0], sw) : lerp(s[0] + 3, 58.2, grab);
+        var hy = hold > 0.5 ? lerp(s[1] + 12, MUG_REST[1], sw) : lerp(s[1] + 14, 53.6, grab);
+        setArm(m, "B", hx, hy, "low");
         return { m: m };
     }
-
-    function viewPose(lean, hdy) {
-        var m = mkPose({ x: 56, y: 59, lean: lean, hdx: 1, hdy: hdy, B: [20, 70], L: SL, R: SR, hold: 1 });
-        setArm(m, "A", V[0], V[1], "low");
-        return m;
+    function sCoffee(t, u) {                    // ⑦ 커피 + 음악 (12초, 세 번 홀짝)
+        var m = sitPose({ hdy: 0.7 * Math.sin(t * 6.2), hdx: 0.4 * Math.sin(t * 3.1), smile: 1, hold: 1, A: [28, 62] });
+        var sip = 0;
+        [0.8, 4.6, 8.4].forEach(function (s0) { sip += smooth((u - s0) / 0.5) * (1 - smooth((u - s0 - 1.5) / 0.5)); });
+        var hc = headC(m);
+        setArm(m, "B", lerp(MUG_REST[0], hc[0] + 1.5, sip), lerp(MUG_REST[1], hc[1] + 3.5, sip), "low");
+        return { m: m, sip: sip };
     }
-    function sLook(t, u) { return { m: viewPose(4, 1) }; }
-    function sNod(t, u) {
-        var w = Math.sin(u * 8.8);
-        return { m: viewPose(4 + 3 * w, 1 + 1.4 * w) };
-    }
-    function sScratch(t, u) {
-        var m = viewPose(4, 1);
-        m[3] = -1;
-        var hc = headC(m), bw = smooth(u / 0.4);
-        setArm(m, "B", hc[0] + 3 + 2 * Math.sin(u * 18), hc[1] - 4.8 + Math.cos(u * 18), "right");
-        mixArm(m, "B", [20, 70], bw);
-        return { m: m };
-    }
-    function sLaugh(t, u) {
-        var k = Math.sin(t * 28);
-        var m = mkPose({ x: 56, y: 59 + 0.9 * Math.sin(t * 40), lean: -4, hdx: -2, hdy: -1.5, L: SL, R: SR, laugh: 1, hold: 1 });
-        setArm(m, "A", V[0] + 0.6 * Math.sin(t * 33), V[1] + 0.6 * Math.cos(t * 37), "low");
-        setArm(m, "B", 67, 57 + 3 * k, "low");
-        return { m: m };
+    function sSleep(t, u) {                     // ⑧ 잠들기
+        var d = smooth(u / 3.2), br = Math.sin(t * 1.6);
+        var m = sitPose({ lean: lerp(-10, -15, d) + 0.6 * br, hdx: lerp(0, 0.8, d), hdy: lerp(0, 2.0, d) + 0.3 * br,
+            smile: 1, hold: 1, sleep: smooth((u - 1.4) / 0.8), A: lerpArr([28, 62], [10, 20], d) });
+        setArm(m, "B", lerp(MUG_REST[0], MUG_LAP[0], d), lerp(MUG_REST[1], MUG_LAP[1], d), "low");
+        return { m: m, zzz: smooth((u - 3.0) / 0.6) };
     }
 
     var SCENES = [
-        { dur: 2.8, bg: "office", fn: sOffice,  fi: true,  fo: true  },
-        { dur: 2.8, bg: "site",   fn: sSite,    fi: true,  fo: true  },
-        { dur: 3.0, bg: "street", fn: sBye,     fi: true,  fo: false },
-        { dur: 2.8, bg: "street", fn: sHome,    fi: false, fo: true,  blend: true },
-        { dur: 3.0, bg: "hall",   fn: sFamily,  fi: true,  fo: true  },
-        { dur: 3.0, bg: "living", fn: sSofa,    fi: true,  fo: false },
-        { dur: 2.2, bg: "living", fn: sGrab,    fi: false, fo: false, blend: true },
-        { dur: 2.6, bg: "living", fn: sLook,    fi: false, fo: false, blend: true },
-        { dur: 2.4, bg: "living", fn: sNod,     fi: false, fo: false, blend: true },
-        { dur: 2.6, bg: "living", fn: sScratch, fi: false, fo: false, blend: true },
-        { dur: 2.8, bg: "living", fn: sLaugh,   fi: false, fo: true,  blend: true }
+        { dur: 7.0, bg: "city",   fn: sCity,   fi: true,  fo: true  },
+        { dur: 4.0, bg: "house",  fn: sHouse,  fi: true,  fo: true  },
+        { dur: 7.0, bg: "window", fn: sWindow, fi: true,  fo: true  },
+        { dur: 5.0, bg: "living", fn: sReveal, fi: true,  fo: false },
+        { dur: 3.0, bg: "living", fn: sNeedle, fi: false, fo: false, blend: true },
+        { dur: 5.0, bg: "living", fn: sToSofa, fi: false, fo: false, blend: true },
+        { dur: 12.0, bg: "living", fn: sCoffee, fi: false, fo: false, blend: true },
+        { dur: 9.0, bg: "living", fn: sSleep,  fi: false, fo: true,  blend: true }
     ];
     var LOOP = 0;
     SCENES.forEach(function (s) { s.t0 = LOOP; LOOP += s.dur; });
+    var T_NEEDLE = SCENES[4].t0 + 1.2;          // 이때부터 레코드가 돎
+
+    /* 말풍선 글자: [글자, x, y, 크기, 장면 번호, 시작, 끝, 튀는 정도] */
+    var TEXTS = [
+        [T("다 왔다~", "Home~"),  T(62, 66), 12, 6.5, 1, 2.4, 3.9, 0],
+        [T("눈이다…", "Snow…"),   T(24, 22), 13, 6.5, 2, 2.2, 5.4, 0],
+        [T("와~", "Wow~"),        T(84, 82), 14, 7,   3, 1.2, 3.4, 1],
+        [T("음~", "Mmm~"),        T(29, 28), 33, 6,   6, 2.3, 3.9, 1]
+    ].map(function (a) {
+        var e = txt(root, a[0], a[1], a[2], a[3]);
+        var t0 = SCENES[a[4]].t0;
+        return { el: e, y: a[2], t0: t0 + a[5], t1: t0 + a[6], bounce: a[7] };
+    });
 
     function sceneAt(t) {
         var i = SCENES.length - 1;
         while (i > 0 && t < SCENES[i].t0) i--;
         return i;
     }
-
     function bgAlpha(name, i, u) {
         var sc = SCENES[i], pv = SCENES[(i + SCENES.length - 1) % SCENES.length];
         if (sc.bg === name) return pv.bg !== name && u < 0.3 ? smooth(u / 0.3) : 1;
@@ -338,7 +391,7 @@ window.T = window.T || function (ko) { return ko; };   /* lang.js가 없어도 �
     }
 
     /* ---------- 그리기 ---------- */
-    function drawFig(f, p, alpha, showFace) {
+    function drawFig(f, p, alpha) {
         if (!p || alpha < 0.01) { f.g.setAttribute("opacity", 0); return null; }
         var k = f.k, hx = p[0], hy = p[1], lean = rad(p[2]);
         var ux = Math.sin(lean), uy = -Math.cos(lean);
@@ -353,15 +406,26 @@ window.T = window.T || function (ko) { return ko; };   /* lang.js가 없어도 �
             "M" + P(hx, hy) + "L" + P(L.mx, L.my) + "L" + P(L.ex, L.ey) +
             "M" + P(hx, hy) + "L" + P(R.mx, R.my) + "L" + P(R.ex, R.ey));
         var hcx = nx + ux * HR * k + p[3], hcy = ny + uy * HR * k + p[4];
+        var tr = "translate(" + hcx.toFixed(2) + " " + hcy.toFixed(2) + ") rotate(" + p[2].toFixed(1) + ")";
         f.head.setAttribute("cx", hcx.toFixed(1));
         f.head.setAttribute("cy", hcy.toFixed(1));
-        f.hair.setAttribute("transform", "translate(" + hcx.toFixed(2) + " " + hcy.toFixed(2) + ") rotate(" + p[2].toFixed(1) + ")");
+        f.hair.setAttribute("transform", tr);
         f.g.setAttribute("opacity", alpha.toFixed(2));
-        if (showFace) {
-            f.face.setAttribute("transform", "translate(" + hcx.toFixed(1) + " " + hcy.toFixed(1) + ")");
-            f.face.setAttribute("opacity", clamp((p[13] - 0.3) / 0.5).toFixed(2));
+        if (f.hat) {
+            var wear = p[16];
+            f.hat.setAttribute("transform", tr);
+            f.hat.setAttribute("opacity", wear.toFixed(2));
+            var dx = -2.2 * ux, d2 = "M" + P(nx - 3, ny - 0.6) + "Q" + P(nx, ny + 1.6) + " " + P(nx + 3, ny - 0.6) +
+                "M" + P(nx - 1.5, ny + 0.6) + "L" + P(nx - 3.6 + dx, ny + 6) + "M" + P(nx - 0.6, ny + 0.8) + "L" + P(nx - 1.8 + dx, ny + 6.4);
+            f.scarf.setAttribute("d", d2);
+            f.scarf.setAttribute("opacity", wear.toFixed(2));
+            var sl = clamp(p[15]), sm = clamp(p[13]) * (1 - sl);
+            f.smile.setAttribute("transform", tr);
+            f.sleep.setAttribute("transform", tr);
+            f.smile.setAttribute("opacity", sm.toFixed(2));
+            f.sleep.setAttribute("opacity", sl.toFixed(2));
         }
-        return { ax: A.ex, ay: A.ey };
+        return { ax: A.ex, ay: A.ey, bx: B.ex, by: B.ey, hx: hcx, hy: hcy };
     }
 
     function render(t) {
@@ -375,56 +439,108 @@ window.T = window.T || function (ko) { return ko; };   /* lang.js가 없어도 �
 
         // 배경
         var al = {};
-        ["office", "site", "street", "hall", "living"].forEach(function (n) {
-            al[n] = bgAlpha(n, i, u);
-            bg[n].setAttribute("opacity", al[n].toFixed(2));
+        [["city", bgCity], ["house", bgHouse], ["window", bgWindow], ["living", bgLiving]].forEach(function (b) {
+            al[b[0]] = bgAlpha(b[0], i, u);
+            b[1].setAttribute("opacity", al[b[0]].toFixed(2));
         });
-        house.setAttribute("opacity", (al.street * smooth((t - 7.8) / 1.2)).toFixed(2));
-        var ca = t * 2.4;
-        clockHand.setAttribute("d", "M20 16 L" + P(20 + 4 * Math.sin(ca), 16 - 4 * Math.cos(ca)));
+        bulbs.forEach(function (b) { b.el.setAttribute("opacity", blink(t, b.ph, b.sp).toFixed(2)); });
+        lampGlow.setAttribute("opacity", (0.6 + 0.4 * Math.sin(t * 2)).toFixed(2));
 
-        // 인물
-        drawFig(wife, S.wife && S.wife.p, S.wife ? S.wife.a * fade : 0);
-        drawFig(kid, S.kid && S.kid.p, S.kid ? S.kid.a * fade : 0);
-        drawFig(col, S.col && S.col.p, S.col ? S.col.a * fade : 0);
-        var h = drawFig(main, m, fade, true);
-
-        // 박스
-        if (S.box) {
-            boxEl.setAttribute("x", S.box.x.toFixed(1));
-            boxEl.setAttribute("y", S.box.y.toFixed(1));
-            boxEl.setAttribute("opacity", (al.site * fade).toFixed(2));
-        } else {
-            boxEl.setAttribute("opacity", 0);
-        }
-
-        // 폰: 탁자 위 / 손에
-        var hold = m[14];
-        tablePhone.setAttribute("opacity", (al.living * (1 - hold)).toFixed(2));
-        phoneEl.setAttribute("opacity", (hold * fade).toFixed(2));
-        if (h && hold > 0.01) {
-            phoneEl.setAttribute("transform", "translate(" + h.ax.toFixed(1) + " " + h.ay.toFixed(1) + ")");
-            var d = "";
-            for (var k = 0; k < 2; k++) d += "M0.4 " + (-8 + ((t * 5 + k * 4) % 8)).toFixed(1) + " H3.6 ";
-            scrollEl.setAttribute("d", d);
-            for (var n = 0; n < wifi.length; n++) {
-                wifi[n].setAttribute("opacity", (0.25 + 0.75 * Math.max(0, Math.sin(t * 6 - n * 0.9))).toFixed(2));
+        // 굴뚝 연기
+        if (al.house > 0) {
+            var sd = "";
+            for (var q = 0; q < 2; q++) {
+                var ph = (t * 0.6 + q * 0.5) % 1, sy0 = 19 - ph * 14, sx0 = 95 + q * 1.5;
+                sd += "M" + P(sx0, sy0 + 3) + "q" + (2 + ph * 2).toFixed(1) + " -1.5 0 -3";
             }
+            smoke.setAttribute("d", sd);
         }
+        // 눈
+        if (al.window > 0) {
+            flakes.forEach(function (f) {
+                var x = 59 + ((f.i * 7.3 + Math.sin(t * 0.9 + f.i) * 2.2) % 42 + 42) % 42;
+                var y = 17 + ((t * (5 + (f.i % 3)) + f.i * 9.7) % 37);
+                f.el.setAttribute("cx", x.toFixed(1));
+                f.el.setAttribute("cy", y.toFixed(1));
+            });
+        }
+        // 거실 창밖 눈
+        if (al.living > 0) {
+            flakes2.forEach(function (f) {
+                var x = 19 + ((f.i * 11.3 + Math.sin(t * 0.8 + f.i) * 2) % 60 + 60) % 60;
+                var y = 7 + ((t * (3.2 + (f.i % 3) * 0.8) + f.i * 5.3) % 18);
+                f.el.setAttribute("cx", x.toFixed(1));
+                f.el.setAttribute("cy", y.toFixed(1));
+            });
+        }
+        // 벽난로 불꽃, 레코드, 톤암
+        var music = t >= T_NEEDLE && al.living > 0;
+        if (al.living > 0) {
+            var fd = "";
+            for (var j = 0; j < 3; j++) {
+                var cx = 91.5 + 3.5 * j, h = 7 + 2.2 * Math.sin(t * 9 + j * 2.1) + 1.4 * Math.sin(t * 13.7 + j), w2 = 2.3;
+                fd += "M" + P(cx - w2, 68.6) + "Q" + P(cx - w2 - 0.6, 68.6 - h * 0.55) + " " + P(cx + 0.4 * Math.sin(t * 7 + j), 68.6 - h) +
+                      "Q" + P(cx + w2 + 0.6, 68.6 - h * 0.55) + " " + P(cx + w2, 68.6);
+            }
+            flame.setAttribute("d", fd);
+            var ra = music ? t * 5.2 : 0.6;
+            recDot.setAttribute("cx", (70 + 4.4 * Math.cos(ra)).toFixed(1));
+            recDot.setAttribute("cy", (51.4 + 1 * Math.sin(ra)).toFixed(1));
+            var down = smooth((t - T_NEEDLE + 0.2) / 0.3);
+            var hx2 = lerp(68.4, TONE[0], down), hy2 = lerp(48.8, TONE[1], down);
+            arm.setAttribute("d", "M76.2 52 V49.6 L" + P(hx2, hy2) + " l-0.8 0.6");
+        }
+        tableMug.setAttribute("opacity", (al.living * (1 - m[14])).toFixed(2));
+        notes.forEach(function (n, k) {
+            var ph = ((t - T_NEEDLE) / 3 + k / 3) % 1;
+            n.setAttribute("x", (67 + k * 2.5 + 3 * Math.sin(ph * 6 + k)).toFixed(1));
+            n.setAttribute("y", (47 - ph * 20).toFixed(1));
+            n.setAttribute("opacity", (music ? al.living * Math.sin(ph * Math.PI) * (i === SCENES.length - 1 ? 1 - 0.5 * smooth(u / 6) : 1) : 0).toFixed(2));
+        });
+
+        // 사람
+        crowd.forEach(function (c) { drawFig(c.f, null, 0); });
+        if (S.crowd) S.crowd.forEach(function (c) { drawFig(c.f, c.p, c.a * fade); });
+        var h = drawFig(main, m, fade);
+
+        // 손에 든 잔 + 김
+        var hold = m[14];
+        mug.setAttribute("opacity", (hold * fade).toFixed(2));
+        if (h && hold > 0.01) {
+            var tilt = S.sip ? -25 * S.sip : 0;
+            mug.setAttribute("transform", "translate(" + h.bx.toFixed(1) + " " + h.by.toFixed(1) + ") rotate(" + tilt.toFixed(1) + ")");
+            var st = "";
+            for (var s2 = 0; s2 < 2; s2++) {
+                var p2 = (t * 0.8 + s2 * 0.5) % 1, y0 = -4 - p2 * 6;
+                st += "M" + P(2.2 + s2 * 1.4, y0) + "q1 -1 0 -2";
+            }
+            steam.setAttribute("d", st);
+            steam.setAttribute("opacity", (1 - m[15] * 0.6).toFixed(2));
+        }
+
+        // Zzz
+        zzz.forEach(function (z, k) {
+            var a = S.zzz || 0, ph = ((t * 0.45) + k / 3) % 1;
+            if (!h || a <= 0) { z.setAttribute("opacity", 0); return; }
+            z.setAttribute("x", (h.hx + 3 + ph * 9 + k).toFixed(1));
+            z.setAttribute("y", (h.hy - 6 - ph * 12).toFixed(1));
+            z.setAttribute("opacity", (a * fade * Math.sin(ph * Math.PI)).toFixed(2));
+        });
 
         // 글자
         TEXTS.forEach(function (x, n) {
             x.el.setAttribute("opacity", win(t, x.t0, x.t1).toFixed(2));
-            if (x.bounce) x.el.setAttribute("y", (x.y + x.bounce * Math.sin(t * 14 + n)).toFixed(1));
+            if (x.bounce) x.el.setAttribute("y", (x.y + x.bounce * Math.sin(t * 10 + n)).toFixed(1));
         });
     }
 
-    box._stick = render;   // (점검용)
+    box._stick = render;            // (점검용)
+    box._stickLoop = LOOP;
 
     /* ---------- 시작 ---------- */
     var reduce = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     if (reduce) {
-        render(1.2);
+        render(SCENES[6].t0 + 3);   // 움직임 줄이기: 커피 마시는 장면 한 장
         return;
     }
 
