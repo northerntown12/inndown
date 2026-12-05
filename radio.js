@@ -236,7 +236,9 @@ window.T = window.T || function (ko) { return ko; };
     function play(s) {
         if (box.classList.contains("rd-phone")) {          // 폰: 같은 탭에서 방송사 페이지로 (뒤로 오면 채널 목록 → 10초 뒤 졸라맨)
             try { sessionStorage.setItem(BACK_KEY, JSON.stringify({ id: s.id, t: Date.now() })); } catch (e) {}
-            closeMenu();
+            /* 12-05 22:4x: 목록을 닫지 않음 → 방송사 페이지가 뜰 때까지 채널 화면 그대로 (졸라맨이 잠깐 보이지 않게) */
+            clearTimeout(idleT); idleT = null;
+            list.querySelectorAll(".rd-st").forEach(function (b) { b.classList.toggle("rd-cur", b.getAttribute("data-id") === s.id); });
             location.href = s.url;
             return;
         }
