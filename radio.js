@@ -303,5 +303,47 @@ window.T = window.T || function (ko) { return ko; };
         showPlaying(s);
     })();
 
+    /* ---------- 폰: 게임 칸 아래 맨 끝에 방송국 버튼만 (2026-12-05 20:3x) ----------
+       폰 브라우저는 작은 창을 못 띄우고 새 탭이 화면을 덮어서, ON AIR 화면 없이 단순한 바로가기로.
+       버튼을 누르면 같은 탭에서 방송사 공식 페이지로 이동 → 채널을 바꾸려면 '뒤로' 와서 다른 버튼.
+       PC에서는 숨김. 방송 목록은 위 STATIONS(한국 홈 6개 / 영문 홈 6개) 그대로 */
+    (function mobileList() {
+        var grid = document.querySelector(".ad-sidebar .ad-grid");
+        if (!grid || document.getElementById("radio-mobile")) return;
+        var MQ = "screen and (max-width: 768px), screen and (hover: none) and (pointer: coarse) and (max-width: 1000px)";
+        var mcss = "#radio-mobile{display:none}" +
+            "@media " + MQ + "{" +
+            ".ad-sidebar .ad-grid>#radio-mobile{display:block;order:8;grid-column:1;grid-row:auto;height:auto;padding:12px 14px 14px;border-radius:8px;" +
+            "background:#d62839;border:1px solid #a81d2b;color:#fff;font-family:'Noto Sans KR','Segoe UI',sans-serif}" +
+            "#radio-mobile h3{margin:0 0 10px;display:flex;align-items:center;justify-content:center;gap:6px;font-size:1.05rem;font-weight:700;color:#fff;letter-spacing:.02em}" +
+            "#radio-mobile h3 svg{width:18px;height:18px}" +
+            "#radio-mobile .rm-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}" +
+            "#radio-mobile a{display:flex;align-items:center;justify-content:space-between;gap:6px;min-width:0;padding:11px 12px;border:1.5px solid rgba(255,255,255,.9);border-radius:10px;" +
+            "background:rgba(255,255,255,.08);color:#fff;text-decoration:none;font-size:.95rem;font-weight:600;line-height:1.2}" +
+            "#radio-mobile a span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}" +
+            "#radio-mobile a small{flex:none;font-size:.78rem;font-weight:400;opacity:.85}" +
+            "#radio-mobile a:active{background:#fff;color:#b51f2f}" +
+            "#radio-mobile .rm-note{margin:10px 0 0;text-align:center;font-size:.74rem;opacity:.8;line-height:1.4;word-break:keep-all}}";
+        var ms = document.createElement("style");
+        ms.id = "radio-mobile-css";
+        ms.textContent = mcss;
+        document.head.appendChild(ms);
+
+        var nav = document.createElement("nav");
+        nav.id = "radio-mobile";
+        nav.className = "ad-banner radio-mobile";
+        nav.setAttribute("aria-label", T("인터넷 라디오", "Internet radio"));
+        var h = '<h3>' + T("라디오", "Radio") + ICON_RADIO + '</h3><div class="rm-grid">';
+        STATIONS.forEach(function (s) {
+            h += '<a href="' + s.url + '" rel="noopener" title="' + name(s) + (s.fq ? " " + s.fq + "MHz" : "") + '">' +
+                '<span>' + (window.SITE_EN ? s.en : s.ko) + '</span>' + (s.fq ? '<small>' + s.fq + '</small>' : '') + '</a>';
+        });
+        h += '</div><p class="rm-note">' + T("방송사 공식 페이지로 이동해요 · 채널을 바꾸려면 뒤로 와서 다른 방송을 누르세요",
+            "Opens the station's official page · To switch, go back and tap another station") + '</p>';
+        nav.innerHTML = h;
+        var gw = grid.querySelector(".game-widget");
+        if (gw && gw.parentNode === grid) grid.insertBefore(nav, gw.nextSibling); else grid.appendChild(nav);
+    })();
+
     box._radio = { play: play, stop: stop, stations: STATIONS };   // (점검용)
 })();
