@@ -219,6 +219,11 @@ window.T = window.T || function (ko) { return ko; };
     }
 
     function play(s) {
+        if (box.classList.contains("rd-phone")) {          // 폰: 같은 탭에서 방송사 페이지로 (뒤로 오면 졸라맨)
+            closeMenu();
+            location.href = s.url;
+            return;
+        }
         var sw = screen.availWidth || 1280, sh = screen.availHeight || 800;
         var w = Math.min(s.w, sw - 40), h = Math.min(s.h, sh - 60);
         var x = (screen.availLeft || 0) + Math.max(0, sw - w - 30);    // 화면 오른쪽 아래쪽에
@@ -277,13 +282,48 @@ window.T = window.T || function (ko) { return ko; };
     window.addEventListener("resize", fit);
     fit();
 
+    /* ---------- 폰: 졸라맨 칸을 게임 칸 아래 맨 끝으로 (2026-12-05 20:4x) ----------
+       PC처럼 졸라맨이 보이고, 오른쪽 위 [라디오]를 누르면 채널 목록.
+       채널을 누르면 같은 탭에서 방송사 공식 페이지로 이동 (폰은 작은 창을 못 띄움 → ON AIR 화면 없음).
+       채널을 바꾸려면 폰 '뒤로'로 와서 다시 [라디오] → 다른 채널. PC로 넓히면 원래 자리(우편번호/팁 계산기 아래)로 돌아감 */
+    var MQ = "screen and (max-width: 768px), screen and (hover: none) and (pointer: coarse) and (max-width: 1000px)";
+    var mq = window.matchMedia ? window.matchMedia(MQ) : null;
+    var homeParent = box.parentNode, homeNext = box.nextSibling;
+    var pcss = document.createElement("style");
+    pcss.id = "radio-phone-css";
+    pcss.textContent = "@media " + MQ + "{" +
+        ".ad-sidebar .ad-grid>#spare-widget.rd-phone{display:block;order:8;grid-column:1;grid-row:auto;flex:none;height:auto;aspect-ratio:3/2;min-height:0;border-radius:8px}" +
+        "#spare-widget.rd-phone .rd-btn{top:6px;right:8px;height:24px;padding:0 9px 0 10px;font-size:12.5px;gap:4px}" +
+        "#spare-widget.rd-phone .rd-btn svg{width:14px;height:14px}" +
+        "#spare-widget.rd-phone .rd-panel{padding:8px 8px;gap:7px}" +
+        "#spare-widget.rd-phone .rd-list h3{font-size:12px}" +
+        "#spare-widget.rd-phone .rd-grid{grid-template-columns:1fr 1fr;gap:6px}" +   /* 폰: 2열 × 3줄 */
+        "#spare-widget.rd-phone .rd-st{padding:8px 8px;font-size:12.5px;border-radius:7px}" +
+        "#spare-widget.rd-phone .rd-st small{font-size:10.5px}" +
+        "#spare-widget.rd-phone .rd-x{font-size:20px;top:2px;right:5px}}";
+    document.head.appendChild(pcss);
+    function isPhone() { return box.classList.contains("rd-phone"); }
+    function place() {
+        var grid = document.querySelector(".ad-sidebar .ad-grid");
+        var gw = grid && grid.querySelector(".game-widget");
+        if (mq && mq.matches && grid && gw) {
+            if (!isPhone()) { closeMenu(); grid.insertBefore(box, gw.nextSibling); box.classList.add("rd-phone"); }
+        } else if (isPhone()) {
+            closeMenu(); box.classList.remove("rd-phone");
+            homeParent.insertBefore(box, homeNext && homeNext.parentNode === homeParent ? homeNext : null);
+        }
+        fit();
+    }
+    if (mq) { if (mq.addEventListener) mq.addEventListener("change", place); else if (mq.addListener) mq.addListener(place); }
+    place();
+
     /* 언어를 바꾸거나(한↔영) 새로고침해도 듣던 방송 이어 보이기 (2026-12-05 18:2x) — 단, 그 언어 홈의 방송일 때만
        - 같은 탭에서 열린 라디오 작은 창을 이름(wezRadio)으로 다시 찾음 (주소를 안 넘기면 그 창은 그대로)
        - 방송사 페이지는 우리 사이트와 주소가 달라 location을 못 읽음 → 읽히면(빈 새 창이 열린 것) 바로 닫음 */
     (function restore() {
         var saved = null;
         try { saved = JSON.parse(sessionStorage.getItem(NOW_KEY)); } catch (e) { saved = null; }
-        if (!saved || !saved.id) return;
+        if (!saved || !saved.id || isPhone()) return;
         var s = findStation(saved.id);
         if (!s) { clearNow(); return; }
         /* 다른 언어 홈의 방송이면(영문 홈에서 튼 KCRW를 한국 홈에서 볼 때 등) 이 칸은 졸라맨 그대로.
@@ -301,48 +341,6 @@ window.T = window.T || function (ko) { return ko; };
         }
         win = w;
         showPlaying(s);
-    })();
-
-    /* ---------- 폰: 게임 칸 아래 맨 끝에 방송국 버튼만 (2026-12-05 20:3x) ----------
-       폰 브라우저는 작은 창을 못 띄우고 새 탭이 화면을 덮어서, ON AIR 화면 없이 단순한 바로가기로.
-       버튼을 누르면 같은 탭에서 방송사 공식 페이지로 이동 → 채널을 바꾸려면 '뒤로' 와서 다른 버튼.
-       PC에서는 숨김. 방송 목록은 위 STATIONS(한국 홈 6개 / 영문 홈 6개) 그대로 */
-    (function mobileList() {
-        var grid = document.querySelector(".ad-sidebar .ad-grid");
-        if (!grid || document.getElementById("radio-mobile")) return;
-        var MQ = "screen and (max-width: 768px), screen and (hover: none) and (pointer: coarse) and (max-width: 1000px)";
-        var mcss = "#radio-mobile{display:none}" +
-            "@media " + MQ + "{" +
-            ".ad-sidebar .ad-grid>#radio-mobile{display:block;order:8;grid-column:1;grid-row:auto;height:auto;padding:12px 14px 14px;border-radius:8px;" +
-            "background:#d62839;border:1px solid #a81d2b;color:#fff;font-family:'Noto Sans KR','Segoe UI',sans-serif}" +
-            "#radio-mobile h3{margin:0 0 10px;display:flex;align-items:center;justify-content:center;gap:6px;font-size:1.05rem;font-weight:700;color:#fff;letter-spacing:.02em}" +
-            "#radio-mobile h3 svg{width:18px;height:18px}" +
-            "#radio-mobile .rm-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}" +
-            "#radio-mobile a{display:flex;align-items:center;justify-content:space-between;gap:6px;min-width:0;padding:11px 12px;border:1.5px solid rgba(255,255,255,.9);border-radius:10px;" +
-            "background:rgba(255,255,255,.08);color:#fff;text-decoration:none;font-size:.95rem;font-weight:600;line-height:1.2}" +
-            "#radio-mobile a span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}" +
-            "#radio-mobile a small{flex:none;font-size:.78rem;font-weight:400;opacity:.85}" +
-            "#radio-mobile a:active{background:#fff;color:#b51f2f}" +
-            "#radio-mobile .rm-note{margin:10px 0 0;text-align:center;font-size:.74rem;opacity:.8;line-height:1.4;word-break:keep-all}}";
-        var ms = document.createElement("style");
-        ms.id = "radio-mobile-css";
-        ms.textContent = mcss;
-        document.head.appendChild(ms);
-
-        var nav = document.createElement("nav");
-        nav.id = "radio-mobile";
-        nav.className = "ad-banner radio-mobile";
-        nav.setAttribute("aria-label", T("인터넷 라디오", "Internet radio"));
-        var h = '<h3>' + T("라디오", "Radio") + ICON_RADIO + '</h3><div class="rm-grid">';
-        STATIONS.forEach(function (s) {
-            h += '<a href="' + s.url + '" rel="noopener" title="' + name(s) + (s.fq ? " " + s.fq + "MHz" : "") + '">' +
-                '<span>' + (window.SITE_EN ? s.en : s.ko) + '</span>' + (s.fq ? '<small>' + s.fq + '</small>' : '') + '</a>';
-        });
-        h += '</div><p class="rm-note">' + T("방송사 공식 페이지로 이동해요 · 채널을 바꾸려면 뒤로 와서 다른 방송을 누르세요",
-            "Opens the station's official page · To switch, go back and tap another station") + '</p>';
-        nav.innerHTML = h;
-        var gw = grid.querySelector(".game-widget");
-        if (gw && gw.parentNode === grid) grid.insertBefore(nav, gw.nextSibling); else grid.appendChild(nav);
     })();
 
     box._radio = { play: play, stop: stop, stations: STATIONS };   // (점검용)
