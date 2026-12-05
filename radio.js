@@ -115,6 +115,11 @@ window.T = window.T || function (ko) { return ko; };
         ".rd-row svg{width:9px;height:9px;display:block}",
         "@keyframes rdBlink{0%,100%{opacity:1}50%{opacity:.25}}",
         "@keyframes rdEq{0%,100%{height:20%}25%{height:95%}50%{height:45%}75%{height:75%}}",
+        /* 연결 중 (12-05 21:1x): 채널을 고른 뒤 처음 몇 초는 막대가 낮게 깜빡이고 "연결 중…" → 그 뒤 ON AIR */
+        ".rd-air .rd-air-cn{display:none}.rd-now.rd-conn .rd-air .rd-air-on{display:none}.rd-now.rd-conn .rd-air .rd-air-cn{display:inline}",
+        ".rd-now.rd-conn .rd-eq b{animation:rdConn 1.1s ease-in-out infinite;height:18%}",
+        ".rd-now.rd-conn .rd-eq b:nth-child(odd){animation-delay:-.55s}",
+        "@keyframes rdConn{0%,100%{opacity:.3}50%{opacity:1}}",
         "@media (prefers-reduced-motion:reduce){.rd-eq b,.rd-air i,.rd-btn .rd-dot{animation:none;height:60%}}",
         /* 칸이 낮을 때(1100px 이하에서 72px 높이 등) 글씨를 줄임 */
         ".spare-widget.rd-tiny .rd-list h3,.spare-widget.rd-tiny .rd-note,.spare-widget.rd-tiny .rd-fq,.spare-widget.rd-tiny .rd-eq{display:none}",
@@ -169,7 +174,7 @@ window.T = window.T || function (ko) { return ko; };
     var now = document.createElement("div");
     now.className = "rd-panel rd-now";
     now.setAttribute("aria-live", "polite");
-    now.innerHTML = '<span class="rd-air"><i></i>ON AIR</span>' +
+    now.innerHTML = '<span class="rd-air"><i></i><span class="rd-air-on">ON AIR</span><span class="rd-air-cn">' + T("연결 중…", "CONNECTING…") + '</span></span>' +
         '<div class="rd-name"></div><div class="rd-fq"></div>' +
         '<div class="rd-eq" aria-hidden="true"><b></b><b></b><b></b><b></b><b></b><b></b><b></b></div>' +
         '<div class="rd-row">' +
@@ -182,7 +187,7 @@ window.T = window.T || function (ko) { return ko; };
 
     /* ---------- 상태 ---------- */
     var win = null, cur = null, watch = null;
-    var backId = null, idleT = null;              // 폰: 방송사 페이지에서 '뒤로' 왔을 때 표시할 채널 · 5초 타이머
+    var backId = null, idleT = null;              // 폰: 방송사 페이지에서 '뒤로' 왔을 때 표시할 채널 · 10초 타이머
 
     function openMenu() {
         box.classList.add("rd-menu");
@@ -193,7 +198,11 @@ window.T = window.T || function (ko) { return ko; };
     }
     function closeMenu() { box.classList.remove("rd-menu"); clearTimeout(idleT); idleT = null; }
 
-    function showPlaying(s) {
+    var CONN_MS = 4000, connT = null;   // "연결 중…" 보여 주는 시간 (방송사 창의 실제 버퍼링은 알 수 없어서 흉내)
+    function showPlaying(s, already) {
+        clearTimeout(connT);
+        if (already) now.classList.remove("rd-conn");
+        else { now.classList.add("rd-conn"); connT = setTimeout(function () { now.classList.remove("rd-conn"); }, CONN_MS); }
         cur = s;
         now.style.setProperty("--rd-c", s.color);
         now.querySelector(".rd-name").textContent = name(s);
@@ -219,13 +228,13 @@ window.T = window.T || function (ko) { return ko; };
         cur = null;
         clearNow();
         box.classList.remove("rd-playing");
-        /* PC (12-05 21:0x): 플레이어가 닫히면(창을 닫거나 [끄기]) 채널 목록을 5초 보여 줌 → 다른 채널을 안 고르면 졸라맨 */
+        /* PC (12-05 21:0x): 플레이어가 닫히면(창을 닫거나 [끄기]) 채널 목록을 10초 보여 줌 → 다른 채널을 안 고르면 졸라맨 */
         if (was && !isPhone()) { backId = was.id; openMenu(); armIdle(); }
         btn.title = T("인터넷 라디오 듣기 (방송사 공식 플레이어가 작은 창으로 열려요)", "Listen to US & UK radio (opens the station's official player in a small window)");
     }
 
     function play(s) {
-        if (box.classList.contains("rd-phone")) {          // 폰: 같은 탭에서 방송사 페이지로 (뒤로 오면 채널 목록 → 5초 뒤 졸라맨)
+        if (box.classList.contains("rd-phone")) {          // 폰: 같은 탭에서 방송사 페이지로 (뒤로 오면 채널 목록 → 10초 뒤 졸라맨)
             try { sessionStorage.setItem(BACK_KEY, JSON.stringify({ id: s.id, t: Date.now() })); } catch (e) {}
             closeMenu();
             location.href = s.url;
@@ -317,11 +326,12 @@ window.T = window.T || function (ko) { return ko; };
     if (mq) { if (mq.addEventListener) mq.addEventListener("change", place); else if (mq.addListener) mq.addListener(place); }
     place();
 
-    /* 폰: 방송사 페이지에서 '뒤로' 오면 졸라맨 대신 채널 목록(듣던 채널 표시) → 5초 동안 입력이 없으면 졸라맨 (12-05 21:0x)
+    /* 폰: 방송사 페이지에서 '뒤로' 오면 졸라맨 대신 채널 목록(듣던 채널 표시) → 10초 동안 입력이 없으면 졸라맨 (12-05 21:0x, 21:12 5초→10초)
        페이지가 새로 열릴 때와, 폰 브라우저가 이전 화면을 그대로 되살릴 때(pageshow persisted) 둘 다 확인 */
+    var IDLE_MS = 10000;   // 채널 목록을 보여 주는 시간 (12-05 21:12 5초 → 10초)
     function armIdle() {
         clearTimeout(idleT);
-        idleT = setTimeout(function () { idleT = null; closeMenu(); }, 5000);
+        idleT = setTimeout(function () { idleT = null; closeMenu(); }, IDLE_MS);
     }
     function checkBack() {
         var v = null;
@@ -331,7 +341,7 @@ window.T = window.T || function (ko) { return ko; };
         openMenu();
         armIdle();
     }
-    ["touchstart", "pointerdown", "mousemove", "keydown", "wheel"].forEach(function (ev) {   // 칸 안에서 손가락·마우스·키 입력이 있으면 5초 다시 셈
+    ["touchstart", "pointerdown", "mousemove", "keydown", "wheel"].forEach(function (ev) {   // 칸 안에서 손가락·마우스·키 입력이 있으면 10초 다시 셈
         box.addEventListener(ev, function () { if (idleT) armIdle(); }, { passive: true });
     });
     window.addEventListener("pageshow", function (e) { if (e.persisted) checkBack(); });
@@ -360,7 +370,7 @@ window.T = window.T || function (ko) { return ko; };
             return;
         }
         win = w;
-        showPlaying(s);
+        showPlaying(s, true);   // 언어를 바꿔 돌아온 것 → 이미 소리 나는 중이라 "연결 중" 없이
     })();
 
     box._radio = { play: play, stop: stop, stations: STATIONS };   // (점검용)
