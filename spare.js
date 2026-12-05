@@ -218,7 +218,7 @@ window.T = window.T || function (ko) { return ko; };   /* lang.js가 없어도 �
     tableMug.setAttribute("transform", "translate(57.6 54.2)");
 
     /* 말풍선 글자는 장면이 정해진 뒤 아래에서 만듦 */
-    var zzz = ["z", "z", "Z"].map(function (s, i) { return txt(root, s, 0, 0, 4 + i * 1.2); });
+    var zzz = ["Z", "Z", "Z"].map(function (s, i) { return txt(root, s, 0, 0, 9 + i * 3, { "font-family": "'Arial Black', 'Segoe UI', Arial, sans-serif", "font-weight": 900, stroke: "#d62839", "stroke-width": 2.4, "paint-order": "stroke" }); });   // 12-05 23:1x 크고 진하게 (9·12·15)   // 12-05 22:4x 더 크게 (예전 4~6.4)
 
     box.appendChild(wrap);
 
@@ -354,7 +354,7 @@ window.T = window.T || function (ko) { return ko; };   /* lang.js가 없어도 �
         var m = sitPose({ lean: lerp(-10, -15, d) + 0.6 * br, hdx: lerp(0, 0.8, d), hdy: lerp(0, 2.0, d) + 0.3 * br,
             smile: 1, hold: 1, sleep: smooth((u - 1.4) / 0.8), A: lerpArr([28, 62], [10, 20], d) });
         setArm(m, "B", lerp(MUG_REST[0], MUG_LAP[0], d), lerp(MUG_REST[1], MUG_LAP[1], d), "low");
-        return { m: m, zzz: smooth((u - 3.0) / 0.6) };
+        return { m: m, zzz: smooth((u - 1.8) / 0.3) };
     }
 
     var SCENES = [
@@ -523,13 +523,15 @@ window.T = window.T || function (ko) { return ko; };   /* lang.js가 없어도 �
             steam.setAttribute("opacity", (1 - m[15] * 0.6).toFixed(2));
         }
 
-        // Zzz
+        // Zzz: 머리 오른쪽 위로 계단처럼 Z·Z·Z가 하나씩 진하게 나타났다가 함께 사라짐 (2.4초마다 반복, 12-05 23:1x)
+        var zc = (t % 2.4) / 2.4;
         zzz.forEach(function (z, k) {
-            var a = S.zzz || 0, ph = ((t * 0.45) + k / 3) % 1;
+            var a = S.zzz || 0;
             if (!h || a <= 0) { z.setAttribute("opacity", 0); return; }
-            z.setAttribute("x", (h.hx + 3 + ph * 9 + k).toFixed(1));
-            z.setAttribute("y", (h.hy - 6 - ph * 12).toFixed(1));
-            z.setAttribute("opacity", (a * fade * Math.sin(ph * Math.PI)).toFixed(2));
+            var on = clamp((zc - k * 0.18) / 0.06) * (1 - clamp((zc - 0.86) / 0.1));
+            z.setAttribute("x", (h.hx + 4 + k * 7).toFixed(1));
+            z.setAttribute("y", (h.hy - 4 - k * 8 - 1.2 * Math.sin(t * 3 + k)).toFixed(1));
+            z.setAttribute("opacity", (a * fade * on).toFixed(2));
         });
 
         // 글자
