@@ -49,7 +49,7 @@ window.T = window.T || function (ko) { return ko; };   /* lang.js가 없어도 �
     var clip = mk("clipPath", { id: "spWinClip" }, defs);
     mk("rect", { x: 59, y: 17, width: 42, height: 36 }, clip);
     var clip2 = mk("clipPath", { id: "spLivClip" }, defs);
-    mk("rect", { x: 19, y: 7, width: 60, height: 17 }, clip2);
+    mk("rect", { x: 26, y: 4, width: 86, height: 25 }, clip2);   // 12-06 20시 거실 창 2배 (예전 x19 y7 60×17)
     var root = mk("g", { fill: "none", stroke: "#fff", "stroke-width": 2.2, "stroke-linecap": "round", "stroke-linejoin": "round" }, svg);
 
     function layer(paths, sw) {
@@ -126,7 +126,7 @@ window.T = window.T || function (ko) { return ko; };   /* lang.js가 없어도 �
 
     /* ④~⑧ 거실 (12-05 21:4x 배치: 왼쪽부터 소파 · 트리 · 선반 위 턴테이블 · 벽난로, 벽에 큰 유리창) */
     var bgLiving = layer([FLOOR,
-        "M18 6 H80 V25 H18 Z M38.7 6 V25 M59.3 6 V25", "M16 25 H82",                          // 큰 유리창 (3칸) + 창턱
+        "M25 3 H113 V30 H25 Z M54.3 3 V30 M83.7 3 V30", "M23 30 H115",                        // 큰 유리창 (3칸) + 창턱 — 12-06 20시 넓이 2배 (예전 62×19 → 88×27, 소파 머리 피해 오른쪽으로)
         "M9 60 V41 M9 60 H30 M11 60 V70 M28 60 V70 M30 60 V52 M9 41 q1.5 -1.5 3 0",            // 소파 (맨 왼쪽)
         "M45 31 L39 40 H51 Z M45 36 L37 49 H53 Z M45 44 L35 60 H55 Z M43 60 V65 H47 V60",    // 트리
         "M33 70 V64 H40 V70 M36.5 64 V70 M33 67 H40 M35 64 q1.5 -2 1.5 0 q0 -2 1.5 0",        // 선물 상자
@@ -135,9 +135,9 @@ window.T = window.T || function (ko) { return ko; };   /* lang.js가 없어도 �
         "M84 70 V44 H106 V70 M82 44 H108 M88 70 V57 Q95 49 102 57 V70 M89 69 H101",          // 벽난로
         "M89 44 V48 H91 V50 H88 M99 44 V48 H101 V50 H98"]);                                   // 양말
     var livOut = mk("g", { "clip-path": "url(#spLivClip)" }, bgLiving);
-    mk("path", { d: "M18 22 L26 17 L34 22 M60 23 L68 17.5 L76 23", "stroke-width": 0.8 }, livOut);   // 창밖 지붕
+    mk("path", { d: "M29 27 L40 20 L51 27 M86 28 L97 20.5 L108 28", "stroke-width": 0.8 }, livOut);   // 창밖 지붕 (12-06 20시 큰 창에 맞춤)
     var flakes2 = [];
-    for (var fj = 0; fj < 16; fj++) flakes2.push({ el: dot(livOut, 0, 0, fj % 3 ? 0.5 : 0.75), i: fj });
+    for (var fj = 0; fj < 22; fj++) flakes2.push({ el: dot(livOut, 0, 0, fj % 3 ? 0.5 : 0.75), i: fj });
     mk("path", { d: "M45 26.6 l0.9 2 2.1 0.2 -1.6 1.4 0.5 2.1 -1.9 -1.1 -1.9 1.1 0.5 -2.1 -1.6 -1.4 2.1 -0.2 Z", fill: "#fff", "stroke-width": 0.6 }, bgLiving);   // 별
     [[42, 39], [48, 38], [40, 47], [45, 45], [50, 47], [38, 57], [43, 54], [48, 57], [52, 55]].forEach(function (q, i) {
         bulbs.push({ el: dot(bgLiving, q[0], q[1], 0.85), ph: i * 1.9, sp: 2.8 });
@@ -472,8 +472,8 @@ window.T = window.T || function (ko) { return ko; };   /* lang.js가 없어도 �
         // 거실 창밖 눈
         if (al.living > 0) {
             flakes2.forEach(function (f) {
-                var x = 19 + ((f.i * 11.3 + Math.sin(t * 0.8 + f.i) * 2) % 60 + 60) % 60;
-                var y = 7 + ((t * (3.2 + (f.i % 3) * 0.8) + f.i * 5.3) % 18);
+                var x = 26 + ((f.i * 11.3 + Math.sin(t * 0.8 + f.i) * 2) % 86 + 86) % 86;   // 12-06 20시 큰 창 (예전 19+60)
+                var y = 4 + ((t * (3.2 + (f.i % 3) * 0.8) + f.i * 5.3) % 25);              // (예전 7+18)
                 f.el.setAttribute("cx", x.toFixed(1));
                 f.el.setAttribute("cy", y.toFixed(1));
             });
