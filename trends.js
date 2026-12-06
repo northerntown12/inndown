@@ -24,6 +24,9 @@
      번역이 없으면(AI 미연결·실패) 원문 그대로
    - 2026-12-07: PC에서 KR·US·JP 단추에 마우스를 올리면 그 나라 1~10위가 바로 펼쳐짐 (급상승·검색어 칸은 보고 있는 나라).
      한국어 홈에서 미국·일본 1~10위를 펼치면 칸 오른쪽 위에 다른 나라 단추(미국이면 JP, 일본이면 US) → 누르면 그 나라 1~10위
+   - 2026-12-07 06:1x: 펼친 칸은 마우스·손가락이 없으면 3초 뒤 닫힘. 보고 있는 나라 단추를 누르면 펼침 ⇄ 닫힘
+     (닫혀 있을 때 누르면 다시 펼침, 닫혀도 검색어 칸에는 그 나라 검색어가 하나씩 굴러감)
+   - 2026-12-07 06:15: 오른쪽 단추 더블클릭(US ↔ JP) 기능 삭제
    ========================================================= */
 (function () {
     "use strict";
@@ -33,7 +36,7 @@
 
     var ROLL_MS = 3000;            // 다음 검색어로 넘어가는 간격
     var BACK_MS = 10000;           // 다른 나라를 누른 뒤 원래 나라로 돌아오기까지 (10초, 12-01 18:00 5초→10초, 12-02 영문 홈도)
-    var CLOSE_MS = 5000;           // 펼친 1~10위: 마우스가 밖에 있거나 손가락이 떨어진 채 5초 지나면 닫힘 (12-02 10초, 12-06 16:24 5초)
+    var CLOSE_MS = 3000;           // 펼친 1~10위: 마우스가 밖에 있거나 손가락이 떨어진 채 3초 지나면 닫힘 (12-02 10초, 12-06 16:24 5초, 12-07 3초)
     var REFRESH_MS = 10 * 60000;   // 다시 받는 간격 (10분, 2026-11-29 30분→10분)
     var ROTATE_MS = 10000;         // 한국어 홈 오른쪽 단추 글자 US ↔ JP 바뀌는 간격 (10초, 2026-12-06 15:10 1분→10초)
 
@@ -211,10 +214,7 @@
         geo = away(); syncGeo();
         if (cache[geo] && Date.now() - cache[geo].at < REFRESH_MS) show(cache[geo]); else load(true);
     }
-    if (!en && awayBtn) awayBtn.addEventListener("dblclick", function (e) {
-        e.preventDefault(); e.stopPropagation();
-        swapAway();
-    });
+    /* 12-07 06:15: 오른쪽 단추 더블클릭으로 US ↔ JP 바꾸기는 삭제 (사용자 요청). 바꾸기는 펼친 칸 오른쪽 위 단추로 */
     /* 12-07: 펼친 미국·일본 칸 오른쪽 위 단추 → 다른 나라 1~10위 (펼친 채, 위 KR|US/JP 단추 글자도 같이 바뀜) */
     if (swapBtn) swapBtn.addEventListener("click", function (e) {
         e.preventDefault(); e.stopPropagation();
@@ -245,10 +245,13 @@
         if (b.getAttribute("data-geo") === geo) {
             /* 2026-12-01 18:54: 1~10위가 펼쳐진 상태에서 지금 보고 있는 나라(KR이든 US든)를 또 누르면 닫힘 */
             /* 12-06 16:2x: 오른쪽 단추(US/JP)는 0.3초 기다렸다 닫음 — 그사이 더블클릭이면 닫지 않고 다른 나라 1~10위로 바꿈 */
+            e.stopPropagation();
             if (!panel.hidden) {
-                e.stopPropagation();
-                if (!en && b === awayBtn) { clearTimeout(pendingClose); pendingClose = setTimeout(function () { setOpen(false); }, 300); }
-                else setOpen(false);
+                setOpen(false);   // 12-07 06:15: 더블클릭 기능을 빼서 US/JP도 바로 닫힘
+            } else {
+                /* 12-07 06:1x: 닫혀 있을 때 지금 나라 단추를 다시 누르면 1~10위를 다시 펼침 */
+                clearTimeout(pendingClose);
+                setOpen(true);
             }
             return;
         }
