@@ -340,3 +340,9 @@ html[lang^="en"] .tr-geo button.tr-count::after {
 .tr-orig { display: none; }
 .tr-q:hover .tr-has-orig .tr-tr, .tr-q:focus-visible .tr-has-orig .tr-tr { display: none; }
 .tr-q:hover .tr-has-orig .tr-orig, .tr-q:focus-visible .tr-has-orig .tr-orig { display: inline; }
+
+/* 2026-12-06 15:07 JP일 때 빨간 바탕·흰 글씨 (US는 파랑 그대로). 글자가 굴러갈 때 바탕색도 같이 바뀜 */
+.tr-geo-ko .tr-away { transition: background-color 0.45s; }
+.tr-geo-ko .tr-away[data-geo="JP"] { color: #fff; background: #c8102e; }
+.tr-geo-ko .tr-away[data-geo="JP"]:hover { background: #e01a3a; }
+.tr-geo-ko.tr-us-now .tr-away[data-geo="JP"] { background: #e01a3a; }
