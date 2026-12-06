@@ -22,11 +22,13 @@
      일본 검색어는 Worker가 붙인 한글 번역(ko)을 보여 주고, 마우스를 올리면 일본어 원문. 누르면 원문으로 구글 검색, N 없음.
      영문 홈의 한국 목록은 영어 번역(en)을 보여 주고, 마우스를 올리면 한글 원문. 누르면 한글 원문으로 구글 검색.
      번역이 없으면(AI 미연결·실패) 원문 그대로
-   - 2026-12-07: PC에서 KR·US·JP 단추에 마우스를 올리면 그 나라 1~10위가 바로 펼쳐짐 (급상승·검색어 칸은 보고 있는 나라).
+   - 2026-12-07: (06:3x에 바뀜) PC에서 KR·US·JP 단추에 마우스를 올리면 그 나라 1~10위가 바로 펼쳐짐.
      한국어 홈에서 미국·일본 1~10위를 펼치면 칸 오른쪽 위에 다른 나라 단추(미국이면 JP, 일본이면 US) → 누르면 그 나라 1~10위
    - 2026-12-07 06:1x: 펼친 칸은 마우스·손가락이 없으면 3초 뒤 닫힘. 보고 있는 나라 단추를 누르면 펼침 ⇄ 닫힘
      (닫혀 있을 때 누르면 다시 펼침, 닫혀도 검색어 칸에는 그 나라 검색어가 하나씩 굴러감)
    - 2026-12-07 06:15: 오른쪽 단추 더블클릭(US ↔ JP) 기능 삭제
+   - 2026-12-07 06:3x: 마우스를 올려 저절로 펼치는 건 "급상승"에만. 펼친 채 KR·US/JP를 누르면 펼친 채 그 나라로
+     (보고 있는 나라를 또 누르면 닫힘, 닫혀 있을 때 누르면 다시 펼침)
    ========================================================= */
 (function () {
     "use strict";
@@ -344,7 +346,6 @@
             pointerIn = true; clearTimeout(autoClose);
             clearTimeout(closeTimer);
             paused = true;
-            openTimer = setTimeout(function () { setOpen(true); }, 350);
         });
         bar.addEventListener("mouseleave", function () {
             pointerIn = false; armClose();
@@ -352,22 +353,13 @@
             /* 2026-12-01 18:44: 마우스가 떠나도 펼친 1~10위는 그대로 (닫기: ▾·이름표 다시 누르기, 바깥 누르기, Esc) */
             if (panel.hidden) paused = false;
         });
-        /* 2026-12-07: KR·US·JP 단추에 마우스를 올리면 그 나라로 바꾸고 1~10위를 펼침 (0.25초 머물면).
-           단추를 지나 검색어 칸으로 가면 그냥 보고 있는 나라를 펼침 */
-        var geoHover = null;
-        if (geoBox) geoBox.querySelectorAll("button[data-geo]").forEach(function (b) {
-            b.addEventListener("mouseenter", function () {
-                clearTimeout(openTimer); clearTimeout(geoHover);
-                geoHover = setTimeout(function () {
-                    switchTo(b.getAttribute("data-geo"));   // 오른쪽 단추는 그때 보이는 글자(US/JP)로
-                    setOpen(true);
-                }, 250);
-            });
-            b.addEventListener("mouseleave", function () {
-                clearTimeout(geoHover);
-                if (panel.hidden && pointerIn) { clearTimeout(openTimer); openTimer = setTimeout(function () { setOpen(true); }, 350); }
-            });
+        /* 2026-12-07 06:3x: 마우스를 올려서 저절로 펼치는 건 "급상승" 이름표에만 (0.35초 머물면).
+           검색어·나라 단추·▾에 올려도 안 펼침 (그 전 06:0x 판은 줄 어디든·나라 단추에 올리면 펼쳤음) */
+        btnLabel.addEventListener("mouseenter", function () {
+            clearTimeout(openTimer);
+            if (panel.hidden) openTimer = setTimeout(function () { setOpen(true); }, 350);
         });
+        btnLabel.addEventListener("mouseleave", function () { clearTimeout(openTimer); });
     }
     function switchTo(g) {
         if (!g || g === geo) return;
