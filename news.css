@@ -367,3 +367,24 @@ html[lang^="en"] .tr-geo button.tr-count::after {
     .tr-has-swap .tr-head { padding-right: 52px; }
     .tr-swap { top: 7px; font-size: 0.8rem; padding: 6px 12px; }
 }
+
+/* 2026-12-07 06:4x: 펼친 칸 가운데 위 제목 "한국 실시간 검색 순위" (나라 이름만 색: 한국 진청, 미국 파랑, 일본 빨강).
+   미국·일본 칸은 같은 줄 오른쪽 끝에 JP/US 단추. 폰은 아래 안내 줄의 "🔥 실시간 급상승 검색어"를 빼고 제목으로 */
+.tr-panel, .tr-panel.tr-has-swap { padding-top: 36px; }
+.tr-title {
+    position: absolute; top: 9px; left: 70px; right: 70px; margin: 0;
+    text-align: center; font-size: 0.9rem; font-weight: 800; color: #4a3b26; letter-spacing: 0.01em;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.tr-title-c { color: #0a2f8a; }
+.tr-title-c[data-geo="US"] { color: #073BA6; }
+.tr-title-c[data-geo="JP"] { color: #c8102e; }
+.tr-swap { top: 7px; }
+@media screen and (max-width: 768px), screen and (hover: none) and (pointer: coarse) and (max-width: 1000px) {
+    .tr-panel, .tr-panel.tr-has-swap { padding-top: 40px; }
+    .tr-title { top: 11px; left: 56px; right: 56px; font-size: 0.98rem; }
+    .tr-swap { top: 8px; }
+    .tr-has-swap .tr-head { padding-right: 2px; }
+    .tr-head-t { display: none; }
+    .tr-head-geo { font-size: 0.8rem; }
+}

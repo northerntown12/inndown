@@ -28,6 +28,8 @@
      (닫혀 있을 때 누르면 다시 펼침, 닫혀도 검색어 칸에는 그 나라 검색어가 하나씩 굴러감)
    - 2026-12-07 06:15: 오른쪽 단추 더블클릭(US ↔ JP) 기능 삭제
    - 2026-12-07 06:3x: 마우스를 올려 저절로 펼치는 건 "급상승"에만. 펼친 채 KR·US/JP를 누르면 펼친 채 그 나라로
+   - 2026-12-07 06:5x: 폰에서 "급상승"을 눌러 연 것도 마우스로 연 것과 같게 (한국 목록, KR 눌러도 안 닫힘)
+   - 2026-12-07 06:4x: 펼친 칸 가운데 위에 "한국/미국/일본 실시간 검색 순위" 제목
    - 2026-12-07 06:4x: "급상승"으로 저절로 열리면 늘 한국 목록. 그 상태에서 KR을 눌러도 안 닫힘(한 번 더 누르면 닫힘).
      닫혀 있을 때 나라 단추를 누르면 그 나라 1~10위가 펼쳐지고, 같은 단추를 또 누르면 닫힘
    ========================================================= */
@@ -145,6 +147,7 @@
             /* 2026-12-01 18:24: 폰에서 🔥(급상승)을 누르면 펼친 칸 맨 위에 안내 (PC에서는 안 보임, news.css .tr-head) */
             '<p class="tr-head"><span class="tr-head-t">🔥 ' + T("실시간 급상승 검색어", "Trending searches now") + '</span><span class="tr-head-geo"></span>' +
             '<a class="tr-head-by" href="https://trends.google.com/trending?geo=KR" target="_blank" rel="noopener noreferrer">Google Trends</a></p>' +
+            '<p class="tr-title" aria-live="polite"></p>' +   /* 12-07 06:4x: 칸 가운데 위 "한국 실시간 검색 순위" */
             (en ? "" : '<button type="button" class="tr-swap" hidden></button>') +   /* 12-07: 미국 칸이면 JP, 일본 칸이면 US */
             '<ol class="tr-top"></ol>' +
             '<p class="tr-note"><span class="tr-note-t"></span>' +
@@ -280,8 +283,10 @@
         items.forEach(function (it, i) { t += rowHtml(it, i, "li"); });
         top.innerHTML = t;
         elTime.textContent = timeLabel(data.updated) + " " + T("기준 · ", "· ");
-        bar.querySelector(".tr-head-geo").textContent = " · " + (geo === "US" ? T("미국", "US") : geo === "JP" ? "일본" : T("한국", "Korea")) + " · " + timeLabel(data.updated) + T(" 기준", "");
+        bar.querySelector(".tr-head-geo").textContent = T(timeLabel(data.updated) + " 기준", "Updated " + timeLabel(data.updated));   // 12-07: 나라는 가운데 제목에 있어서 시각만 (폰)
         bar.querySelector(".tr-note-t").innerHTML = noteText(items);
+        var gName = geo === "US" ? T("미국", "US") : geo === "JP" ? T("일본", "Japan") : T("한국", "Korea");
+        bar.querySelector(".tr-title").innerHTML = '<span class="tr-title-c" data-geo="' + geo + '">' + esc(gName) + "</span> " + T("실시간 검색 순위", "Trending Searches");
         idx = 0;
         shownGeo = geo;
         setPos(false);
@@ -335,7 +340,13 @@
     }
     function toggle() { var o = panel.hidden; setOpen(o); if (o) openBy = "btn"; }
     btnMore.addEventListener("click", function (e) { e.stopPropagation(); toggle(); });
-    btnLabel.addEventListener("click", function (e) { e.stopPropagation(); toggle(); });
+    /* 12-07 06:5x: "급상승"을 눌러 열어도(폰) 마우스를 올려 연 것과 같게 — 한국 목록, KR을 눌러도 안 닫힘 */
+    btnLabel.addEventListener("click", function (e) {
+        e.stopPropagation();
+        if (!panel.hidden) { setOpen(false); return; }
+        clearTimeout(openTimer);
+        switchTo(HOME); setOpen(true); openBy = "hover";
+    });
     document.addEventListener("click", function (e) { if (!panel.hidden && !bar.contains(e.target)) setOpen(false); });
     document.addEventListener("keydown", function (e) { if (e.key === "Escape" && !panel.hidden) { setOpen(false); btnMore.focus(); } });
 
