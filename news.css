@@ -388,3 +388,7 @@ html[lang^="en"] .tr-geo button.tr-count::after {
     .tr-head-t { display: none; }
     .tr-head-geo { font-size: 0.8rem; }
 }
+
+/* 2026-12-07 06:5x: 제목의 나라 이름(한국·미국·일본 / Korea·US·Japan)이 가늘게 보이던 것 → 다른 css의 * { font-weight: normal } 때문에
+   굵기를 물려받지 못했음. "실시간 검색 순위"와 같은 800으로 */
+.tr-title .tr-title-c { font-weight: 800; }
