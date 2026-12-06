@@ -317,3 +317,26 @@ html[lang^="en"] .tr-geo button.tr-count::after {
     animation: trBack 10s linear forwards;
 }
 @media (prefers-reduced-motion: reduce) { html[lang^="en"] .tr-geo button.tr-count::after { animation: none; display: none; } }
+
+/* 2026-12-06 ① 맨 오른쪽 ▾ 칸을 절반으로 (PC 42 → 22px, 폰 44 → 24px), 삼각형도 칸에 맞게 조금 작게 */
+.tr-more { width: 22px; }
+.tr-more::before { width: 10px; height: 6px; }
+@media screen and (max-width: 768px), screen and (hover: none) and (pointer: coarse) and (max-width: 1000px) {
+    .tr-more { width: 24px; }
+    .tr-more::before { width: 11px; height: 7px; }
+}
+
+/* 2026-12-06 ② 한국어 홈 [KR | US/JP]: 오른쪽 단추 글자가 1분마다 위로 굴러가며 US ↔ JP (trends.js ROTATE_MS)
+   US·JP 모두 파란 바탕·흰 글씨, 누르면 10초 동안 그 나라 → 한국 (흰 막대 줄어듦) */
+.tr-geo-ko .tr-away { color: #fff; background: #073BA6; position: relative; }
+.tr-geo-ko .tr-away:hover { background: #0a4cc9; }
+.tr-geo-ko.tr-us-now .tr-away { background: #0a4cc9; box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.55); }
+.tr-away-win { display: block; height: 1em; overflow: hidden; }
+.tr-away-list { display: block; will-change: transform; }
+.tr-away-list > span { display: block; height: 1em; line-height: 1; text-align: center; }
+.tr-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+/* 2026-12-06 ③ 번역된 검색어 (일본 → 한글, 영문 홈의 한국 → 영어): 평소엔 번역, 마우스를 올리면 원문 */
+.tr-orig { display: none; }
+.tr-q:hover .tr-has-orig .tr-tr, .tr-q:focus-visible .tr-has-orig .tr-tr { display: none; }
+.tr-q:hover .tr-has-orig .tr-orig, .tr-q:focus-visible .tr-has-orig .tr-orig { display: inline; }

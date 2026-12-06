@@ -17,6 +17,11 @@
      한국어 홈은 고른 나라를 기억하지 않음. 받은 목록은 나라별로 잠시 보관해서 돌아올 때 바로 보임
    - 2026-12-02: ① 펼친 1~10위는 마우스가 줄 밖에 있거나(PC) 손가락이 떨어져 있으면(폰) 10초 뒤 저절로 닫힘 (CLOSE_MS)
      ② 영문 홈도 한국어 홈처럼: 기본 US, KR을 누르면 한국 검색어를 10초 보여 주고 저절로 US로 (고른 나라 기억 안 함)
+   - 2026-12-06: 한국어 홈 [KR | US/JP] — 오른쪽 단추 글자가 1분마다(ROTATE_MS) US ↔ JP로 위아래로 굴러가며 바뀜.
+     보이는 나라를 누르면 그 나라 검색어 10초 → 한국으로 (해외를 보는 동안은 글자 안 바뀜, 돌아와도 글자 그대로).
+     일본 검색어는 Worker가 붙인 한글 번역(ko)을 보여 주고, 마우스를 올리면 일본어 원문. 누르면 원문으로 구글 검색, N 없음.
+     영문 홈의 한국 목록은 영어 번역(en)을 보여 주고, 마우스를 올리면 한글 원문. 누르면 한글 원문으로 구글 검색.
+     번역이 없으면(AI 미연결·실패) 원문 그대로
    ========================================================= */
 (function () {
     "use strict";
@@ -28,6 +33,7 @@
     var BACK_MS = 10000;           // 다른 나라를 누른 뒤 원래 나라로 돌아오기까지 (10초, 12-01 18:00 5초→10초, 12-02 영문 홈도)
     var CLOSE_MS = 10000;          // 펼친 1~10위: 마우스가 밖에 있거나 손가락이 떨어진 채 10초 지나면 닫힘 (12-02)
     var REFRESH_MS = 10 * 60000;   // 다시 받는 간격 (10분, 2026-11-29 30분→10분)
+    var ROTATE_MS = 60000;         // 한국어 홈 오른쪽 단추 글자 US ↔ JP 바뀌는 간격 (1분, 2026-12-06)
 
     var bar = document.getElementById("trendBar");
     if (!bar) return;
@@ -38,7 +44,9 @@
     var en = (document.documentElement.lang || "").indexOf("en") === 0;
     function T(ko, e) { return en ? e : ko; }
     var HOME = en ? "US" : "KR";      // 기본 나라 (영문 홈 미국, 한국어 홈 한국)
-    var AWAY = en ? "KR" : "US";      // 잠깐 보는 나라 (10초 뒤 HOME으로)
+    var AWAYS = en ? ["KR"] : ["US", "JP"];   // 잠깐 보는 나라 (10초 뒤 HOME으로). 한국어 홈은 1분마다 US ↔ JP
+    var awayIdx = 0;
+    function away() { return AWAYS[awayIdx % AWAYS.length]; }
     var geo = HOME;                   // 2026-12-02: 영문 홈도 고른 나라를 기억하지 않음 (trendGeo.v1 안 씀)
     function srcUrl() { return "https://trends.google.com/trending?geo=" + geo; }
     var finePointer = window.matchMedia && window.matchMedia("(hover: hover) and (pointer: fine)").matches;
@@ -83,11 +91,23 @@
             return w.charAt(0).toUpperCase() + w.slice(1);
         }).join(" ");
     }
+    /* 2026-12-06: 번역 — 일본 목록은 한글(ko), 영문 홈의 한국 목록은 영어(en). 없으면 원문 */
+    function trOf(it) {
+        if (geo === "JP" && it.ko) return it.ko;
+        if (en && geo === "KR" && it.en) return it.en;
+        return "";
+    }
     function rowHtml(it, i, tag) {
+        var tr = nice(trOf(it)), orig = nice(it.q);   // 번역에 남은 영어 소문자도 "SUV 미니밴"처럼 (12-06)
+        var word = tr
+            ? '<span class="tr-word tr-has-orig"><span class="tr-tr">' + esc(tr) + '</span><span class="tr-orig" lang="' + (geo === "JP" ? "ja" : "ko") + '">' + esc(orig) + "</span></span>"
+            : '<span class="tr-word">' + esc(orig) + "</span>";
+        var tip = tr ? (geo === "JP" ? "일본어 원문: " + orig + " (누르면 원문으로 구글 검색)" : "Korean: " + orig + " (search Google in Korean)")
+                     : T("구글에서 검색: ", "Search Google: ") + orig;
         return "<" + tag + ' class="tr-item">' +
-            '<a class="tr-q" href="' + gUrl(nice(it.q)) + '" target="_blank" rel="noopener noreferrer" title="' + esc(T("구글에서 검색: ", "Search Google: ") + nice(it.q)) + '">' +
-            '<b class="tr-rank">' + (i + 1) + "</b><span class=\"tr-word\">" + esc(nice(it.q)) + "</span></a>" +
-            (en || geo === "US" ? "" : '<a class="tr-n" href="' + nUrl(nice(it.q)) + '" target="_blank" rel="noopener noreferrer" title="' + esc("네이버에서 검색: " + nice(it.q)) + '" aria-label="' + esc("네이버에서 검색: " + nice(it.q)) + '">N</a>') +
+            '<a class="tr-q" href="' + gUrl(orig) + '" target="_blank" rel="noopener noreferrer" title="' + esc(tip) + '">' +
+            '<b class="tr-rank">' + (i + 1) + "</b>" + word + "</a>" +
+            (en || geo !== "KR" ? "" : '<a class="tr-n" href="' + nUrl(nice(it.q)) + '" target="_blank" rel="noopener noreferrer" title="' + esc("네이버에서 검색: " + nice(it.q)) + '" aria-label="' + esc("네이버에서 검색: " + nice(it.q)) + '">N</a>') +
             "</" + tag + ">";
     }
     function timeLabel(iso) {
@@ -104,7 +124,8 @@
         "</button>" +
         '<div class="tr-roll" aria-live="off"><ul class="tr-list"></ul></div>' +
         (en ? '<span class="tr-geo" role="group" aria-label="Country"><button type="button" data-geo="US">US</button><button type="button" data-geo="KR">KR</button></span>'
-            : '<span class="tr-geo tr-geo-ko" role="group" aria-label="나라"><button type="button" data-geo="KR">KR</button><button type="button" data-geo="US">US</button></span>') +
+            : '<span class="tr-geo tr-geo-ko" role="group" aria-label="나라"><button type="button" data-geo="KR">KR</button>' +
+              '<button type="button" class="tr-away" data-geo="US"><span class="tr-away-win" aria-hidden="true"><span class="tr-away-list"><span>US</span><span>JP</span><span>US</span></span></span><span class="tr-sr">US</span></button></span>') +
         '<a class="tr-src" href="https://trends.google.com/trending?geo=KR" target="_blank" rel="noopener noreferrer" title="Data source: Google Trends"><span class="tr-time"></span><span class="tr-by">Google<span class="tr-by2"> ' + T("트렌드", "Trends") + "</span></span></a>" +
         '<button type="button" class="tr-more" aria-expanded="false" aria-controls="trendPanel" aria-label="' + T("1~10위 펼치기", "Show top 10") + '">▾</button>' +
         '<div class="tr-panel" id="trendPanel" hidden>' +
@@ -112,7 +133,7 @@
             '<p class="tr-head"><span class="tr-head-t">🔥 ' + T("실시간 급상승 검색어", "Trending searches now") + '</span><span class="tr-head-geo"></span>' +
             '<a class="tr-head-by" href="https://trends.google.com/trending?geo=KR" target="_blank" rel="noopener noreferrer">Google Trends</a></p>' +
             '<ol class="tr-top"></ol>' +
-            '<p class="tr-note">' + T("글자를 누르면 구글, <b>N</b>을 누르면 네이버에서 검색해요 · 10분마다 바뀌어요", "Tap a word to search it on Google · Updates every 10 minutes") +
+            '<p class="tr-note"><span class="tr-note-t"></span>' +
             ' · <a class="tr-src2" href="https://trends.google.com/trending?geo=KR" target="_blank" rel="noopener noreferrer">Data source: Google Trends</a></p>' +
         "</div>";
 
@@ -131,20 +152,40 @@
         bar.querySelector(".tr-head-by").href = srcUrl();
         if (!geoBox) return;
         geoBox.querySelectorAll("button").forEach(function (b) {
-            var on = b.getAttribute("data-geo") === geo;
+            var g = b.getAttribute("data-geo");
+            var on = g === geo;
             b.classList.toggle("on", on);
             b.setAttribute("aria-pressed", on ? "true" : "false");
-            b.title = en ? (b.getAttribute("data-geo") === "US" ? "Trending in the US" : "Trending in Korea (back to US in 10 s)")
-                         : (b.getAttribute("data-geo") === "US" ? "미국 검색어 보기 (10초 뒤 한국으로)" : "한국 검색어");
+            b.title = en ? (g === "US" ? "Trending in the US" : "Trending in Korea (back to US in 10 s)")
+                         : (g === "US" ? "미국 검색어 보기 (10초 뒤 한국으로)" : g === "JP" ? "일본 검색어 보기 (한글 번역, 10초 뒤 한국으로)" : "한국 검색어");
         });
-        if (!en) geoBox.classList.toggle("tr-us-now", geo === "US");
+        if (!en) geoBox.classList.toggle("tr-us-now", geo !== HOME);
     }
+    /* 2026-12-06 한국어 홈: 오른쪽 단추 글자 1분마다 US → JP → US … (위로 굴러감). 해외를 보는 동안은 안 바뀜 */
+    var awayBtn = geoBox ? geoBox.querySelector(en ? 'button[data-geo="KR"]' : ".tr-away") : null;
+    var awayList = geoBox ? geoBox.querySelector(".tr-away-list") : null;
+    function setAwayPos(anim) {
+        if (!awayList) return;
+        awayList.style.transition = anim && !reduce ? "transform 0.45s cubic-bezier(0.4, 0, 0.2, 1)" : "none";
+        awayList.style.transform = "translateY(" + (-(awayIdx % 3) * 100 / 3) + "%)";
+    }
+    function rotateAway() {
+        if (en || !awayBtn || geo !== HOME) return;
+        awayIdx = (awayIdx + 1) % 3;                // 0 US, 1 JP, 2 US(복제) → 0으로 순간 이동
+        setAwayPos(true);
+        if (awayIdx === 2) setTimeout(function () { awayIdx = 0; setAwayPos(false); }, reduce ? 0 : 480);
+        var g = away();
+        awayBtn.setAttribute("data-geo", g);
+        awayBtn.querySelector(".tr-sr").textContent = g;
+        syncGeo();
+    }
+    if (!en) setInterval(rotateAway, ROTATE_MS);
     /* 다른 나라(한국어 홈 US, 영문 홈 KR)는 10초만 보여 주고 원래 나라로 */
     var backTimer = null;
     function scheduleBack() {
         if (!geoBox || geo === HOME) return;
         clearTimeout(backTimer);
-        var b = geoBox.querySelector('button[data-geo="' + AWAY + '"]');
+        var b = awayBtn;
         /* 2026-12-01 18:27: ▾로 1~10위를 펼쳐 보는 동안은 10초 제한 없음 (닫으면 그때부터 다시 10초) */
         if (!panel.hidden) { b.classList.remove("tr-count"); return; }
         b.classList.remove("tr-count"); void b.offsetWidth; b.classList.add("tr-count");   // 줄어드는 막대 다시 시작
@@ -152,7 +193,7 @@
     }
     function goHome() {
         clearTimeout(backTimer);
-        geoBox.querySelector('button[data-geo="' + AWAY + '"]').classList.remove("tr-count");
+        awayBtn.classList.remove("tr-count");
         if (geo === HOME) return;
         geo = HOME; syncGeo();
         if (cache[HOME]) show(cache[HOME]); else load(true);
@@ -168,8 +209,8 @@
         e.stopPropagation();
         if (panel.hidden) paused = false;   // 단추를 눌러도 굴러가기는 계속
         if (b.getAttribute("data-geo") === HOME) { goHome(); return; }
-        geo = AWAY; syncGeo();
-        if (cache[AWAY] && Date.now() - cache[AWAY].at < REFRESH_MS) { show(cache[AWAY]); return; }
+        geo = b.getAttribute("data-geo"); syncGeo();
+        if (cache[geo] && Date.now() - cache[geo].at < REFRESH_MS) { show(cache[geo]); return; }
         load(true);
     });
     syncGeo();
@@ -190,7 +231,8 @@
         items.forEach(function (it, i) { t += rowHtml(it, i, "li"); });
         top.innerHTML = t;
         elTime.textContent = timeLabel(data.updated) + " " + T("기준 · ", "· ");
-        bar.querySelector(".tr-head-geo").textContent = " · " + (geo === "US" ? T("미국", "US") : T("한국", "Korea")) + " · " + timeLabel(data.updated) + T(" 기준", "");
+        bar.querySelector(".tr-head-geo").textContent = " · " + (geo === "US" ? T("미국", "US") : geo === "JP" ? "일본" : T("한국", "Korea")) + " · " + timeLabel(data.updated) + T(" 기준", "");
+        bar.querySelector(".tr-note-t").innerHTML = noteText(items);
         idx = 0;
         shownGeo = geo;
         setPos(false);
@@ -199,6 +241,14 @@
         scheduleBack();
     }
 
+    function noteText(list) {
+        var hasTr = list.some(function (it) { return !!trOf(it); });
+        if (en) return geo === "KR" && hasTr ? "English is machine-translated · Hover to see the Korean original · Tap to search Google in Korean · Updates every 10 minutes"
+                                             : "Tap a word to search it on Google · Updates every 10 minutes";
+        if (geo === "JP") return (hasTr ? "한글은 자동 번역이에요 · 마우스를 올리면 일본어 원문이 보이고, 누르면 원문으로 구글에서 검색해요" : "글자를 누르면 구글에서 검색해요") + " · 10분마다 바뀌어요";
+        if (geo === "US") return "글자를 누르면 구글에서 검색해요 · 10분마다 바뀌어요";
+        return "글자를 누르면 구글, <b>N</b>을 누르면 네이버에서 검색해요 · 10분마다 바뀌어요";
+    }
     function setPos(anim) {
         list.style.transition = anim && !reduce ? "transform 0.45s cubic-bezier(0.4, 0, 0.2, 1)" : "none";
         list.style.transform = "translateY(" + (-idx * 100 / (items.length + 1)) + "%)";
@@ -304,7 +354,7 @@
         lastTry = Date.now();
         var ctrl = curCtrl = window.AbortController ? new AbortController() : null;
         var tm = ctrl ? setTimeout(function () { ctrl.abort(); }, TIMEOUT_MS) : null;
-        fetch(url + (geo === "US" ? (url.indexOf("?") < 0 ? "?" : "&") + "geo=US" : ""), ctrl ? { cache: "no-store", signal: ctrl.signal } : { cache: "no-store" })
+        fetch(url + (geo !== "KR" ? (url.indexOf("?") < 0 ? "?" : "&") + "geo=" + geo : ""), ctrl ? { cache: "no-store", signal: ctrl.signal } : { cache: "no-store" })
             .then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
             .then(function (data) {
                 clearTimeout(tm);
@@ -324,7 +374,7 @@
                 if (my !== seq) return;
                 loading = false; curCtrl = null;
                 if (!items.length) { bar.hidden = true; return; }
-                if (reqGeo === AWAY) { if (geo === AWAY) goHome(); return; }   // 다른 나라 목록을 못 받으면 바로 원래 나라로
+                if (reqGeo !== HOME) { if (geo === reqGeo) goHome(); return; }   // 다른 나라 목록을 못 받으면 바로 원래 나라로
                 if (shownGeo !== geo) {   // 나라를 바꿨는데 못 받음 → 예전 나라 목록 대신 안내
                     clearInterval(timer); idx = 0; setPos(false);
                     list.innerHTML = '<li class="tr-item"><span class="tr-word tr-fail">' + T("잠시 뒤에 다시 시도해 주세요", "Couldn't load. Try again soon.") + "</span></li>";
