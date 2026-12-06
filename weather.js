@@ -341,13 +341,36 @@ window.T = window.T || function (ko) { return ko; };   /* lang.js가 없어도 �
     /* 오른쪽 작은 네모칸: 해당 지역의 아침 6시 예보
        - 지역 현지 시각이 06시 이전(자정~새벽)이면 "오늘"도 함께 보여줘요.
        - 그 외에는 "내일", "모레"만 보여줘요. */
+    /* 2026-12-07: "오늘" 칸은 그 지역 시각이 정확히 06:00이 되면 빠져요 (PC·폰 모두, 새로 받지 않아도).
+       예전엔 날씨를 새로 받을 때(10분마다)만 다시 그려서, PC가 잠들었거나 탭이 뒤에 있으면 6시가 지나도 남아 있었음.
+       지역 시각 = 지금 시각 + Open-Meteo의 utc_offset_seconds (current._off에 넣어 둠). 없으면(예전 저장본) 받은 시각 기준 */
+    var fcData = null, fcKey = "";
+    function localNow(current) {
+        if (current && typeof current._off === "number") {
+            var d = new Date(Date.now() + current._off * 1000);
+            var p2 = function (n) { return (n < 10 ? "0" : "") + n; };
+            return { date: d.getUTCFullYear() + "-" + p2(d.getUTCMonth() + 1) + "-" + p2(d.getUTCDate()), hour: d.getUTCHours() };
+        }
+        var t = String(current && current.time || "");
+        return { date: t.slice(0, 10), hour: parseInt(t.slice(11, 13), 10) };
+    }
+    function forecastKey(current) { var n = localNow(current); return n.date + "|" + (n.hour < 6 ? 1 : 0); }
+    setInterval(function () {   // 1초마다 "6시·자정을 넘었나"만 확인 (넘었을 때만 다시 그림)
+        if (fcData && forecastKey(fcData.current) !== fcKey) renderForecast(fcData.current, fcData.hourly);
+    }, 1000);
+    document.addEventListener("visibilitychange", function () {
+        if (!document.hidden && fcData && forecastKey(fcData.current) !== fcKey) renderForecast(fcData.current, fcData.hourly);
+    });
+
     function renderForecast(current, hourly) {
         hideTip();
         forecastEl.innerHTML = "";
+        fcData = { current: current, hourly: hourly };
+        fcKey = forecastKey(current);
 
-        var nowText = String(current.time || "");
-        var today = nowText.slice(0, 10);
-        var hour = parseInt(nowText.slice(11, 13), 10);
+        var ln = localNow(current);
+        var today = ln.date;
+        var hour = ln.hour;
 
         if (!/^\d{4}-\d{2}-\d{2}$/.test(today)) return;
 
@@ -631,6 +654,7 @@ window.T = window.T || function (ko) { return ko; };   /* lang.js가 없어도 �
             .then(function (data) {
                 if (myId !== requestId) return;      // 오래된 요청은 무시
                 if (!data || !data.current) throw new Error("no data");
+                if (typeof data.utc_offset_seconds === "number") data.current._off = data.utc_offset_seconds;   // 12-07: 지역 시각 계산용
                 render(place, data.current, data.hourly);
                 writeCache("weather", place, { current: data.current, hourly: data.hourly });
             })
