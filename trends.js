@@ -31,7 +31,7 @@
 
     var ROLL_MS = 3000;            // 다음 검색어로 넘어가는 간격
     var BACK_MS = 10000;           // 다른 나라를 누른 뒤 원래 나라로 돌아오기까지 (10초, 12-01 18:00 5초→10초, 12-02 영문 홈도)
-    var CLOSE_MS = 10000;          // 펼친 1~10위: 마우스가 밖에 있거나 손가락이 떨어진 채 10초 지나면 닫힘 (12-02)
+    var CLOSE_MS = 5000;           // 펼친 1~10위: 마우스가 밖에 있거나 손가락이 떨어진 채 5초 지나면 닫힘 (12-02 10초, 12-06 16:24 5초)
     var REFRESH_MS = 10 * 60000;   // 다시 받는 간격 (10분, 2026-11-29 30분→10분)
     var ROTATE_MS = 10000;         // 한국어 홈 오른쪽 단추 글자 US ↔ JP 바뀌는 간격 (10초, 2026-12-06 15:10 1분→10초)
 
@@ -185,10 +185,12 @@
         syncGeo();
     }
     var rotTimer = en ? null : setInterval(rotateAway, ROTATE_MS);
+    var pendingClose = null;   // 1~10위를 펼친 채 US/JP를 한 번 눌렀을 때 곧 닫힐 예정 (더블클릭이면 취소)
     /* 2026-12-06 15:2x: 오른쪽 단추를 더블클릭하면 US ↔ JP를 바로 바꾸고 그 나라 검색어를 보여 줌 (10초 뒤 한국으로).
        (첫 클릭에 잠깐 원래 나라가 보였다가 바로 바뀜) 바꾼 뒤 10초 주기는 처음부터 다시 */
     if (!en && awayBtn) awayBtn.addEventListener("dblclick", function (e) {
         e.preventDefault(); e.stopPropagation();
+        clearTimeout(pendingClose);   // 펼친 1~10위는 닫지 않고 그대로 → 바뀐 나라 1~10위가 보임
         rotateAway(true);
         clearInterval(rotTimer); rotTimer = setInterval(rotateAway, ROTATE_MS);
         if (panel.hidden) paused = false;
@@ -218,7 +220,12 @@
         if (!b) return;
         if (b.getAttribute("data-geo") === geo) {
             /* 2026-12-01 18:54: 1~10위가 펼쳐진 상태에서 지금 보고 있는 나라(KR이든 US든)를 또 누르면 닫힘 */
-            if (!panel.hidden) { e.stopPropagation(); setOpen(false); }
+            /* 12-06 16:2x: 오른쪽 단추(US/JP)는 0.3초 기다렸다 닫음 — 그사이 더블클릭이면 닫지 않고 다른 나라 1~10위로 바꿈 */
+            if (!panel.hidden) {
+                e.stopPropagation();
+                if (!en && b === awayBtn) { clearTimeout(pendingClose); pendingClose = setTimeout(function () { setOpen(false); }, 300); }
+                else setOpen(false);
+            }
             return;
         }
         e.stopPropagation();
