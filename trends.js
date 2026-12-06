@@ -102,10 +102,12 @@
     }
     function rowHtml(it, i, tag) {
         var tr = nice(trOf(it)), orig = nice(it.q);   // 번역에 남은 영어 소문자도 "SUV 미니밴"처럼 (12-06)
-        var word = tr
+        /* 12-06 15:35: 일본 검색어는 마우스를 올려도 일본어로 안 바뀜 (한글만). 영문 홈의 한국 목록은 그대로 올리면 한글 원문 */
+        var word = tr && geo === "JP" ? '<span class="tr-word">' + esc(tr) + "</span>"
+            : tr
             ? '<span class="tr-word tr-has-orig"><span class="tr-tr">' + esc(tr) + '</span><span class="tr-orig" lang="' + (geo === "JP" ? "ja" : "ko") + '">' + esc(orig) + "</span></span>"
             : '<span class="tr-word">' + esc(orig) + "</span>";
-        var tip = tr ? (geo === "JP" ? "일본어 원문: " + orig + " (누르면 한글 \"" + tr + "\"로 구글 검색)" : "Korean: " + orig + " (search Google in Korean)")
+        var tip = tr ? (geo === "JP" ? "구글에서 검색: " + tr : "Korean: " + orig + " (search Google in Korean)")
                      : T("구글에서 검색: ", "Search Google: ") + orig;
         return "<" + tag + ' class="tr-item">' +
             '<a class="tr-q" href="' + (geo === "JP" ? (tr ? gUrl(tr) : gUrlJa(orig)) : gUrl(orig))   /* 12-06 15:29: 일본 검색어는 한글 번역어로 검색 (한국 기사가 나옴), 번역 없으면 일본어 구글 */ + '" target="_blank" rel="noopener noreferrer" title="' + esc(tip) + '">' +
@@ -258,7 +260,7 @@
         var hasTr = list.some(function (it) { return !!trOf(it); });
         if (en) return geo === "KR" && hasTr ? "English is machine-translated · Hover to see the Korean original · Tap to search Google in Korean · Updates every 10 minutes"
                                              : "Tap a word to search it on Google · Updates every 10 minutes";
-        if (geo === "JP") return (hasTr ? "한글은 자동 번역이에요 · 마우스를 올리면 일본어 원문이 보이고, 누르면 한글로 구글에서 검색해요" : "글자를 누르면 구글에서 검색해요") + " · 10분마다 바뀌어요";
+        if (geo === "JP") return (hasTr ? "한글은 자동 번역이에요 · 누르면 한글로 구글에서 검색해요" : "글자를 누르면 구글에서 검색해요") + " · 10분마다 바뀌어요";
         if (geo === "US") return "글자를 누르면 구글에서 검색해요 · 10분마다 바뀌어요";
         return "글자를 누르면 구글, <b>N</b>을 누르면 네이버에서 검색해요 · 10분마다 바뀌어요";
     }
