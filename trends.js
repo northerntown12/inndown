@@ -53,6 +53,9 @@
     var reduce = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
     function gUrl(q) { return "https://www.google.com/search?q=" + encodeURIComponent(q); }
+    /* 2026-12-06 15:2x: 일본 검색어는 일본어 구글(hl=ja, gl=jp)로 → 페이지가 일본어로 표시돼서 크롬·엣지가 "한국어로 번역"을 띄움
+       (예전엔 한국어 화면에 일본어 결과가 섞여 브라우저가 번역할 페이지로 알아보지 못함) */
+    function gUrlJa(q) { return "https://www.google.com/search?q=" + encodeURIComponent(q) + "&hl=ja&gl=jp&ie=UTF-8"; }
     function nUrl(q) { return "https://search.naver.com/search.naver?query=" + encodeURIComponent(q); }
     function esc(s) {
         return String(s).replace(/[&<>"']/g, function (c) {
@@ -102,10 +105,10 @@
         var word = tr
             ? '<span class="tr-word tr-has-orig"><span class="tr-tr">' + esc(tr) + '</span><span class="tr-orig" lang="' + (geo === "JP" ? "ja" : "ko") + '">' + esc(orig) + "</span></span>"
             : '<span class="tr-word">' + esc(orig) + "</span>";
-        var tip = tr ? (geo === "JP" ? "일본어 원문: " + orig + " (누르면 원문으로 구글 검색)" : "Korean: " + orig + " (search Google in Korean)")
+        var tip = tr ? (geo === "JP" ? "일본어 원문: " + orig + " (누르면 한글 \"" + tr + "\"로 구글 검색)" : "Korean: " + orig + " (search Google in Korean)")
                      : T("구글에서 검색: ", "Search Google: ") + orig;
         return "<" + tag + ' class="tr-item">' +
-            '<a class="tr-q" href="' + gUrl(orig) + '" target="_blank" rel="noopener noreferrer" title="' + esc(tip) + '">' +
+            '<a class="tr-q" href="' + (geo === "JP" ? (tr ? gUrl(tr) : gUrlJa(orig)) : gUrl(orig))   /* 12-06 15:29: 일본 검색어는 한글 번역어로 검색 (한국 기사가 나옴), 번역 없으면 일본어 구글 */ + '" target="_blank" rel="noopener noreferrer" title="' + esc(tip) + '">' +
             '<b class="tr-rank">' + (i + 1) + "</b>" + word + "</a>" +
             (en || geo !== "KR" ? "" : '<a class="tr-n" href="' + nUrl(nice(it.q)) + '" target="_blank" rel="noopener noreferrer" title="' + esc("네이버에서 검색: " + nice(it.q)) + '" aria-label="' + esc("네이버에서 검색: " + nice(it.q)) + '">N</a>') +
             "</" + tag + ">";
@@ -169,8 +172,8 @@
         awayList.style.transition = anim && !reduce ? "transform 0.45s cubic-bezier(0.4, 0, 0.2, 1)" : "none";
         awayList.style.transform = "translateY(" + (-(awayIdx % 3) * 100 / 3) + "%)";
     }
-    function rotateAway() {
-        if (en || !awayBtn || geo !== HOME) return;
+    function rotateAway(force) {
+        if (en || !awayBtn || (geo !== HOME && !force)) return;
         awayIdx = (awayIdx + 1) % 3;                // 0 US, 1 JP, 2 US(복제) → 0으로 순간 이동
         setAwayPos(true);
         if (awayIdx === 2) setTimeout(function () { awayIdx = 0; setAwayPos(false); }, reduce ? 0 : 480);
@@ -179,7 +182,17 @@
         awayBtn.querySelector(".tr-sr").textContent = g;
         syncGeo();
     }
-    if (!en) setInterval(rotateAway, ROTATE_MS);
+    var rotTimer = en ? null : setInterval(rotateAway, ROTATE_MS);
+    /* 2026-12-06 15:2x: 오른쪽 단추를 더블클릭하면 US ↔ JP를 바로 바꾸고 그 나라 검색어를 보여 줌 (10초 뒤 한국으로).
+       (첫 클릭에 잠깐 원래 나라가 보였다가 바로 바뀜) 바꾼 뒤 10초 주기는 처음부터 다시 */
+    if (!en && awayBtn) awayBtn.addEventListener("dblclick", function (e) {
+        e.preventDefault(); e.stopPropagation();
+        rotateAway(true);
+        clearInterval(rotTimer); rotTimer = setInterval(rotateAway, ROTATE_MS);
+        if (panel.hidden) paused = false;
+        geo = away(); syncGeo();
+        if (cache[geo] && Date.now() - cache[geo].at < REFRESH_MS) show(cache[geo]); else load(true);
+    });
     /* 다른 나라(한국어 홈 US, 영문 홈 KR)는 10초만 보여 주고 원래 나라로 */
     var backTimer = null;
     function scheduleBack() {
@@ -245,7 +258,7 @@
         var hasTr = list.some(function (it) { return !!trOf(it); });
         if (en) return geo === "KR" && hasTr ? "English is machine-translated · Hover to see the Korean original · Tap to search Google in Korean · Updates every 10 minutes"
                                              : "Tap a word to search it on Google · Updates every 10 minutes";
-        if (geo === "JP") return (hasTr ? "한글은 자동 번역이에요 · 마우스를 올리면 일본어 원문이 보이고, 누르면 원문으로 구글에서 검색해요" : "글자를 누르면 구글에서 검색해요") + " · 10분마다 바뀌어요";
+        if (geo === "JP") return (hasTr ? "한글은 자동 번역이에요 · 마우스를 올리면 일본어 원문이 보이고, 누르면 한글로 구글에서 검색해요" : "글자를 누르면 구글에서 검색해요") + " · 10분마다 바뀌어요";
         if (geo === "US") return "글자를 누르면 구글에서 검색해요 · 10분마다 바뀌어요";
         return "글자를 누르면 구글, <b>N</b>을 누르면 네이버에서 검색해요 · 10분마다 바뀌어요";
     }
