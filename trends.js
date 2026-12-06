@@ -22,6 +22,8 @@
      일본 검색어는 Worker가 붙인 한글 번역(ko)을 보여 주고, 마우스를 올리면 일본어 원문. 누르면 원문으로 구글 검색, N 없음.
      영문 홈의 한국 목록은 영어 번역(en)을 보여 주고, 마우스를 올리면 한글 원문. 누르면 한글 원문으로 구글 검색.
      번역이 없으면(AI 미연결·실패) 원문 그대로
+   - 2026-12-07: PC에서 KR·US·JP 단추에 마우스를 올리면 그 나라 1~10위가 바로 펼쳐짐 (급상승·검색어 칸은 보고 있는 나라).
+     한국어 홈에서 미국·일본 1~10위를 펼치면 칸 오른쪽 위에 다른 나라 단추(미국이면 JP, 일본이면 US) → 누르면 그 나라 1~10위
    ========================================================= */
 (function () {
     "use strict";
@@ -137,6 +139,7 @@
             /* 2026-12-01 18:24: 폰에서 🔥(급상승)을 누르면 펼친 칸 맨 위에 안내 (PC에서는 안 보임, news.css .tr-head) */
             '<p class="tr-head"><span class="tr-head-t">🔥 ' + T("실시간 급상승 검색어", "Trending searches now") + '</span><span class="tr-head-geo"></span>' +
             '<a class="tr-head-by" href="https://trends.google.com/trending?geo=KR" target="_blank" rel="noopener noreferrer">Google Trends</a></p>' +
+            (en ? "" : '<button type="button" class="tr-swap" hidden></button>') +   /* 12-07: 미국 칸이면 JP, 일본 칸이면 US */
             '<ol class="tr-top"></ol>' +
             '<p class="tr-note"><span class="tr-note-t"></span>' +
             ' · <a class="tr-src2" href="https://trends.google.com/trending?geo=KR" target="_blank" rel="noopener noreferrer">Data source: Google Trends</a></p>' +
@@ -149,6 +152,7 @@
     var btnLabel = bar.querySelector(".tr-label");
     var elTime = bar.querySelector(".tr-time");
     var geoBox = bar.querySelector(".tr-geo");
+    var swapBtn = bar.querySelector(".tr-swap");
 
     /* 영문 홈: 미국 ⇄ 한국 */
     function syncGeo() {
@@ -165,6 +169,17 @@
                          : (g === "US" ? "미국 검색어 보기 (10초 뒤 한국으로)" : g === "JP" ? "일본 검색어 보기 (한글 번역, 10초 뒤 한국으로)" : "한국 검색어");
         });
         if (!en) geoBox.classList.toggle("tr-us-now", geo !== HOME);
+        if (swapBtn) {   /* 12-07: 펼친 칸 오른쪽 위 — 미국을 보면 JP, 일본을 보면 US */
+            var other = geo === "US" ? "JP" : geo === "JP" ? "US" : "";
+            swapBtn.hidden = !other;
+            panel.classList.toggle("tr-has-swap", !!other);
+            if (other) {
+                swapBtn.setAttribute("data-geo", other);
+                swapBtn.textContent = other;
+                swapBtn.title = other === "JP" ? "일본 검색어 전체 보기" : "미국 검색어 전체 보기";
+                swapBtn.setAttribute("aria-label", swapBtn.title);
+            }
+        }
     }
     /* 2026-12-06 한국어 홈: 오른쪽 단추 글자 1분마다 US → JP → US … (위로 굴러감). 해외를 보는 동안은 안 바뀜 */
     var awayBtn = geoBox ? geoBox.querySelector(en ? 'button[data-geo="KR"]' : ".tr-away") : null;
@@ -188,14 +203,23 @@
     var pendingClose = null;   // 1~10위를 펼친 채 US/JP를 한 번 눌렀을 때 곧 닫힐 예정 (더블클릭이면 취소)
     /* 2026-12-06 15:2x: 오른쪽 단추를 더블클릭하면 US ↔ JP를 바로 바꾸고 그 나라 검색어를 보여 줌 (10초 뒤 한국으로).
        (첫 클릭에 잠깐 원래 나라가 보였다가 바로 바뀜) 바꾼 뒤 10초 주기는 처음부터 다시 */
-    if (!en && awayBtn) awayBtn.addEventListener("dblclick", function (e) {
-        e.preventDefault(); e.stopPropagation();
+    function swapAway() {
         clearTimeout(pendingClose);   // 펼친 1~10위는 닫지 않고 그대로 → 바뀐 나라 1~10위가 보임
         rotateAway(true);
         clearInterval(rotTimer); rotTimer = setInterval(rotateAway, ROTATE_MS);
         if (panel.hidden) paused = false;
         geo = away(); syncGeo();
         if (cache[geo] && Date.now() - cache[geo].at < REFRESH_MS) show(cache[geo]); else load(true);
+    }
+    if (!en && awayBtn) awayBtn.addEventListener("dblclick", function (e) {
+        e.preventDefault(); e.stopPropagation();
+        swapAway();
+    });
+    /* 12-07: 펼친 미국·일본 칸 오른쪽 위 단추 → 다른 나라 1~10위 (펼친 채, 위 KR|US/JP 단추 글자도 같이 바뀜) */
+    if (swapBtn) swapBtn.addEventListener("click", function (e) {
+        e.preventDefault(); e.stopPropagation();
+        if (geo !== "US" && geo !== "JP") return;
+        swapAway();
     });
     /* 다른 나라(한국어 홈 US, 영문 홈 KR)는 10초만 보여 주고 원래 나라로 */
     var backTimer = null;
@@ -325,6 +349,29 @@
             /* 2026-12-01 18:44: 마우스가 떠나도 펼친 1~10위는 그대로 (닫기: ▾·이름표 다시 누르기, 바깥 누르기, Esc) */
             if (panel.hidden) paused = false;
         });
+        /* 2026-12-07: KR·US·JP 단추에 마우스를 올리면 그 나라로 바꾸고 1~10위를 펼침 (0.25초 머물면).
+           단추를 지나 검색어 칸으로 가면 그냥 보고 있는 나라를 펼침 */
+        var geoHover = null;
+        if (geoBox) geoBox.querySelectorAll("button[data-geo]").forEach(function (b) {
+            b.addEventListener("mouseenter", function () {
+                clearTimeout(openTimer); clearTimeout(geoHover);
+                geoHover = setTimeout(function () {
+                    switchTo(b.getAttribute("data-geo"));   // 오른쪽 단추는 그때 보이는 글자(US/JP)로
+                    setOpen(true);
+                }, 250);
+            });
+            b.addEventListener("mouseleave", function () {
+                clearTimeout(geoHover);
+                if (panel.hidden && pointerIn) { clearTimeout(openTimer); openTimer = setTimeout(function () { setOpen(true); }, 350); }
+            });
+        });
+    }
+    function switchTo(g) {
+        if (!g || g === geo) return;
+        clearTimeout(pendingClose);
+        if (g === HOME) { goHome(); return; }
+        geo = g; syncGeo();
+        if (cache[geo] && Date.now() - cache[geo].at < REFRESH_MS) show(cache[geo]); else load(true);
     }
     /* 2026-12-01 18:44: 폰에서 1~10위 위를 손가락으로 누르거나 밀면 그 줄에 살구색 막대가 따라다님
        (PC는 마우스 :hover로 이미 따라다님). 손을 떼도 마지막 줄은 칠해 둠, 닫으면 지움 */
