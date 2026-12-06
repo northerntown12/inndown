@@ -28,7 +28,8 @@
      (닫혀 있을 때 누르면 다시 펼침, 닫혀도 검색어 칸에는 그 나라 검색어가 하나씩 굴러감)
    - 2026-12-07 06:15: 오른쪽 단추 더블클릭(US ↔ JP) 기능 삭제
    - 2026-12-07 06:3x: 마우스를 올려 저절로 펼치는 건 "급상승"에만. 펼친 채 KR·US/JP를 누르면 펼친 채 그 나라로
-     (보고 있는 나라를 또 누르면 닫힘, 닫혀 있을 때 누르면 다시 펼침)
+   - 2026-12-07 06:4x: "급상승"으로 저절로 열리면 늘 한국 목록. 그 상태에서 KR을 눌러도 안 닫힘(한 번 더 누르면 닫힘).
+     닫혀 있을 때 나라 단추를 누르면 그 나라 1~10위가 펼쳐지고, 같은 단추를 또 누르면 닫힘
    ========================================================= */
 (function () {
     "use strict";
@@ -241,28 +242,25 @@
         geo = HOME; syncGeo();
         if (cache[HOME]) show(cache[HOME]); else load(true);
     }
+    /* 2026-12-07 06:4x: 나라 단추 누르기
+       - 닫혀 있으면: 그 나라 1~10위를 펼침
+       - 펼쳐 있고 다른 나라: 펼친 채 그 나라로
+       - 펼쳐 있고 보고 있는 나라: "급상승"에 마우스를 올려 저절로 열린 것이면 닫지 않고 그대로, 그 외(단추·▾로 연 것)는 닫힘 */
+    var openBy = "";   // "hover" = 급상승에 마우스를 올려 저절로 열림, "btn" = 단추·▾·이름표를 눌러 엶
     if (geoBox) geoBox.addEventListener("click", function (e) {
         var b = e.target.closest("button[data-geo]");
         if (!b) return;
-        if (b.getAttribute("data-geo") === geo) {
-            /* 2026-12-01 18:54: 1~10위가 펼쳐진 상태에서 지금 보고 있는 나라(KR이든 US든)를 또 누르면 닫힘 */
-            /* 12-06 16:2x: 오른쪽 단추(US/JP)는 0.3초 기다렸다 닫음 — 그사이 더블클릭이면 닫지 않고 다른 나라 1~10위로 바꿈 */
-            e.stopPropagation();
-            if (!panel.hidden) {
-                setOpen(false);   // 12-07 06:15: 더블클릭 기능을 빼서 US/JP도 바로 닫힘
-            } else {
-                /* 12-07 06:1x: 닫혀 있을 때 지금 나라 단추를 다시 누르면 1~10위를 다시 펼침 */
-                clearTimeout(pendingClose);
-                setOpen(true);
-            }
+        e.stopPropagation();
+        var g = b.getAttribute("data-geo");
+        clearTimeout(pendingClose);
+        if (panel.hidden) { switchTo(g); setOpen(true); openBy = "btn"; return; }
+        if (g === geo) {
+            if (openBy === "hover") { openBy = "btn"; return; }   // 저절로 열린 상태에서 누르면 그대로 (한 번 더 누르면 닫힘)
+            setOpen(false);
             return;
         }
-        e.stopPropagation();
-        if (panel.hidden) paused = false;   // 단추를 눌러도 굴러가기는 계속
-        if (b.getAttribute("data-geo") === HOME) { goHome(); return; }
-        geo = b.getAttribute("data-geo"); syncGeo();
-        if (cache[geo] && Date.now() - cache[geo].at < REFRESH_MS) { show(cache[geo]); return; }
-        load(true);
+        switchTo(g);
+        openBy = "btn";
     });
     syncGeo();
 
@@ -335,7 +333,7 @@
         if (!open && typeof setHot === "function") setHot(null);
         if (geo !== HOME) scheduleBack();   // 펼치면 멈추고, 닫으면 다시 10초
     }
-    function toggle() { setOpen(panel.hidden); }
+    function toggle() { var o = panel.hidden; setOpen(o); if (o) openBy = "btn"; }
     btnMore.addEventListener("click", function (e) { e.stopPropagation(); toggle(); });
     btnLabel.addEventListener("click", function (e) { e.stopPropagation(); toggle(); });
     document.addEventListener("click", function (e) { if (!panel.hidden && !bar.contains(e.target)) setOpen(false); });
@@ -357,7 +355,8 @@
            검색어·나라 단추·▾에 올려도 안 펼침 (그 전 06:0x 판은 줄 어디든·나라 단추에 올리면 펼쳤음) */
         btnLabel.addEventListener("mouseenter", function () {
             clearTimeout(openTimer);
-            if (panel.hidden) openTimer = setTimeout(function () { setOpen(true); }, 350);
+            /* 12-07 06:4x: 저절로 열릴 땐 늘 한국 검색어 (영문 홈은 미국) */
+            if (panel.hidden) openTimer = setTimeout(function () { switchTo(HOME); setOpen(true); openBy = "hover"; }, 350);
         });
         btnLabel.addEventListener("mouseleave", function () { clearTimeout(openTimer); });
     }
