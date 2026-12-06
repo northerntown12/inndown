@@ -274,7 +274,7 @@ window.T = window.T || function (ko) { return ko; };
 
     btn.addEventListener("click", function (e) {
         e.stopPropagation();
-        if (box.classList.contains("rd-menu")) closeMenu(); else openMenu();
+        if (box.classList.contains("rd-menu")) closeMenu(); else { openMenu(); armIdle(OPEN_IDLE_MS); }
     });
     list.querySelector(".rd-x").addEventListener("click", closeMenu);
     list.addEventListener("click", function (e) {
@@ -283,7 +283,7 @@ window.T = window.T || function (ko) { return ko; };
         var id = b.getAttribute("data-id");
         for (var i = 0; i < STATIONS.length; i++) if (STATIONS[i].id === id) play(STATIONS[i]);
     });
-    now.querySelector(".rd-chg").addEventListener("click", openMenu);
+    now.querySelector(".rd-chg").addEventListener("click", function () { openMenu(); armIdle(OPEN_IDLE_MS); });
     now.querySelector(".rd-stop").addEventListener("click", function () { stop(false); });
     document.addEventListener("keydown", function (e) { if (e.key === "Escape") closeMenu(); });
     document.addEventListener("click", function (e) {
@@ -330,10 +330,15 @@ window.T = window.T || function (ko) { return ko; };
 
     /* 폰: 방송사 페이지에서 '뒤로' 오면 졸라맨 대신 채널 목록(듣던 채널 표시) → 10초 동안 입력이 없으면 졸라맨 (12-05 21:0x, 21:12 5초→10초)
        페이지가 새로 열릴 때와, 폰 브라우저가 이전 화면을 그대로 되살릴 때(pageshow persisted) 둘 다 확인 */
-    var IDLE_MS = 10000;   // 채널 목록을 보여 주는 시간 (12-05 21:12 5초 → 10초)
-    function armIdle() {
+    var IDLE_MS = 5000;    // 폰 '뒤로' 왔을 때 채널 목록을 보여 주는 시간 (12-05 21:12 5초 → 10초, 12-06 21:25 다시 5초)
+    /* 12-06 21:2x: 라디오 단추(또는 듣는 중 '채널 변경')로 목록을 열었을 때도 아무 입력이 없으면 5초 뒤 닫힘 (졸라맨·듣는 화면으로).
+       PC·폰 모두. 칸 안에서 마우스·손가락·키 입력이 있으면 5초를 다시 셈 */
+    var OPEN_IDLE_MS = 5000;
+    var idleDur = IDLE_MS;
+    function armIdle(ms) {
+        if (ms) idleDur = ms;
         clearTimeout(idleT);
-        idleT = setTimeout(function () { idleT = null; closeMenu(); }, IDLE_MS);
+        idleT = setTimeout(function () { idleT = null; closeMenu(); }, idleDur);
     }
     function checkBack() {
         var v = null;
@@ -341,7 +346,7 @@ window.T = window.T || function (ko) { return ko; };
         if (!v || !v.id || !isPhone() || Date.now() - (v.t || 0) > 12 * 3600 * 1000) return;
         backId = v.id;
         openMenu();
-        armIdle();
+        armIdle(IDLE_MS);
     }
     ["touchstart", "pointerdown", "mousemove", "keydown", "wheel"].forEach(function (ev) {   // 칸 안에서 손가락·마우스·키 입력이 있으면 10초 다시 셈
         box.addEventListener(ev, function () { if (idleT) armIdle(); }, { passive: true });
