@@ -66,6 +66,8 @@
     /* 2026-12-06 15:2x: 일본 검색어는 일본어 구글(hl=ja, gl=jp)로 → 페이지가 일본어로 표시돼서 크롬·엣지가 "한국어로 번역"을 띄움
        (예전엔 한국어 화면에 일본어 결과가 섞여 브라우저가 번역할 페이지로 알아보지 못함) */
     function gUrlJa(q) { return "https://www.google.com/search?q=" + encodeURIComponent(q) + "&hl=ja&gl=jp&ie=UTF-8"; }
+    /* 2026-12-07 18:5x: 한국어 홈의 미국·일본 검색어는 한국어 구글로 (한국어 화면, 한국 지역) */
+    function gUrlKo(q) { return "https://www.google.com/search?q=" + encodeURIComponent(q) + "&hl=ko&gl=kr"; }
     function nUrl(q) { return "https://search.naver.com/search.naver?query=" + encodeURIComponent(q); }
     function esc(s) {
         return String(s).replace(/[&<>"']/g, function (c) {
@@ -117,11 +119,11 @@
             : tr
             ? '<span class="tr-word tr-has-orig"><span class="tr-tr">' + esc(tr) + '</span><span class="tr-orig" lang="' + (geo === "JP" ? "ja" : "ko") + '">' + esc(orig) + "</span></span>"
             : '<span class="tr-word">' + esc(orig) + "</span>";
-        var tip = geo === "JP" ? (tr ? "일본 구글에서 검색: " + tr + " (브라우저 번역으로 한국어로 볼 수 있어요)" : "일본 구글에서 검색: " + orig)
+        var tip = geo === "JP" ? "구글에서 검색: " + (tr || orig)
                 : tr ? ("Korean: " + orig + " (search Google in Korean)")
                      : T("구글에서 검색: ", "Search Google: ") + orig;
         return "<" + tag + ' class="tr-item">' +
-            '<a class="tr-q" href="' + (geo === "JP" ? gUrlJa(orig) : gUrl(orig))   /* 12-07 18:2x: 일본 검색어는 늘 일본어 원문으로 일본 구글 (일본 기사가 나옴, 브라우저 번역으로 한국어). 12-06엔 한글 번역어로 한국 구글이었음 */ + '" target="_blank" rel="noopener noreferrer" title="' + esc(tip) + '">' +
+            '<a class="tr-q" href="' + (geo === "JP" ? gUrlKo(tr || orig) : !en && geo === "US" ? gUrlKo(orig) : gUrl(orig))   /* 12-07 18:5x: 한국어 홈의 일본 검색어는 한글 번역어로, 미국 검색어는 원문으로 한국어 구글 (18:2x 일본 구글 방식은 번거로워서 되돌림) */ + '" target="_blank" rel="noopener noreferrer" title="' + esc(tip) + '">' +
             '<b class="tr-rank">' + (i + 1) + "</b>" + word + "</a>" +
             (en || geo !== "KR" ? "" : '<a class="tr-n" href="' + nUrl(nice(it.q)) + '" target="_blank" rel="noopener noreferrer" title="' + esc("네이버에서 검색: " + nice(it.q)) + '" aria-label="' + esc("네이버에서 검색: " + nice(it.q)) + '">N</a>') +
             "</" + tag + ">";
@@ -300,7 +302,7 @@
         var hasTr = list.some(function (it) { return !!trOf(it); });
         if (en) return geo === "KR" && hasTr ? "English is machine-translated · Hover to see the Korean original · Tap to search Google in Korean · Updates every 10 minutes"
                                              : "Tap a word to search it on Google · Updates every 10 minutes";
-        if (geo === "JP") return (hasTr ? "한글은 자동 번역이에요 · 누르면 일본 구글에서 검색해요 (브라우저 번역으로 한국어로)" : "글자를 누르면 구글에서 검색해요") + " · 10분마다 바뀌어요";
+        if (geo === "JP") return (hasTr ? "한글은 자동 번역이에요 · 누르면 한글로 구글에서 검색해요" : "글자를 누르면 구글에서 검색해요") + " · 10분마다 바뀌어요";
         if (geo === "US") return "글자를 누르면 구글에서 검색해요 · 10분마다 바뀌어요";
         return "글자를 누르면 구글, <b>N</b>을 누르면 네이버에서 검색해요 · 10분마다 바뀌어요";
     }
