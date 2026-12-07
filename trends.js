@@ -117,10 +117,11 @@
             : tr
             ? '<span class="tr-word tr-has-orig"><span class="tr-tr">' + esc(tr) + '</span><span class="tr-orig" lang="' + (geo === "JP" ? "ja" : "ko") + '">' + esc(orig) + "</span></span>"
             : '<span class="tr-word">' + esc(orig) + "</span>";
-        var tip = tr ? (geo === "JP" ? "구글에서 검색: " + tr : "Korean: " + orig + " (search Google in Korean)")
+        var tip = geo === "JP" ? (tr ? "일본 구글에서 검색: " + tr + " (브라우저 번역으로 한국어로 볼 수 있어요)" : "일본 구글에서 검색: " + orig)
+                : tr ? ("Korean: " + orig + " (search Google in Korean)")
                      : T("구글에서 검색: ", "Search Google: ") + orig;
         return "<" + tag + ' class="tr-item">' +
-            '<a class="tr-q" href="' + (geo === "JP" ? (tr ? gUrl(tr) : gUrlJa(orig)) : gUrl(orig))   /* 12-06 15:29: 일본 검색어는 한글 번역어로 검색 (한국 기사가 나옴), 번역 없으면 일본어 구글 */ + '" target="_blank" rel="noopener noreferrer" title="' + esc(tip) + '">' +
+            '<a class="tr-q" href="' + (geo === "JP" ? gUrlJa(orig) : gUrl(orig))   /* 12-07 18:2x: 일본 검색어는 늘 일본어 원문으로 일본 구글 (일본 기사가 나옴, 브라우저 번역으로 한국어). 12-06엔 한글 번역어로 한국 구글이었음 */ + '" target="_blank" rel="noopener noreferrer" title="' + esc(tip) + '">' +
             '<b class="tr-rank">' + (i + 1) + "</b>" + word + "</a>" +
             (en || geo !== "KR" ? "" : '<a class="tr-n" href="' + nUrl(nice(it.q)) + '" target="_blank" rel="noopener noreferrer" title="' + esc("네이버에서 검색: " + nice(it.q)) + '" aria-label="' + esc("네이버에서 검색: " + nice(it.q)) + '">N</a>') +
             "</" + tag + ">";
@@ -299,7 +300,7 @@
         var hasTr = list.some(function (it) { return !!trOf(it); });
         if (en) return geo === "KR" && hasTr ? "English is machine-translated · Hover to see the Korean original · Tap to search Google in Korean · Updates every 10 minutes"
                                              : "Tap a word to search it on Google · Updates every 10 minutes";
-        if (geo === "JP") return (hasTr ? "한글은 자동 번역이에요 · 누르면 한글로 구글에서 검색해요" : "글자를 누르면 구글에서 검색해요") + " · 10분마다 바뀌어요";
+        if (geo === "JP") return (hasTr ? "한글은 자동 번역이에요 · 누르면 일본 구글에서 검색해요 (브라우저 번역으로 한국어로)" : "글자를 누르면 구글에서 검색해요") + " · 10분마다 바뀌어요";
         if (geo === "US") return "글자를 누르면 구글에서 검색해요 · 10분마다 바뀌어요";
         return "글자를 누르면 구글, <b>N</b>을 누르면 네이버에서 검색해요 · 10분마다 바뀌어요";
     }
