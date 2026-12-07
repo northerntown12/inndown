@@ -748,12 +748,51 @@ document.addEventListener("DOMContentLoaded", () => {
         } else {
             video.pause();
         }
+        wantPaused = video.paused;   // 2026-12-07: 사람이 멈춘 건지 기억 (안전장치가 다시 틀지 않게)
         try { localStorage.setItem("bannerPaused.v1", video.paused ? "1" : "0"); } catch (e) {}
         show();
     });
     video.addEventListener("play", show);
     video.addEventListener("pause", show);
     show();
+
+    /* 2026-12-07 안전장치: 브라우저가 자동 재생을 놓치거나 중간에 멈춰 두면 다시 틀어요.
+       - 정지 버튼으로 직접 멈춘 경우(wantPaused)는 그대로 둠
+       - 탭이 안 보이거나 배너가 화면 밖이면 안 건드림 (브라우저가 일부러 쉬게 한 것)
+       - 절전 모드처럼 브라우저가 막으면 play()가 거절되고 그냥 넘어가요 (포스터 그대로) */
+    let onScreen = true;
+    if ("IntersectionObserver" in window) {
+        new IntersectionObserver(function (es) { onScreen = es[0].isIntersecting; if (onScreen) kick(); }).observe(video);
+    }
+    let lastT = -1, stuckSince = 0, lastReload = 0;
+    function kick() {
+        if (wantPaused || document.hidden || !onScreen) return;
+        if (video.paused) {
+            const p = video.play();
+            if (p && p.catch) p.catch(function () {});
+        }
+    }
+    function watch() {
+        if (wantPaused || document.hidden || !onScreen) { stuckSince = 0; return; }
+        if (video.paused) { kick(); return; }
+        /* 재생 중인데 12초 넘게 그림이 안 움직이면(받다가 멈춤) 영상을 다시 불러와요 (30초에 한 번까지) */
+        const t = video.currentTime, now = Date.now();
+        if (t !== lastT) { lastT = t; stuckSince = 0; return; }
+        if (!stuckSince) { stuckSince = now; return; }
+        if (now - stuckSince > 12000 && now - lastReload > 30000) {
+            lastReload = now; stuckSince = 0;
+            const at = video.currentTime;
+            video.load();
+            try { video.currentTime = at; } catch (e) {}
+            kick();
+        }
+    }
+    video.addEventListener("canplay", kick);
+    document.addEventListener("visibilitychange", function () { if (!document.hidden) kick(); });
+    window.addEventListener("pageshow", function () { setTimeout(kick, 300); });   // 뒤로 가기로 돌아왔을 때
+    window.addEventListener("load", function () { setTimeout(kick, 1000); });
+    setInterval(watch, 3000);
+    window.bannerKick = kick;   // 시험용
 })();
 
 
