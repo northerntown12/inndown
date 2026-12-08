@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <script src="lang.js?v=3"></script>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <title>그림 조각 맞추기 · WowEzBox</title>
+    <meta name="description" content="그림을 고르고 조각을 끌어 맞추는 무료 직소 퍼즐 게임. 12·24·48조각, 시간 제한 없이 편안하게 즐기고 내 사진으로도 만들 수 있어요.">
+    <!-- 2026-12-08: 검색·공유용 정보 -->
+    <link rel="canonical" href="https://wowezbox.com/puzzle.html">
+    <link rel="alternate" hreflang="ko" href="https://wowezbox.com/puzzle.html">
+    <link rel="alternate" hreflang="en" href="https://wowezbox.com/puzzle-en.html">
+    <link rel="alternate" hreflang="x-default" href="https://wowezbox.com/puzzle.html">
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="WowEzBox">
+    <meta property="og:locale" content="ko_KR">
+    <meta property="og:title" content="그림 조각 맞추기 · WowEzBox">
+    <meta property="og:description" content="그림을 고르고 조각을 끌어 맞추는 무료 직소 퍼즐 게임. 12·24·48조각, 시간 제한 없이 편안하게 즐기고 내 사진으로도 만들 수 있어요.">
+    <meta property="og:url" content="https://wowezbox.com/puzzle.html">
+    <meta property="og:image" content="https://wowezbox.com/og-image.jpg">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta name="twitter:card" content="summary_large_image">
+    <script type="application/ld+json">{"@context": "https://schema.org", "@type": "WebApplication", "name": "그림 조각 맞추기", "url": "https://wowezbox.com/puzzle.html", "description": "그림을 고르고 조각을 끌어 맞추는 무료 직소 퍼즐 게임. 12·24·48조각, 시간 제한 없이 편안하게 즐기고 내 사진으로도 만들 수 있어요.", "applicationCategory": "GameApplication", "operatingSystem": "Any", "inLanguage": "ko", "browserRequirements": "Requires JavaScript", "offers": {"@type": "Offer", "price": "0", "priceCurrency": "KRW"}}</script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Chewy&family=Noto+Sans+KR:wght@400;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="puzzle.css?v=1">
+</head>
+<body>
+    <header class="p-top">
+        <div class="p-top-in">
+            <h1 class="p-title">그림 조각 맞추기 <small>편안한 직소 퍼즐</small></h1>
+            <span class="p-brand">WowEzBox</span>
+        </div>
+    </header>
+
+    <main class="p-main">
+        <div class="p-bar">
+            <div class="p-stat"><span>시간</span><b id="pTime">0:00</b></div>
+            <div class="p-stat p-count"><span>맞춘 조각</span><b id="pCount">0 / 0</b></div>
+            <span class="p-gap"></span>
+            <button type="button" class="p-btn p-primary" id="pNew">새 퍼즐</button>
+            <button type="button" class="p-btn" id="pTidy" title="흩어진 조각을 가지런히 늘어놓아요 (가장자리 조각 먼저)">정리하기</button>
+            <button type="button" class="p-btn" id="pGhostBtn" title="판에 흐린 밑그림 보이기·숨기기">밑그림</button>
+            <button type="button" class="p-btn" id="pPeekBtn" title="누르고 있는 동안 완성 그림 보기">그림 보기</button>
+            <button type="button" class="p-btn" id="pExit" title="퍼즐 창 닫기">종료</button>
+            <button type="button" class="p-mute" id="pSound" aria-label="소리 끄기" title="소리 끄기">
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                    <path class="spk" d="M4 9.2h3.6L12.4 5v14l-4.8-4.2H4z"/>
+                    <path class="wave" d="M15.3 9.2a4 4 0 0 1 0 5.6M17.8 6.8a7.4 7.4 0 0 1 0 10.4"/>
+                    <path class="slash" d="M20.5 3.5 4 20"/>
+                </svg>
+            </button>
+        </div>
+
+        <!-- 놀이판: puzzle.js가 조각을 그려요 -->
+        <section class="p-stage" id="pStage" aria-label="퍼즐 판">
+            <div class="p-board" id="pBoard">
+                <img class="p-ghost" id="pGhost" alt="">
+                <svg class="p-grid" id="pGrid" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"></svg>
+            </div>
+            <img class="p-peek" id="pPeek" alt="">
+            <div class="p-confetti" id="pConfetti" aria-hidden="true"></div>
+            <div class="p-done" id="pDone" hidden>
+                <div class="p-done-card" role="dialog" aria-live="polite">
+                    <h2 id="pDoneTitle">완성! 🎉</h2>
+                    <p id="pDoneSub"></p>
+                    <div class="p-pick-btns">
+                        <button type="button" class="p-btn" id="pAgain">같은 그림 다시</button>
+                        <button type="button" class="p-btn p-primary" id="pOther">다른 그림</button>
+                    </div>
+                </div>
+            </div>
+        </section>
+        <p class="p-hint" id="pHint">조각을 끌어 제자리 가까이 놓으면 착 붙어요.</p>
+        <p class="p-hint" id="pRecord"></p>
+    </main>
+
+    <!-- 그림 고르기 -->
+    <div class="p-pick" id="pPick" hidden>
+        <div class="p-pick-card" role="dialog" aria-labelledby="pPickTitle">
+            <h2 id="pPickTitle">어떤 그림을 맞춰 볼까요?</h2>
+            <div class="p-pics" id="pPics"></div>
+            <div class="p-sizes" id="pSizes"><b>조각 수</b></div>
+            <div class="p-pick-btns">
+                <button type="button" class="p-btn" id="pPickClose">하던 퍼즐로</button>
+                <button type="button" class="p-btn p-primary" id="pStart">시작하기</button>
+            </div>
+            <p class="p-pick-note">내 사진은 이 기기 안에서만 쓰고 어디로도 보내지 않아요. 내 사진 퍼즐은 창을 닫으면 저장되지 않아요.</p>
+            <input type="file" id="pFile" accept="image/*" hidden>
+        </div>
+    </div>
+
+    <section class="p-guide" aria-labelledby="pGuideTitle">
+        <div class="p-guide-in">
+            <h2 id="pGuideTitle">그림 조각 맞추기, 이렇게 즐겨요</h2>
+            <p>마음에 드는 그림을 고르고 조각 수를 정하면 조각이 판 둘레에 흩어져요. 조각을 끌어서 제자리 가까이 놓으면 <b>착</b> 하고 붙어요. 조각은 돌아가 있지 않고, 시간 제한도 없어서 머리 아프지 않게 천천히 즐길 수 있어요. 회원가입 없이 PC와 폰에서 바로 할 수 있어요.</p>
+
+            <h3>버튼 설명</h3>
+            <ul>
+                <li><b>새 퍼즐</b> — 다른 그림이나 조각 수를 골라 새로 시작해요.</li>
+                <li><b>정리하기</b> — 흩어진 조각을 판 둘레에 가지런히 늘어놓아요. 테두리가 반듯한 가장자리 조각이 먼저 와요.</li>
+                <li><b>밑그림</b> — 판에 흐린 그림을 깔아 두거나 치워요. 밑그림을 끄면 조금 더 어려워져요.</li>
+                <li><b>그림 보기</b> — 누르고 있는 동안 완성 그림을 판 위에 보여 줘요.</li>
+            </ul>
+
+            <h3>쉽게 맞추는 요령</h3>
+            <ul>
+                <li><b>가장자리부터.</b> 한쪽 변이 반듯한 조각으로 테두리를 먼저 만들면 안쪽이 훨씬 쉬워져요.</li>
+                <li><b>색깔로 나눠 보세요.</b> 하늘, 바다, 지붕처럼 색이 비슷한 조각끼리 모아 두면 찾기 쉬워요.</li>
+                <li><b>처음엔 12조각으로.</b> 익숙해지면 24조각, 48조각으로 늘려 보세요.</li>
+            </ul>
+
+            <h3>자주 묻는 질문</h3>
+            <dl>
+                <dt>하다가 창을 닫으면요?</dt>
+                <dd>하던 퍼즐은 이 기기에 저장돼서, 다시 열면 그대로 이어서 할 수 있어요. (내 사진 퍼즐은 저장되지 않아요.)</dd>
+                <dt>내 사진은 어디로 가나요?</dt>
+                <dd>어디로도 보내지 않아요. 고른 사진은 이 브라우저 안에서만 조각으로 잘라 써요.</dd>
+                <dt>그림은 누가 그렸나요?</dt>
+                <dd>열기구 언덕·바닷가 마을·눈 오는 마을 그림은 모두 이 게임을 위해 새로 그린 거예요.</dd>
+            </dl>
+        </div>
+    </section>
+
+    <footer class="p-foot">Copyright © 2026 WowEzBox<img src="apple-touch-icon.png" alt="" aria-hidden="true" width="15" height="15" style="width:15px;height:15px;margin-left:4px;vertical-align:-2px;border-radius:3px">. All rights reserved.</footer>
+
+    <script src="puzzle.js?v=1"></script>
+</body>
+</html>

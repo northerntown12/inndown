@@ -291,4 +291,16 @@
     <xhtml:link rel="alternate" hreflang="en" href="https://wowezbox.com/posts/2026-11-24-wonderful-world-en.html"/>
     <lastmod>2026-11-25</lastmod>
   </url>
+  <url>
+    <loc>https://wowezbox.com/puzzle.html</loc>
+    <xhtml:link rel="alternate" hreflang="ko" href="https://wowezbox.com/puzzle.html"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://wowezbox.com/puzzle-en.html"/>
+    <lastmod>2026-12-08</lastmod>
+  </url>
+  <url>
+    <loc>https://wowezbox.com/puzzle-en.html</loc>
+    <xhtml:link rel="alternate" hreflang="ko" href="https://wowezbox.com/puzzle.html"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://wowezbox.com/puzzle-en.html"/>
+    <lastmod>2026-12-08</lastmod>
+  </url>
 </urlset>

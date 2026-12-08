@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <script src="lang.js?v=3"></script>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <title>Jigsaw Puzzle · WowEzBox</title>
+    <meta name="description" content="A free, relaxing jigsaw puzzle game. Pick a picture, choose 12, 24 or 48 pieces and drag them into place — no timer pressure, and you can even use your own photo.">
+    <!-- 2026-12-08: 검색·공유용 정보 -->
+    <link rel="canonical" href="https://wowezbox.com/puzzle-en.html">
+    <link rel="alternate" hreflang="ko" href="https://wowezbox.com/puzzle.html">
+    <link rel="alternate" hreflang="en" href="https://wowezbox.com/puzzle-en.html">
+    <link rel="alternate" hreflang="x-default" href="https://wowezbox.com/puzzle.html">
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="WowEzBox">
+    <meta property="og:locale" content="en_US">
+    <meta property="og:title" content="Jigsaw Puzzle · WowEzBox">
+    <meta property="og:description" content="A free, relaxing jigsaw puzzle game. Pick a picture, choose 12, 24 or 48 pieces and drag them into place — no timer pressure, and you can even use your own photo.">
+    <meta property="og:url" content="https://wowezbox.com/puzzle-en.html">
+    <meta property="og:image" content="https://wowezbox.com/og-image.jpg">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta name="twitter:card" content="summary_large_image">
+    <script type="application/ld+json">{"@context": "https://schema.org", "@type": "WebApplication", "name": "Jigsaw Puzzle", "url": "https://wowezbox.com/puzzle-en.html", "description": "A free, relaxing jigsaw puzzle game. Pick a picture, choose 12, 24 or 48 pieces and drag them into place — no timer pressure, and you can even use your own photo.", "applicationCategory": "GameApplication", "operatingSystem": "Any", "inLanguage": "en", "browserRequirements": "Requires JavaScript", "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}}</script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Chewy&family=Noto+Sans+KR:wght@400;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="puzzle.css?v=1">
+</head>
+<body>
+    <header class="p-top">
+        <div class="p-top-in">
+            <h1 class="p-title">Jigsaw Puzzle <small>relaxing picture puzzle</small></h1>
+            <span class="p-brand">WowEzBox</span>
+        </div>
+    </header>
+
+    <main class="p-main">
+        <div class="p-bar">
+            <div class="p-stat"><span>Time</span><b id="pTime">0:00</b></div>
+            <div class="p-stat p-count"><span>Placed</span><b id="pCount">0 / 0</b></div>
+            <span class="p-gap"></span>
+            <button type="button" class="p-btn p-primary" id="pNew">New puzzle</button>
+            <button type="button" class="p-btn" id="pTidy" title="Line up the loose pieces neatly (edge pieces first)">Tidy up</button>
+            <button type="button" class="p-btn" id="pGhostBtn" title="Show or hide the faint guide picture">Guide</button>
+            <button type="button" class="p-btn" id="pPeekBtn" title="Hold to see the finished picture">Peek</button>
+            <button type="button" class="p-btn" id="pExit" title="Close the puzzle window">Exit</button>
+            <button type="button" class="p-mute" id="pSound" aria-label="Sound off" title="Sound off">
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                    <path class="spk" d="M4 9.2h3.6L12.4 5v14l-4.8-4.2H4z"/>
+                    <path class="wave" d="M15.3 9.2a4 4 0 0 1 0 5.6M17.8 6.8a7.4 7.4 0 0 1 0 10.4"/>
+                    <path class="slash" d="M20.5 3.5 4 20"/>
+                </svg>
+            </button>
+        </div>
+
+        <!-- 놀이판: puzzle.js가 조각을 그려요 -->
+        <section class="p-stage" id="pStage" aria-label="Puzzle board">
+            <div class="p-board" id="pBoard">
+                <img class="p-ghost" id="pGhost" alt="">
+                <svg class="p-grid" id="pGrid" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"></svg>
+            </div>
+            <img class="p-peek" id="pPeek" alt="">
+            <div class="p-confetti" id="pConfetti" aria-hidden="true"></div>
+            <div class="p-done" id="pDone" hidden>
+                <div class="p-done-card" role="dialog" aria-live="polite">
+                    <h2 id="pDoneTitle">Complete! 🎉</h2>
+                    <p id="pDoneSub"></p>
+                    <div class="p-pick-btns">
+                        <button type="button" class="p-btn" id="pAgain">Same picture again</button>
+                        <button type="button" class="p-btn p-primary" id="pOther">Another picture</button>
+                    </div>
+                </div>
+            </div>
+        </section>
+        <p class="p-hint" id="pHint">Drag a piece near its spot and it snaps in.</p>
+        <p class="p-hint" id="pRecord"></p>
+    </main>
+
+    <!-- 그림 고르기 -->
+    <div class="p-pick" id="pPick" hidden>
+        <div class="p-pick-card" role="dialog" aria-labelledby="pPickTitle">
+            <h2 id="pPickTitle">Which picture would you like?</h2>
+            <div class="p-pics" id="pPics"></div>
+            <div class="p-sizes" id="pSizes"><b>Pieces</b></div>
+            <div class="p-pick-btns">
+                <button type="button" class="p-btn" id="pPickClose">Back to my puzzle</button>
+                <button type="button" class="p-btn p-primary" id="pStart">Start</button>
+            </div>
+            <p class="p-pick-note">Your photo stays on this device and is never uploaded. Photo puzzles aren’t saved when you close the window.</p>
+            <input type="file" id="pFile" accept="image/*" hidden>
+        </div>
+    </div>
+
+    <section class="p-guide" aria-labelledby="pGuideTitle">
+        <div class="p-guide-in">
+            <h2 id="pGuideTitle">How to play</h2>
+            <p>Pick a picture and a number of pieces, and the pieces scatter around the board. Drag a piece close to where it belongs and it <b>snaps</b> into place. Pieces are never rotated and there is no time limit, so you can relax and take it slowly. No sign-up needed — it works on PC and phone.</p>
+
+            <h3>Buttons</h3>
+            <ul>
+                <li><b>New puzzle</b> — choose another picture or piece count.</li>
+                <li><b>Tidy up</b> — lines up the loose pieces neatly around the board, straight-edged pieces first.</li>
+                <li><b>Guide</b> — shows or hides the faint picture on the board. Without it the puzzle is a little harder.</li>
+                <li><b>Peek</b> — hold it to see the finished picture over the board.</li>
+            </ul>
+
+            <h3>Tips</h3>
+            <ul>
+                <li><b>Start with the edges.</b> Build the frame from pieces with a straight side, then fill in the middle.</li>
+                <li><b>Sort by colour.</b> Group sky, sea and rooftop pieces together to find matches faster.</li>
+                <li><b>Begin with 12 pieces.</b> Move up to 24 and 48 once you get the hang of it.</li>
+            </ul>
+
+            <h3>FAQ</h3>
+            <dl>
+                <dt>What if I close the window halfway?</dt>
+                <dd>Your puzzle is saved on this device, so you can carry on when you come back. (Photo puzzles aren’t saved.)</dd>
+                <dt>Where does my photo go?</dt>
+                <dd>Nowhere. It is cut into pieces right in your browser and never uploaded.</dd>
+                <dt>Who made the pictures?</dt>
+                <dd>The balloon hills, seaside village and snowy village pictures were all drawn especially for this game.</dd>
+            </dl>
+        </div>
+    </section>
+
+    <footer class="p-foot">Copyright © 2026 WowEzBox<img src="apple-touch-icon.png" alt="" aria-hidden="true" width="15" height="15" style="width:15px;height:15px;margin-left:4px;vertical-align:-2px;border-radius:3px">. All rights reserved.</footer>
+
+    <script src="puzzle.js?v=1"></script>
+</body>
+</html>
