@@ -170,6 +170,12 @@ window.T = window.T || function (ko) { return ko; };   /* lang.js가 없어도 �
         if (data.time_last_update_unix && !isNaN(t.getTime())) {
             dateEl.textContent = EN ? `Rates as of ${t.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })} (updated once a day)`
                                     : `${t.getFullYear()}년 ${t.getMonth() + 1}월 ${t.getDate()}일 기준 (하루 한 번 갱신)`;
+            const ad = $("fx-all-date");   // 오른쪽 표 제목 옆 업데이트 날짜 (2026-12-08)
+            if (ad) {
+                ad.style.whiteSpace = "nowrap";
+                ad.textContent = EN ? ` · Updated ${t.toLocaleDateString("en-US", { month: "short", day: "numeric" })}`
+                                    : ` · ${t.getMonth() + 1}월 ${t.getDate()}일 업데이트`;
+            }
         }
         paintAll();
     }
