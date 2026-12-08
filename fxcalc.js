@@ -1,5 +1,5 @@
 window.T = window.T || function (ko) { return ko; };   /* lang.js가 없어도 한국어로 동작 */
-/* 환율 계산기 (fx.html / fx-en.html, 2026-11-25)
+/* 환율 계산기 (fx.html / fx-en.html, 2026-11-25 · 2026-12-08 26개 통화, 오른쪽 표 = 오늘의 환율 한눈에)
    - 환율: ExchangeRate-API 무료 공개 주소 (홈 환율 칸 fx.js와 같은 곳, 출처 표기 필요)
      https://open.er-api.com/v6/latest/USD  — 하루 한 번 갱신
    - 홈과 같은 저장 칸(localStorage "fxRates.v1")을 함께 써서, 이미 받은 값이 있으면 다시 받지 않아요
@@ -17,27 +17,46 @@ window.T = window.T || function (ko) { return ko; };   /* lang.js가 없어도 �
     const MY_KEY = "fxCalc.v1";
     const MIN_GAP_MS = 60 * 60 * 1000;
 
-    /* 통화 목록: 코드, 이름, 표 단위(엔·동은 100), 자주 쓰는 금액 */
-    const CUR = [
-        { c: "USD", ko: "미국 달러", en: "US dollar", u: 1, t: [1, 5, 10, 20, 50, 100, 500, 1000] },
-        { c: "JPY", ko: "일본 엔", en: "Japanese yen", u: 100, t: [100, 500, 1000, 5000, 10000, 30000, 50000, 100000] },
-        { c: "EUR", ko: "유로", en: "Euro", u: 1, t: [1, 5, 10, 20, 50, 100, 500, 1000] },
-        { c: "CNY", ko: "중국 위안", en: "Chinese yuan", u: 1, t: [1, 10, 50, 100, 500, 1000, 5000, 10000] },
-        { c: "GBP", ko: "영국 파운드", en: "British pound", u: 1, t: [1, 5, 10, 20, 50, 100, 500, 1000] },
-        { c: "VND", ko: "베트남 동", en: "Vietnamese dong", u: 100, t: [10000, 50000, 100000, 200000, 500000, 1000000, 5000000] },
-        { c: "THB", ko: "태국 바트", en: "Thai baht", u: 1, t: [10, 50, 100, 500, 1000, 5000, 10000] },
-        { c: "AUD", ko: "호주 달러", en: "Australian dollar", u: 1, t: [1, 5, 10, 50, 100, 500, 1000] },
-        { c: "TWD", ko: "대만 달러", en: "Taiwan dollar", u: 1, t: [10, 50, 100, 500, 1000, 5000, 10000] },
-        { c: "HKD", ko: "홍콩 달러", en: "Hong Kong dollar", u: 1, t: [10, 50, 100, 500, 1000, 5000] },
-        { c: "SGD", ko: "싱가포르 달러", en: "Singapore dollar", u: 1, t: [1, 5, 10, 50, 100, 500, 1000] },
-        { c: "PHP", ko: "필리핀 페소", en: "Philippine peso", u: 1, t: [100, 500, 1000, 5000, 10000, 50000] },
-        { c: "CAD", ko: "캐나다 달러", en: "Canadian dollar", u: 1, t: [1, 5, 10, 50, 100, 500, 1000] }
+    /* 통화 목록 (2026-12-08: 13개 → 26개, 지역별로 묶음. 자주 쓰는 금액 표는 뺌)
+       c 코드, ko/en 이름, u 표시 단위(엔·동·루피아·투그릭 100, 낍 1000), d 고를 때 처음 넣는 금액 */
+    const GROUPS = [
+        { ko: "미주 · 오세아니아", en: "Americas · Oceania", list: [
+            { c: "USD", ko: "미국 달러", en: "US dollar", u: 1, d: 100 },
+            { c: "CAD", ko: "캐나다 달러", en: "Canadian dollar", u: 1, d: 100 },
+            { c: "MXN", ko: "멕시코 페소", en: "Mexican peso", u: 1, d: 1000 },
+            { c: "AUD", ko: "호주 달러", en: "Australian dollar", u: 1, d: 100 },
+            { c: "NZD", ko: "뉴질랜드 달러", en: "New Zealand dollar", u: 1, d: 100 }
+        ] },
+        { ko: "아시아", en: "Asia", list: [
+            { c: "JPY", ko: "일본 엔", en: "Japanese yen", u: 100, d: 10000 },
+            { c: "CNY", ko: "중국 위안", en: "Chinese yuan", u: 1, d: 100 },
+            { c: "VND", ko: "베트남 동", en: "Vietnamese dong", u: 100, d: 100000 },
+            { c: "THB", ko: "태국 바트", en: "Thai baht", u: 1, d: 1000 },
+            { c: "TWD", ko: "대만 달러", en: "Taiwan dollar", u: 1, d: 1000 },
+            { c: "HKD", ko: "홍콩 달러", en: "Hong Kong dollar", u: 1, d: 100 },
+            { c: "MOP", ko: "마카오 파타카", en: "Macanese pataca", u: 1, d: 100 },
+            { c: "SGD", ko: "싱가포르 달러", en: "Singapore dollar", u: 1, d: 100 },
+            { c: "PHP", ko: "필리핀 페소", en: "Philippine peso", u: 1, d: 1000 },
+            { c: "MYR", ko: "말레이시아 링깃", en: "Malaysian ringgit", u: 1, d: 100 },
+            { c: "IDR", ko: "인도네시아 루피아", en: "Indonesian rupiah", u: 100, d: 100000 },
+            { c: "LAK", ko: "라오스 낍", en: "Lao kip", u: 1000, d: 100000 },
+            { c: "MNT", ko: "몽골 투그릭", en: "Mongolian tugrik", u: 100, d: 10000 },
+            { c: "INR", ko: "인도 루피", en: "Indian rupee", u: 1, d: 1000 }
+        ] },
+        { ko: "유럽 · 중동", en: "Europe · Middle East", list: [
+            { c: "EUR", ko: "유로", en: "Euro", u: 1, d: 100 },
+            { c: "GBP", ko: "영국 파운드", en: "British pound", u: 1, d: 100 },
+            { c: "CHF", ko: "스위스 프랑", en: "Swiss franc", u: 1, d: 100 },
+            { c: "CZK", ko: "체코 코루나", en: "Czech koruna", u: 1, d: 1000 },
+            { c: "SEK", ko: "스웨덴 크로나", en: "Swedish krona", u: 1, d: 1000 },
+            { c: "TRY", ko: "튀르키예 리라", en: "Turkish lira", u: 1, d: 1000 },
+            { c: "AED", ko: "아랍에미리트 디르함", en: "UAE dirham", u: 1, d: 100 }
+        ] }
     ];
-    const WON_T = [1000, 10000, 50000, 100000, 500000, 1000000];
-
+    const CUR = [].concat(...GROUPS.map(g => g.list));
     let rates = null, cur = CUR[0], last = "amt";
     const amt = $("fx-amt"), won = $("fx-won"), chips = $("fx-chips"), info = $("fx-info"),
-          table = $("fx-table"), wonTable = $("fx-won-table"), all = $("fx-all"), dateEl = $("fx-date"), codeEl = $("fx-code");
+          all = $("fx-all"), dateEl = $("fx-date"), codeEl = $("fx-code");
 
     function name(o) { return EN ? o.en : o.ko; }
     function perOne(o) { return rates && rates.KRW > 0 && rates[o.c] > 0 ? rates.KRW / rates[o.c] : 0; }   // 1 외화 = ? 원
@@ -69,21 +88,27 @@ window.T = window.T || function (ko) { return ko; };   /* lang.js가 없어도 �
         if (f) cur = f;
         if (s && s.v && !m) amt.value = s.v;
     } catch (e) {}
-    if (!amt.value) amt.value = cur.u === 100 ? cur.t[2].toLocaleString("en-US") : "100";
+    if (!amt.value) amt.value = cur.d.toLocaleString("en-US");
     function save() { try { localStorage.setItem(MY_KEY, JSON.stringify({ c: cur.c, v: amt.value })); } catch (e) {} }
 
+    function pick(o) {
+        cur = o; amt.value = o.d.toLocaleString("en-US"); last = "amt";
+        paintAll();
+    }
     function paintChips() {
         chips.innerHTML = "";
-        CUR.forEach(o => {
-            const b = document.createElement("button");
-            b.type = "button"; b.className = o === cur ? "on" : "";
-            b.innerHTML = `<b>${o.c}</b> ${name(o)}`;
-            b.setAttribute("aria-pressed", o === cur ? "true" : "false");
-            b.addEventListener("click", function () {
-                cur = o; amt.value = (o.u === 100 ? o.t[2] : 100).toLocaleString("en-US"); last = "amt";
-                paintAll();
+        GROUPS.forEach(g => {
+            const h = document.createElement("span");
+            h.className = "fx-grp"; h.textContent = EN ? g.en : g.ko;
+            chips.appendChild(h);
+            g.list.forEach(o => {
+                const b = document.createElement("button");
+                b.type = "button"; b.className = o === cur ? "on" : "";
+                b.innerHTML = `<b>${o.c}</b> ${name(o)}`;
+                b.setAttribute("aria-pressed", o === cur ? "true" : "false");
+                b.addEventListener("click", function () { pick(o); });
+                chips.appendChild(b);
             });
-            chips.appendChild(b);
         });
     }
     function compute() {
@@ -97,20 +122,36 @@ window.T = window.T || function (ko) { return ko; };   /* lang.js가 없어도 �
             const v = parseNum(won);
             amt.value = isNaN(v) ? "" : fmtCur(v / p);
         }
-        const unitTxt = cur.u === 100 ? `100 ${cur.c}` : `1 ${cur.c}`;
+        const unitTxt = `${fmt(cur.u, 0)} ${cur.c}`;
         info.innerHTML = `${unitTxt} = <b>${fmt(p * cur.u, 2)}${EN ? " KRW" : "원"}</b> · ${EN ? "10,000 KRW" : "1만 원"} = <b>${fmtCur(10000 / p)} ${cur.c}</b>`;
         save();
     }
+    /* 오른쪽 표: 26개 통화 한눈에 (지역별). 줄을 누르면 그 통화로 바뀜 */
     function paintTables() {
-        const p = perOne(cur);
-        if (!p) { table.innerHTML = ""; wonTable.innerHTML = ""; all.innerHTML = ""; return; }
-        table.innerHTML = `<thead><tr><th scope="col">${cur.c} (${name(cur)})</th><th scope="col">${T("원", "KRW")}</th></tr></thead><tbody>` +
-            cur.t.map(v => `<tr><td>${fmt(v, 0)} ${cur.c}</td><td>${wonTxt(v * p)}</td></tr>`).join("") + "</tbody>";
-        wonTable.innerHTML = `<thead><tr><th scope="col">${T("원", "KRW")}</th><th scope="col">${cur.c}</th></tr></thead><tbody>` +
-            WON_T.map(v => `<tr><td>${wonTxt(v)}</td><td>${fmtCur(v / p)} ${cur.c}</td></tr>`).join("") + "</tbody>";
-        all.innerHTML = `<thead><tr><th scope="col">${T("통화", "Currency")}</th><th scope="col">${T("원화", "In KRW")}</th></tr></thead><tbody>` +
-            CUR.map(o => { const q = perOne(o); return `<tr><td><b>${o.u === 100 ? "100 " : "1 "}${o.c}</b> ${name(o)}</td><td>${q ? wonTxt(q * o.u) : "--"}</td></tr>`; }).join("") + "</tbody>";
-        document.querySelectorAll(".fx-cur-name").forEach(el => { el.textContent = name(cur); });
+        all.innerHTML = "";
+        const head = document.createElement("thead");
+        head.innerHTML = `<tr><th scope="col">${T("통화", "Currency")}</th><th scope="col">${T("원화", "In KRW")}</th><th scope="col">${T("1만 원이면", "10,000 KRW")}</th></tr>`;
+        all.appendChild(head);
+        GROUPS.forEach(g => {
+            const tb = document.createElement("tbody");
+            tb.innerHTML = `<tr class="fx-gh"><th colspan="3" scope="colgroup">${EN ? g.en : g.ko}</th></tr>`;
+            g.list.forEach(o => {
+                const q = perOne(o), tr = document.createElement("tr");
+                tr.className = "fx-pick" + (o === cur ? " on" : "");
+                tr.tabIndex = 0;
+                tr.setAttribute("role", "button");
+                tr.setAttribute("aria-pressed", o === cur ? "true" : "false");
+                tr.title = T(name(o) + " 계산하기", "Convert " + name(o));
+                tr.innerHTML = `<td><b>${fmt(o.u, 0)} ${o.c}</b> <span>${name(o)}</span></td><td>${q ? wonTxt(q * o.u) : "--"}</td><td>${q ? fmt(10000 / q, 10000 / q >= 1000 ? 0 : 2) + " " + o.c : "--"}</td>`;
+                tr.addEventListener("click", function () {
+                    pick(o);
+                    if (window.innerWidth <= 760) amt.scrollIntoView({ behavior: "smooth", block: "center" });
+                });
+                tr.addEventListener("keydown", function (e) { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); tr.click(); } });
+                tb.appendChild(tr);
+            });
+            all.appendChild(tb);
+        });
     }
     function paintAll() { paintChips(); compute(); paintTables(); }
 

@@ -1266,3 +1266,25 @@ body.tool-page.theme-memo .tp-article th { background: #fdf3c8; color: #0b2a6b; 
     html[lang="en"] .tp-tabs:has(> a:nth-child(13)) { gap: 1px; }
     html[lang="en"] .tp-tabs:has(> a:nth-child(13)) a { padding: 5px 2px; font-size: 0.565rem; }
 }
+
+/* ===== 2026-12-08 환율: 26개 통화, 지역 묶음, 오른쪽 표 = 한눈에 보기 (자주 쓰는 금액 표 뺌) ===== */
+.fx-chips .fx-grp { flex: 0 0 100%; margin: 4px 0 -1px; font-size: 0.72rem; font-weight: 700; letter-spacing: 0.06em; color: var(--tp-gold); opacity: 0.95; }
+.fx-chips .fx-grp:first-child { margin-top: 0; }
+.fx-chips button { padding: 4px 10px; font-size: 0.78rem; }
+.fx-all-box { margin: 0; }
+.fx-all-box h2 small { margin-left: 6px; }
+.fx-all-box .uc-table { font-size: 0.86rem; }
+.fx-all-box .uc-table td, .fx-all-box .uc-table th { padding: 5px 7px; white-space: nowrap; }
+.fx-all-box .uc-table td:first-child { width: 100%; }
+.fx-all-box .uc-table td:first-child span { color: var(--tp-mute); font-size: 0.8rem; }
+.fx-all-box .uc-table td:first-child b { min-width: 80px; }
+.fx-all-box .uc-table td:last-child { color: var(--tp-mute); font-size: 0.8rem; }
+.fx-all-box .uc-table tr.fx-gh th { text-align: left; background: transparent; color: var(--tp-emerald2); font-size: 0.74rem; letter-spacing: 0.06em; padding: 10px 8px 3px; border-bottom: 1px solid var(--tp-gold-deep); }
+.fx-all-box .uc-table tr.fx-pick { cursor: pointer; }
+.fx-all-box .uc-table tr.fx-pick:focus-visible { outline: 2px solid var(--tp-gold-deep); outline-offset: -2px; }
+.fx-all-box .uc-table tbody tr.fx-pick.on td { background: var(--tp-gold); color: var(--tp-emerald); font-weight: 700; }
+.fx-all-box .uc-table tbody tr.fx-pick.on td span, .fx-all-box .uc-table tbody tr.fx-pick.on td:last-child { color: var(--tp-emerald); }
+@media (max-width: 760px) {
+    .fx-all-box .uc-table td:first-child span { display: block; font-size: 0.74rem; }
+    .fx-all-box .uc-table td:first-child b { min-width: 0; }
+}
