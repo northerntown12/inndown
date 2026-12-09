@@ -9,7 +9,7 @@ window.T = window.T || function (ko) { return ko; };   /* lang.js가 없어도 �
      ④ 집 안: 크리스마스트리·벽난로 "와~"
      ⑤ 턴테이블 바늘 → 레코드가 돌고 ♪
      ⑥ 커피잔을 들고 소파에 앉음
-     ⑦ 웃으며 커피 + 음악에 고개 까딱 (12초)
+     ⑦ 웃으며 커피 + 음악에 고개 까딱 (17초): 두 모금 → 잔 든 채 고개 돌려 창밖 눈 구경 → 다시 한 모금 (12-09)
      ⑧ 행복한 미소로 소파에서 잠듦 "Zzz"
    예전 이야기(사무실 → 상자 → 퇴근 → 가족 → 폰 보며 ㅋㅋㅋ)는 깃허브 기록 / spare-old-1205.js
    ===================================================================== */
@@ -244,11 +244,11 @@ window.T = window.T || function (ko) { return ko; };   /* lang.js가 없어도 �
         return [best.a1 * 180 / Math.PI, a2 * 180 / Math.PI];
     }
 
-    /* 포즈 = [엉덩이x, 엉덩이y, 몸기울기, 머리dx, 머리dy, 팔A위·아래, 팔B위·아래, 다리A위·아래, 다리B위·아래, 웃음, 잔 쥠, 잠, 모자·목도리] */
+    /* 포즈 = [엉덩이x, 엉덩이y, 몸기울기, 머리dx, 머리dy, 팔A위·아래, 팔B위·아래, 다리A위·아래, 다리B위·아래, 웃음, 잔 쥠, 잠, 모자·목도리, 창밖 보기] */
     function mkPose(o) {
         var A = o.A || [-14, -10], B = o.B || [14, 10], L = o.L || [-6, -6], R = o.R || [6, 6];
         return [o.x || 0, o.y == null ? 48 : o.y, o.lean || 0, o.hdx || 0, o.hdy || 0,
-                A[0], A[1], B[0], B[1], L[0], L[1], R[0], R[1], o.smile || 0, o.hold || 0, o.sleep || 0, o.wear || 0];
+                A[0], A[1], B[0], B[1], L[0], L[1], R[0], R[1], o.smile || 0, o.hold || 0, o.sleep || 0, o.wear || 0, o.look || 0];   // look = 창밖 보기 (12-09)
     }
     function shoulder(p) {
         var l = rad(p[2]);
@@ -341,12 +341,16 @@ window.T = window.T || function (ko) { return ko; };   /* lang.js가 없어도 �
         setArm(m, "B", hx, hy, "low");
         return { m: m, mugFlip: hold > 0.5 ? 1 - turn : 0 };
     }
-    function sCoffee(t, u) {                    // ⑦ 커피 + 음악 (12초, 세 번 홀짝)
-        var m = sitPose({ hdy: 0.7 * Math.sin(t * 6.2), hdx: 0.4 * Math.sin(t * 3.1), smile: 1, hold: 1, A: [28, 62] });
+    function sCoffee(t, u) {                    // ⑦ 커피 + 음악 (17초): 두 번 홀짝 → 잔을 든 채 고개 돌려 창밖 눈 구경 → 다시 돌아와 한 번 더 (12-09)
+        var look = smooth((u - 8.2) / 0.7) * (1 - smooth((u - 12.6) / 0.7));   // 8.2초부터 약 4.4초 동안 창밖
+        var bob = 1 - look;                       // 창밖 볼 땐 고개 까딱 멈춤
+        var m = sitPose({ hdy: 0.7 * Math.sin(t * 6.2) * bob - 1.0 * look, hdx: 0.4 * Math.sin(t * 3.1) * bob + 1.1 * look,
+            smile: 1, hold: 1, look: look, A: [28, 62] });
         var sip = 0;
-        [0.8, 4.6, 8.4].forEach(function (s0) { sip += smooth((u - s0) / 0.5) * (1 - smooth((u - s0 - 1.5) / 0.5)); });
+        [0.8, 4.6, 13.6].forEach(function (s0) { sip += smooth((u - s0) / 0.5) * (1 - smooth((u - s0 - 1.5) / 0.5)); });
+        var up = Math.max(sip, 0.42 * look);      // 창밖 볼 땐 잔을 가슴 앞에 든 채로
         var hc = headC(m);
-        setArm(m, "B", lerp(MUG_REST[0], hc[0] + 1.5, sip), lerp(MUG_REST[1], hc[1] + 3.5, sip), "low");
+        setArm(m, "B", lerp(MUG_REST[0], hc[0] + 1.5, up), lerp(MUG_REST[1], hc[1] + 3.5, up), "low");
         return { m: m, sip: sip };
     }
     function sSleep(t, u) {                     // ⑧ 잠들기
@@ -364,7 +368,7 @@ window.T = window.T || function (ko) { return ko; };   /* lang.js가 없어도 �
         { dur: 5.0, bg: "living", fn: sReveal, fi: true,  fo: false },
         { dur: 3.0, bg: "living", fn: sNeedle, fi: false, fo: false, blend: true },
         { dur: 5.0, bg: "living", fn: sToSofa, fi: false, fo: false, blend: true },
-        { dur: 12.0, bg: "living", fn: sCoffee, fi: false, fo: false, blend: true },
+        { dur: 17.0, bg: "living", fn: sCoffee, fi: false, fo: false, blend: true },   // 12-09 12 → 17초 (창밖 눈 구경)
         { dur: 9.0, bg: "living", fn: sSleep,  fi: false, fo: true,  blend: true }
     ];
     var LOOP = 0;
@@ -425,8 +429,10 @@ window.T = window.T || function (ko) { return ko; };   /* lang.js가 없어도 �
             f.scarf.setAttribute("d", d2);
             f.scarf.setAttribute("opacity", wear.toFixed(2));
             var sl = clamp(p[15]), sm = clamp(p[13]) * (1 - sl);
-            f.smile.setAttribute("transform", tr);
-            f.sleep.setAttribute("transform", tr);
+            var lk = clamp(p[17] || 0);   // 창밖 보기: 얼굴(눈·입)을 오른쪽 위로 돌림 (12-09)
+            var trF = lk > 0.001 ? "translate(" + hcx.toFixed(2) + " " + hcy.toFixed(2) + ") rotate(" + (p[2] + 12 * lk).toFixed(1) + ") translate(" + (2.3 * lk).toFixed(2) + " " + (-1.4 * lk).toFixed(2) + ")" : tr;
+            f.smile.setAttribute("transform", trF);
+            f.sleep.setAttribute("transform", trF);
             f.smile.setAttribute("opacity", sm.toFixed(2));
             f.sleep.setAttribute("opacity", sl.toFixed(2));
         }
