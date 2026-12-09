@@ -392,3 +392,17 @@ html[lang^="en"] .tr-geo button.tr-count::after {
 /* 2026-12-07 06:5x: 제목의 나라 이름(한국·미국·일본 / Korea·US·Japan)이 가늘게 보이던 것 → 다른 css의 * { font-weight: normal } 때문에
    굵기를 물려받지 못했음. "실시간 검색 순위"와 같은 800으로 */
 .tr-title .tr-title-c { font-weight: 800; }
+
+/* 2026-12-09: NEWS 칸에 어디로 가는지 작은 글씨 (한: 네이버 뉴스, 영: The Korea Times). 로고·고유 색은 쓰지 않음 */
+.news-bar-label { flex-direction: column; line-height: 1; gap: 2px; }
+.news-bar-label b { font-weight: 800; }
+.news-bar-label .news-src {
+    font-family: "Malgun Gothic", "Apple SD Gothic Neo", "Noto Sans KR", sans-serif;
+    font-size: 0.56rem; font-weight: 600; letter-spacing: 0; color: rgba(255, 255, 255, 0.78);
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%;
+}
+@media screen and (max-width: 768px), screen and (hover: none) and (pointer: coarse) and (max-width: 1000px) {
+    .news-bar-label { flex-direction: row; gap: 8px; }                     /* 폰: 한 줄 "NEWS · 네이버 뉴스" */
+    .news-bar-label .news-src { font-size: 0.72rem; }
+    .news-bar-label .news-src::before { content: "· "; }
+}
