@@ -402,7 +402,7 @@ html[lang^="en"] .tr-geo button.tr-count::after {
     white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%;
 }
 @media screen and (max-width: 768px), screen and (hover: none) and (pointer: coarse) and (max-width: 1000px) {
-    .news-bar-label { flex-direction: row; gap: 8px; }                     /* 폰: 한 줄 "NEWS · 네이버 뉴스" */
-    .news-bar-label .news-src { font-size: 0.72rem; }
-    .news-bar-label .news-src::before { content: "· "; }
+    .news-bar-label { position: relative; flex-direction: row; gap: 0; }   /* 폰: NEWS는 예전처럼 가운데, 출처는 오른쪽 아래 작게 (12-09 19:2x) */
+    .news-bar-label b { font-weight: inherit; }
+    .news-bar-label .news-src { position: absolute; right: 9px; bottom: 7px; font-size: 0.62rem; line-height: 1; }
 }
