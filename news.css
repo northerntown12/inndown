@@ -404,5 +404,6 @@ html[lang^="en"] .tr-geo button.tr-count::after {
 @media screen and (max-width: 768px), screen and (hover: none) and (pointer: coarse) and (max-width: 1000px) {
     .news-bar-label { position: relative; flex-direction: row; gap: 0; }   /* 폰: NEWS는 예전처럼 가운데, 출처는 오른쪽 아래 작게 (12-09 19:2x) */
     .news-bar-label b { font-weight: inherit; }
-    .news-bar-label .news-src { position: absolute; right: 9px; bottom: 7px; font-size: 0.62rem; line-height: 1; }
+    .news-bar-label .news-src { position: absolute; right: 19px; bottom: 7px; font-size: 0.62rem; line-height: 1; }   /* 19:37 한 글자(약 10px) 왼쪽으로 */
+    html[lang^="en"] .news-bar-label .news-src { right: 9px; }   /* 영문 홈 "The Korea Times"는 그대로 */
 }
