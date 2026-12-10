@@ -84,7 +84,7 @@
                 <tr><td>Google Fonts</td><td>Web fonts</td></tr>
                 <tr><td>YouTube (Google)</td><td>Playing songs and videos in blog posts (loaded only when you press play) / "Today's YouTube music" on the home pages (on a computer, plays muted for 30 seconds when the home page opens, once per visit; elsewhere only when you tap the music bar). Privacy-enhanced mode in use for all</td></tr>
                 <tr><td>YouTube API Services</td><td>The popular music charts (Korea for the Korean home page, US for the English home page) and finding each song's official music video for "Today's YouTube music", plus a collection of popular Christmas music videos in December. Cloudflare Workers fetch the charts once a day and the Christmas collection once a week (the Christmas order changes every 6 hours within the songs already fetched), so no visitor information is sent to the YouTube API</td></tr>
-                <tr><td>stats4u</td><td>Visitor counting</td></tr>
+                <tr><td>Cloudflare Web Analytics</td><td>Visit counting (no cookies)</td></tr>
             </table>
 
             <p><b>YouTube API Services:</b> This Site uses YouTube API Services. By using "Today's YouTube music" and its videos, you agree to be bound by the <a href="https://www.youtube.com/t/terms" target="_blank" rel="noopener">YouTube Terms of Service</a>. YouTube (Google) handles personal information under the <a href="https://policies.google.com/privacy" target="_blank" rel="noopener">Google Privacy Policy</a>. We do not receive, store, or share any visitor information through YouTube API Services. We only fetch the music chart, video titles, and channel names (plus view counts to order the Christmas songs); the charts are refreshed every day and the Christmas collection every week, and everything is deleted automatically within 30 days.</p>
@@ -103,7 +103,7 @@
                 <tr><td>Google (USA) — Google Fonts, YouTube</td><td>IP address, browser information</td><td>Web fonts · when you open a page / video playback · when you press play in a blog post, or when a home page opens (computer) or you tap its music bar</td><td>Per each service's policy</td></tr>
                 <tr><td>Open-Meteo (Switzerland)</td><td>IP address, coordinates of the area whose weather is shown</td><td>Weather information · when the weather box loads (usually through Cloudflare; directly only when the relay server is slow)</td><td>Per each service's policy</td></tr>
                 <tr><td>BigDataCloud (Australia)</td><td>IP address, latitude and longitude</td><td>Place name · only when you allow "My location"</td><td>Per each service's policy</td></tr>
-                <tr><td>stats4u (Poland, EU servers)</td><td>IP address, pages visited, referring site</td><td>Visitor counting · when you open the home page</td><td>Per the service's policy (per stats4u, IP kept in access logs for 14 days)</td></tr>
+                <tr><td>Cloudflare Web Analytics (USA and data centers worldwide)</td><td>Pages visited, referring site, browser and device type, page load speed (no cookies or browser storage used)</td><td>Visit counting · when you open a page</td><td>Per the service's policy</td></tr>
                 <tr><td>ExchangeRate-API (overseas)</td><td>IP address, browser information</td><td>Exchange rates · when fetched once a day</td><td>Per each service's policy</td></tr>
             </table></div>
             <p>If you do not want these transfers, you can avoid the related features (weather "My location", video playback in blog posts, online matches, etc.). Site hosting and web fonts load automatically when a page opens, so if you do not want those, you can stop using the Site.</p>
@@ -130,7 +130,7 @@
             <h2>12. Changes to this policy</h2>
             <p>This Privacy Policy may change due to changes in law or in our services. Any changes will be announced on this page.</p>
 
-            <p class="ip-date">Effective date: November 9, 2026 · Last updated: December 10, 2026 (added take-home pay calculator entries to the information stored only in your browser) · Previous update: December 8, 2026 (added Jigsaw Puzzle records and how your own photo is handled; updated how often data is fetched from YouTube API Services and how long it is kept, the information stored only in your browser, the route weather data takes, and the method of transfers abroad)</p>
+            <p class="ip-date">Effective date: November 9, 2026 · Last updated: December 10, 2026 (added take-home pay calculator entries to the information stored only in your browser; visit counting changed from stats4u to Cloudflare Web Analytics) · Previous update: December 8, 2026 (added Jigsaw Puzzle records and how your own photo is handled; updated how often data is fetched from YouTube API Services and how long it is kept, the information stored only in your browser, the route weather data takes, and the method of transfers abroad)</p>
         </article>
     </main>
 

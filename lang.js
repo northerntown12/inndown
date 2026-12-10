@@ -189,3 +189,17 @@
     }
     if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", add); else add();
 })();
+
+/* 2026-12-10: 방문 통계 = Cloudflare Web Analytics (쿠키 없음). 모든 페이지가 이 파일을 읽으니 여기서 한 번만 붙여요.
+   (예전 Stats4U 카운터는 공개 통계 페이지가 구글 검색에 떠서 뺌)
+   CF_BEACON_TOKEN: Cloudflare 대시보드 → Web Analytics → wowezbox.com → Manage site의 JS 코드 안 "token" 값. 비우면 안 붙임 */
+(function () {
+    var CF_BEACON_TOKEN = "deb5d12849e04599ad15331e6003e6bc";   /* 2026-12-10 Cloudflare에서 받은 값 */
+    if (!CF_BEACON_TOKEN || CF_BEACON_TOKEN.indexOf("__") === 0) return;
+    if (!/(^|\.)wowezbox\.com$/i.test(location.hostname)) return;   // 내 PC·미리 보기에서는 세지 않음
+    var s = document.createElement("script");
+    s.type = "module";   /* Cloudflare가 준 코드 그대로 type=module */
+    s.src = "https://static.cloudflareinsights.com/beacon.min.js";
+    s.setAttribute("data-cf-beacon", JSON.stringify({ token: CF_BEACON_TOKEN }));
+    (document.head || document.documentElement).appendChild(s);
+})();
