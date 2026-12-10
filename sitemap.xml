@@ -184,6 +184,18 @@
     <lastmod>2026-11-29</lastmod>
   </url>
   <url>
+    <loc>https://wowezbox.com/salary.html</loc>
+    <xhtml:link rel="alternate" hreflang="ko" href="https://wowezbox.com/salary.html"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://wowezbox.com/salary-en.html"/>
+    <lastmod>2026-12-10</lastmod>
+  </url>
+  <url>
+    <loc>https://wowezbox.com/salary-en.html</loc>
+    <xhtml:link rel="alternate" hreflang="ko" href="https://wowezbox.com/salary.html"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://wowezbox.com/salary-en.html"/>
+    <lastmod>2026-12-10</lastmod>
+  </url>
+  <url>
     <loc>https://wowezbox.com/timer.html</loc>
     <xhtml:link rel="alternate" hreflang="ko" href="https://wowezbox.com/timer.html"/>
     <xhtml:link rel="alternate" hreflang="en" href="https://wowezbox.com/timer-en.html"/>

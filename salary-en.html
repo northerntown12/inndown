@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <script src="lang.js"></script>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Korea Salary Take-Home Pay Calculator (2026) – Net Pay after Tax & Insurance · WowEzBox</title>
+    <meta name="description" content="Free Korean take-home pay calculator. Enter your annual or monthly salary to see your net monthly pay after national pension, health insurance, employment insurance and income tax, using 2026 rates and the Korean withholding tax table.">
+    <!-- 2026-12-10: search and sharing info -->
+    <link rel="canonical" href="https://wowezbox.com/salary-en.html">
+    <link rel="alternate" hreflang="ko" href="https://wowezbox.com/salary.html">
+    <link rel="alternate" hreflang="en" href="https://wowezbox.com/salary-en.html">
+    <link rel="alternate" hreflang="x-default" href="https://wowezbox.com/salary.html">
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="WowEzBox">
+    <meta property="og:locale" content="en_US">
+    <meta property="og:title" content="Korea Salary Take-Home Pay Calculator (2026) – Net Pay after Tax & Insurance · WowEzBox">
+    <meta property="og:description" content="Free Korean take-home pay calculator. Enter your annual or monthly salary to see your net monthly pay after national pension, health insurance, employment insurance and income tax, using 2026 rates and the Korean withholding tax table.">
+    <meta property="og:url" content="https://wowezbox.com/salary-en.html">
+    <meta property="og:image" content="https://wowezbox.com/og-image.jpg">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta name="twitter:card" content="summary_large_image">
+    <script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "WebApplication", "name": "Korea Salary Take-Home Pay Calculator", "url": "https://wowezbox.com/salary-en.html", "description": "Free Korean take-home pay calculator. Enter your annual or monthly salary to see your net monthly pay after national pension, health insurance, employment insurance and income tax, using 2026 rates and the Korean withholding tax table.", "applicationCategory": "FinanceApplication", "operatingSystem": "Any", "inLanguage": "en", "browserRequirements": "Requires JavaScript", "offers": {"@type": "Offer", "price": "0", "priceCurrency": "KRW"}}, {"@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Home", "item": "https://wowezbox.com/index-en.html"}, {"@type": "ListItem", "position": 2, "name": "Everyday tools", "item": "https://wowezbox.com/tools-en.html"}, {"@type": "ListItem", "position": 3, "name": "Salary Take-Home Pay", "item": "https://wowezbox.com/salary-en.html"}]}]}</script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Chewy&family=Noto+Sans+KR:wght@400;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="blog.css">
+    <link rel="stylesheet" href="tools-page.css">
+</head>
+<body class="blog-page tool-page theme-salary">
+    <header class="bp-top">
+        <div class="bp-top-in">
+            <a class="bp-brand" href="index-en.html">WowEzBox<small>Everyday tools</small></a>
+            <a class="bp-home" href="index-en.html">← Home</a>
+        </div>
+    </header>
+
+    <main class="tp-main">
+        <nav class="tp-crumb" aria-label="Breadcrumb"><ol><li><a href="index-en.html">Home</a></li><li><a href="tools-en.html">Everyday tools</a></li><li><span aria-current="page">Salary Take-Home Pay</span></li></ol></nav>
+        <nav class="tp-tabs" aria-label="Everyday tools"><a href="tools-en.html">🧰 All tools</a><a href="calc-en.html">🧮 Calculator</a><a href="worldtime-en.html">🌐 World Clock</a><a href="memo-en.html">📝 Notepad</a><a href="units-en.html">📏 Unit Converter</a><a href="fx-en.html">💱 Exchange</a><a href="percent-en.html">🏷️ Percent</a><a href="timer-en.html">⏱️ Timer</a><a href="age-en.html">📅 Age &amp; D-day</a><a href="severance-en.html">💼 Severance</a><a href="wage-en.html">💰 Hourly Wage</a><a href="salary-en.html" class="on" aria-current="page">💵 Take-Home Pay</a><a href="charcount-en.html">✍️ Characters</a><a href="loan-en.html">🏦 Loan</a></nav>
+        <div class="tp-head">
+            <span class="tp-kicker">Everyday tools</span>
+            <h1>Korea Salary Take-Home Pay Calculator</h1>
+            <p>Enter your annual (or monthly) salary in Korea to see <b>how much actually reaches your bank account each month</b> after social insurance and taxes. Uses 2026 insurance rates and the Korean income tax withholding table.</p>
+        </div>
+
+        <div class="tp-grid sv-grid">
+            <section class="tp-panel" aria-labelledby="sl-in-h">
+                <h2 id="sl-in-h"><span class="tp-num-badge">1</span>Your salary</h2>
+                <div class="tp-fields">
+                    <label class="tp-field"><span>Amount type</span><select id="sl-unit"><option value="year">Annual</option><option value="month">Monthly</option></select></label>
+                    <label class="tp-field" id="sl-sev-wrap"><span>Severance</span><select id="sl-sev"><option value="excl">Separate (÷12)</option><option value="incl">Included (÷13)</option></select></label>
+                    <label class="tp-field tp-wide"><span id="sl-pay-label">Annual salary (before tax, KRW)</span><input type="text" id="sl-pay" inputmode="numeric" autocomplete="off" placeholder="e.g. 40,000,000"></label>
+                </div>
+                <div class="tp-presets" id="sl-presets" aria-label="Quick salary amounts"></div>
+                <div class="tp-fields">
+                    <label class="tp-field tp-wide"><span>Non-taxable pay (monthly, KRW) · e.g. meal allowance</span><input type="text" id="sl-nontax" inputmode="numeric" autocomplete="off" placeholder="e.g. 200,000"></label>
+                    <label class="tp-field"><span>Dependants (incl. you)</span><select id="sl-fam"></select></label>
+                    <label class="tp-field"><span>Children aged 8–20</span><select id="sl-kids"></select></label>
+                    <label class="tp-field tp-wide"><span>Income tax withholding rate</span><select id="sl-ratio"><option value="80">80% (less each month, may owe at year-end)</option><option value="100" selected>100% (standard)</option><option value="120">120% (more each month, likely refund at year-end)</option></select></label>
+                </div>
+                <div class="tp-fields sv-btns"><button type="button" class="tp-btn" id="sl-reset">Reset</button></div>
+                <p class="tp-small">Count yourself and your spouse as one person each. Your entries are remembered on this device only and are never sent anywhere.</p>
+            </section>
+
+            <section class="tp-card" aria-labelledby="sl-out-h">
+                <h2 id="sl-out-h"><span class="tp-num-badge">2</span>Result</h2>
+                <div id="sl-out" aria-live="polite"></div>
+            </section>
+        </div>
+
+        <article class="tp-article">
+            <h2>What is take-home pay?</h2>
+            <p>The salary in your contract is a before-tax amount. Every month, Korea's <b>four social insurances</b> (national pension, health insurance, long-term care insurance and employment insurance) and <b>taxes</b> (income tax and local income tax) are taken out first. What is left is your take-home pay.</p>
+
+            <h2>What is deducted in 2026 (employee share)</h2>
+            <table>
+                <thead><tr><th>Item</th><th>Calculation</th><th>Note</th></tr></thead>
+                <tbody>
+                    <tr><td>National pension</td><td>Pay × 4.75%</td><td>Rose from 9% to 9.5% in 2026, split with the employer. Counted only between 410,000 and 6,590,000 KRW a month (Jul 2026 – Jun 2027)</td></tr>
+                    <tr><td>Health insurance</td><td>Pay × 3.595%</td><td>Half of the 7.19% rate for 2026</td></tr>
+                    <tr><td>Long-term care</td><td>Health insurance × 13.14%</td><td>Charged together with health insurance</td></tr>
+                    <tr><td>Employment insurance</td><td>Pay × 0.9%</td><td>Same as 2025</td></tr>
+                    <tr><td>Income tax</td><td>Withholding tax table</td><td>Set by monthly pay and number of dependants (table revised March 2026)</td></tr>
+                    <tr><td>Local income tax</td><td>Income tax × 10%</td><td></td></tr>
+                </tbody>
+            </table>
+            <p>"Pay" here means pay minus non-taxable items such as a meal allowance (non-taxable up to 200,000 KRW a month).</p>
+
+            <h2>Take-home pay by salary (2026, approximate)</h2>
+            <p>For 1 dependant (just you), no children, a 200,000 KRW monthly meal allowance, severance separate and 100% withholding.</p>
+            <table>
+                <thead><tr><th>Annual salary</th><th class="num">Gross monthly</th><th class="num">Deductions</th><th class="num">Monthly take-home</th></tr></thead>
+                <tbody>
+                    <tr><td>30M KRW</td><td class="num">2,500,000</td><td class="num">255,390</td><td class="num"><b>2,244,610</b></td></tr>
+                    <tr><td>35M KRW</td><td class="num">2,916,667</td><td class="num">318,100</td><td class="num"><b>2,598,567</b></td></tr>
+                    <tr><td>40M KRW</td><td class="num">3,333,333</td><td class="num">397,840</td><td class="num"><b>2,935,493</b></td></tr>
+                    <tr><td>45M KRW</td><td class="num">3,750,000</td><td class="num">490,250</td><td class="num"><b>3,259,750</b></td></tr>
+                    <tr><td>50M KRW</td><td class="num">4,166,667</td><td class="num">594,580</td><td class="num"><b>3,572,087</b></td></tr>
+                    <tr><td>60M KRW</td><td class="num">5,000,000</td><td class="num">803,040</td><td class="num"><b>4,196,960</b></td></tr>
+                    <tr><td>70M KRW</td><td class="num">5,833,333</td><td class="num">1,012,540</td><td class="num"><b>4,820,793</b></td></tr>
+                    <tr><td>80M KRW</td><td class="num">6,666,667</td><td class="num">1,298,750</td><td class="num"><b>5,367,917</b></td></tr>
+                    <tr><td>100M KRW</td><td class="num">8,333,333</td><td class="num">1,803,230</td><td class="num"><b>6,530,103</b></td></tr>
+                </tbody>
+            </table>
+
+            <h2>FAQ</h2>
+            <div class="tp-faq">
+                <details>
+                    <summary>What does "severance included" mean?</summary>
+                    <p>Some contracts set aside 1/13 of the annual salary as severance pay. Your monthly pay is then the salary divided by 13, so you receive less each month for the same annual figure. Check how your employment contract states it.</p>
+                </details>
+                <details>
+                    <summary>How do I count dependants?</summary>
+                    <p>Count everyone you claim a basic deduction for at year-end tax settlement: you, your spouse, and children or parents with little or no income. You and your spouse count as one person each. Use the same number you gave your employer on the withholding form.</p>
+                </details>
+                <details>
+                    <summary>Do foreigners pay the same?</summary>
+                    <p>Most foreign employees in Korea pay the same health and employment insurance and income tax. National pension depends on your nationality and visa: citizens of some countries are exempt or can claim a refund when they leave. Some foreigners may also choose a flat 19% income tax rate. Check with your employer or the National Pension Service.</p>
+                </details>
+                <details>
+                    <summary>What are 80% and 120%?</summary>
+                    <p>You can ask your employer to withhold 80% or 120% of the table amount each month. 80% leaves more in your pocket now but you may owe tax at year-end; 120% does the opposite. Your total tax for the year is the same.</p>
+                </details>
+                <details>
+                    <summary>Why is my payslip slightly different?</summary>
+                    <p>Employers may base insurance on last year's income or the amount reported when you joined, and allowances or bonuses can change month to month. Monthly tax is also a prepayment that is settled the following February. Treat this as a close estimate.</p>
+                </details>
+                <details>
+                    <summary>Are my entries saved?</summary>
+                    <p>They are remembered only on this device (browser) for convenience and never sent to a server. "Reset" clears them.</p>
+                </details>
+            </div>
+            <p class="tp-small">This is an estimate to help you understand your pay. Bonuses, overtime and holiday pay, year-end tax settlement and the health insurance ceiling are not included. Sources: 2026 national pension, health and employment insurance rates; Korean Income Tax Act Enforcement Decree Table 2 withholding table (effective March 1, 2026). Values between the table rows used here are interpolated, so results can differ from the official table by a few tens of won.</p>
+        </article>
+
+        <nav class="tp-related" aria-label="Other tools">
+            <div class="tp-related-head"><h2>Try another tool</h2><a href="tools-en.html">All tools →</a></div>
+            <div class="th-grid">
+                <a class="th-card" href="severance-en.html"><span class="th-ic c4" aria-hidden="true">💼</span><span class="th-text"><b>Severance Pay</b><small>Estimated severance after a year</small></span></a>
+                <a class="th-card" href="wage-en.html"><span class="th-ic c7" aria-hidden="true">💰</span><span class="th-text"><b>Hourly Wage</b><small>Weekly and monthly pay</small></span></a>
+                <a class="th-card" href="loan-en.html"><span class="th-ic c6" aria-hidden="true">🏦</span><span class="th-text"><b>Loan Interest</b><small>Compare repayment methods</small></span></a>
+                <a class="th-card" href="fx-en.html"><span class="th-ic c8" aria-hidden="true">💱</span><span class="th-text"><b>Exchange Rates</b><small>KRW to your currency</small></span></a>
+            </div>
+        </nav>
+    </main>
+
+    <footer class="bp-foot">
+        <a href="index-en.html">Home</a><a href="tools-en.html">Tools</a><a href="blog-en.html">Blog</a><a href="about-en.html">About</a><a href="privacy-en.html">Privacy Policy</a><a href="contact-en.html">Contact</a>
+        <div>Copyright © 2026 WowEzBox<img src="apple-touch-icon.png" alt="" aria-hidden="true" width="15" height="15" style="width:15px;height:15px;margin-left:4px;vertical-align:-2px;border-radius:3px">. All rights reserved.</div>
+    </footer>
+
+    <script src="salary.js"></script>
+</body>
+</html>
