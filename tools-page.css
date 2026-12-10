@@ -1288,3 +1288,53 @@ body.tool-page.theme-memo .tp-article th { background: #fdf3c8; color: #0b2a6b; 
     .fx-all-box .uc-table td:first-child span { display: block; font-size: 0.74rem; }
     .fx-all-box .uc-table td:first-child b { min-width: 0; }
 }
+
+/* 2026-12-10: 연봉 실수령액 계산기 (salary.html) — 옅은 연두 테마 (18:30 사용자 "옅은 연두색으로")
+   다른 도구는 진한 입력판이지만, 이 페이지는 입력판·위 막대까지 밝은 연두 + 진한 올리브 글씨 */
+body.tool-page.theme-salary { --tp-emerald: #3b5a17; --tp-emerald2: #4f7a1f; --tp-emerald3: #6a9a2c; --tp-gold: #a9d86a; --tp-gold-deep: #5f8f22; --tp-tint: #f1f9e3; --tp-tint2: #e8f5d2; --tp-ivory: #ffffff; background: #fbfdf4; }
+.theme-salary .bp-top { background: linear-gradient(180deg, #d9f0b4, #c6e797); box-shadow: 0 2px 10px rgba(90, 130, 30, 0.18); }
+.theme-salary .bp-brand { color: #3b5a17; }
+.theme-salary .bp-brand small { color: #5f8f22; }
+.theme-salary .bp-home, .theme-salary .bp-back { border-color: rgba(79, 122, 31, 0.45); color: #3b5a17; }
+.theme-salary .bp-home:hover, .theme-salary .bp-back:hover:not(:disabled) { background: rgba(255, 255, 255, 0.5); }
+.theme-salary .tp-panel { background: linear-gradient(160deg, #f6fce9 0%, #ebf7d6 60%, #e1f2c4 100%); border: 1px solid #cfe6a9; box-shadow: 0 6px 20px rgba(110, 150, 40, 0.12); color: #33461f; }
+.theme-salary .tp-panel h2 { color: #3b5a17; }
+.theme-salary .tp-panel .tp-field > span { color: #557a24; }
+.theme-salary .tp-field input, .theme-salary .tp-field select { background: #fff; border: 1px solid #d3e8b2; color: #22331a; }
+.theme-salary .tp-field input:focus, .theme-salary .tp-field select:focus { box-shadow: 0 0 0 3px rgba(169, 216, 106, 0.7); }
+.theme-salary .tp-num-badge { background: #a9d86a; color: #2c4410; }
+.theme-salary .tp-panel .tp-btn { border-color: #7fae3e; color: #4f7a1f; }
+.theme-salary .tp-panel .tp-btn:hover { background: rgba(169, 216, 106, 0.25); }
+.theme-salary .tp-panel .tp-presets button { background: #fff; border-color: #d3e8b2; color: #46661c; }
+.theme-salary .tp-panel .tp-presets button:hover { background: #f1f9e3; }
+.theme-salary .tp-card { border-color: #e2efcd; }
+.theme-salary .tp-article { border-color: #e2efcd; }
+.theme-salary .tp-article h2 { border-bottom-color: #e6f1d4; }
+.theme-salary .tp-related { background: linear-gradient(135deg, #f8fdf0, #ecf7da); border-color: #d3e8b2; }
+.theme-salary .tp-related-head h2 { color: #3b5a17; }
+.tp-tabs a[href^="salary"].on { background: #8cc152; border-color: #8cc152; color: #fff; }
+.tp-tabs a[href^="salary"]:not(.on) { border-left: 4px solid #a9d86a; }
+.th-ic.c14 { background: linear-gradient(160deg, #7fb83f, #c3e88c); }
+.sl-big { background: linear-gradient(160deg, #f7fdec, #e9f6d2); border-color: #cfe6a9; }
+.sl-big small { color: #5f8f22; }
+.sl-big b { color: #2f4a12; }
+.sl-big .ln-arrow { color: #4a6a22; }
+.sl-bar { display: flex; height: 16px; margin: 2px 0 8px; border-radius: 8px; overflow: hidden; background: #eef1ee; }
+.sl-seg { display: block; height: 100%; min-width: 0; }
+.sl-legend { display: flex; flex-wrap: wrap; gap: 4px 12px; margin: 0 0 12px; padding: 0; list-style: none; font-size: 0.78rem; color: #4a4336; }
+.sl-legend li { display: inline-flex; align-items: center; gap: 5px; }
+.sl-legend i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; }
+.sl-legend b { font-variant-numeric: tabular-nums; }
+.sl-take { background: #8cc152; }
+.sl-pen  { background: #4f7fd6; }
+.sl-hea  { background: #8fb6ec; }
+.sl-job  { background: #e7b24a; }
+.sl-tax  { background: #d9694a; }
+
+/* 2026-12-10: 도구 탭이 14칸이 되면 PC에서 7칸씩 두 줄로 여유 있게 (글씨도 다시 크게) */
+@media (min-width: 761px) {
+    .tp-tabs:has(> a:nth-child(14)) { display: grid; grid-template-columns: repeat(auto-fill, minmax(122px, 1fr)); gap: 6px; }   /* 넓은 PC 7칸 × 2줄, 좁으면 줄이 늘어남 */
+    .tp-tabs:has(> a:nth-child(14)) a { padding: 7px 6px; font-size: 0.8rem; text-align: center; overflow: hidden; text-overflow: ellipsis; }
+    html[lang="en"] .tp-tabs:has(> a:nth-child(14)) { gap: 6px; }
+    html[lang="en"] .tp-tabs:has(> a:nth-child(14)) a { padding: 7px 3px; font-size: 0.74rem; }
+}

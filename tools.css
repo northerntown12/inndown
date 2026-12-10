@@ -482,6 +482,8 @@
 @media (max-width: 760px) {
     html body .tools-widget .tw-item[href^="wage"] { background: #fbeadf; border-color: #eab796; color: #4a1f0c; }
     html body .tools-widget .tw-item[href^="wage"] small, html body .tools-widget .tw-item[href^="wage"] .gw-go { color: #b4501c; }
+    html body .tools-widget .tw-item[href^="salary"] { background: #eef8de; border-color: #cfe6a9; color: #2f4a12; }   /* 2026-12-10 연봉 실수령액 */
+    html body .tools-widget .tw-item[href^="salary"] small, html body .tools-widget .tw-item[href^="salary"] .gw-go { color: #5f8f22; }
 }
 
 /* 2026-11-25: 홈 환율 칸 "크게 보기 ›" → 환율 계산기 (fx.js가 붙여요) */

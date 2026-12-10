@@ -252,6 +252,7 @@
        - 닫혀 있으면: 그 나라 1~10위를 펼침
        - 펼쳐 있고 다른 나라: 펼친 채 그 나라로
        - 펼쳐 있고 보고 있는 나라: "급상승"에 마우스를 올려 저절로 열린 것이면 닫지 않고 그대로, 그 외(단추·▾로 연 것)는 닫힘 */
+    var ROLL_OPEN_MS = 1000;   // 2026-12-10: 검색어에 마우스를 두고 펼쳐지기까지
     var openBy = "";   // "hover" = 급상승에 마우스를 올려 저절로 열림, "btn" = 단추·▾·이름표를 눌러 엶
     if (geoBox) geoBox.addEventListener("click", function (e) {
         var b = e.target.closest("button[data-geo]");
@@ -373,6 +374,17 @@
             if (panel.hidden) openTimer = setTimeout(function () { switchTo(HOME); setOpen(true); openBy = "hover"; }, 350);
         });
         btnLabel.addEventListener("mouseleave", function () { clearTimeout(openTimer); });
+        /* 2026-12-10: 급상승 옆 굴러가는 검색어에 마우스를 1초 두면 1~10위 펼침 (급상승 0.35초보다 조금 늦게).
+           지금 보이는 나라 목록 그대로 펼침. 검색어를 누르면 펼치지 않고 바로 검색 페이지로(원래대로). KR·US·JP 단추는 올려도 안 열림 */
+        var roll = bar.querySelector(".tr-roll"), rollTimer = null;
+        if (roll) {
+            roll.addEventListener("mouseenter", function () {
+                clearTimeout(rollTimer);
+                if (panel.hidden) rollTimer = setTimeout(function () { if (panel.hidden) { setOpen(true); openBy = "hover"; } }, ROLL_OPEN_MS);
+            });
+            roll.addEventListener("mouseleave", function () { clearTimeout(rollTimer); });
+            roll.addEventListener("click", function () { clearTimeout(rollTimer); });
+        }
     }
     function switchTo(g) {
         if (!g || g === geo) return;
