@@ -1,7 +1,7 @@
 /* =====================================================================
    radio.js — 홈 빨간 칸(졸라맨 칸)에 인터넷 라디오 (2026-12-05)
    - 평소: 졸라맨 그대로. 칸 오른쪽 위 작은 "라디오" 버튼만 보임
-   - 버튼 → 방송국 고르기 (한국 홈 6개, 영문 홈 미국·영국 6개) → 방송사 "공식" 웹 플레이어를 작은 창으로 엶
+   - 버튼 → 방송국 고르기 (한국 홈 7개, 영문 홈 미국·영국 7개 — 12-11 CBS 표준FM·WNYC 추가) → 방송사 "공식" 웹 플레이어를 작은 창으로 엶
      (방송을 우리 사이트가 직접 받아서 틀지 않음 — 방송사 약관·애드센스 걱정 없게)
    - 듣는 동안: 칸 안에 "ON AIR · 방송 이름" 화면 (졸라맨은 잠시 숨김)
    - [끄기]를 누르거나 그 작은 창을 닫으면 → 다시 졸라맨
@@ -24,8 +24,10 @@ window.T = window.T || function (ko) { return ko; };
           url: "https://www.sbs.co.kr/live/S07", w: 1100, h: 820 },
         { id: "kbs", ko: "KBS 클래식FM", en: "KBS Classic FM", short: "KBS", fq: "93.1", color: "#ffd84a",
           url: "https://onair.kbs.co.kr/index.html?sname=onair&stype=live&ch_code=24", w: 1100, h: 820 },
-        { id: "cbs", ko: "CBS 음악FM", en: "CBS Music FM", short: "CBS", fq: "93.9", color: "#ff8fc0",
-          url: "https://www.cbs.co.kr/onair/musicFm", w: 1100, h: 820 },   /* 12-05 18:50 추가 (표준FM 98.1은 /onair/fm) */
+        { id: "cbs", ko: "CBS 음악FM", en: "CBS Music FM", short: "CBS음악", fq: "93.9", color: "#ff8fc0",
+          url: "https://www.cbs.co.kr/onair/musicFm", w: 1100, h: 820 },   /* 12-05 18:50 추가 */
+        { id: "cbsstd", ko: "CBS 표준FM", en: "CBS Standard FM", short: "CBS표준", fq: "98.1", color: "#ff6b6b",
+          url: "https://www.cbs.co.kr/onair/fm", w: 1100, h: 820 },          /* 12-11 추가: 시사 */
         { id: "tbn", ko: "tbn 교통방송", en: "tbn Traffic", short: "tbn", fq: "100.5", color: "#7be0a6",
           url: "https://www.tbn.or.kr/onair/tbnlive.tbn?area_code=6", w: 850, h: 485 },
         { id: "ebs", ko: "EBS FM", en: "EBS FM", short: "EBS", fq: "104.5", color: "#c9a6ff",
@@ -37,6 +39,8 @@ window.T = window.T || function (ko) { return ko; };
     var STATIONS_EN = [
         { id: "bbc4", ko: "BBC Radio 4", en: "BBC Radio 4", short: "BBC 4", fq: "93.5", city: "London · Talk", color: "#5ec8ff",
           url: "https://www.bbc.com/audio/play/live/bbc_radio_fourfm", w: 1100, h: 820 },
+        { id: "wnyc", ko: "WNYC", en: "WNYC", short: "WNYC", fq: "93.9", city: "New York · News & Talk", color: "#ff6b6b",
+          url: "https://www.wnyc.org/live", w: 1100, h: 820 },   /* 12-11 추가: NPR 시사 토크, 주말 Wait Wait... Don't Tell Me! */
         { id: "kcrw", ko: "KCRW", en: "KCRW", short: "KCRW", fq: "89.9", city: "Los Angeles · Music & News", color: "#ff9a3c",
           url: "https://www.kcrw.com/", w: 1100, h: 820 },   /* 12-05 17:52 WNYC 대신 (WNYC는 https://www.wnyc.org/) */
         { id: "capital", ko: "Capital FM", en: "Capital FM", short: "Capital", fq: "95.8", city: "London · Pop", color: "#ffe14d",
@@ -126,6 +130,14 @@ window.T = window.T || function (ko) { return ko; };
         ".spare-widget.rd-tiny .rd-grid{grid-template-columns:repeat(var(--rd-n,5),1fr);gap:2px}",
         ".spare-widget.rd-tiny .rd-st{padding:2px 3px;font-size:9px;justify-content:center}",
         ".spare-widget.rd-tiny .rd-st small{display:none}",
+        /* 12-11: 방송 7개 — 낮은 칸은 판을 옆으로 넓히고, 목록이 칸보다 길면 두 줄(주파수 숨김) */
+        ".spare-widget.rd-tiny .rd-grid{display:flex;flex-wrap:wrap;justify-content:center;gap:2px}",
+        ".spare-widget.rd-tiny .rd-st{flex:0 0 auto;padding:1px 4px;letter-spacing:-.02em;overflow:visible}",
+        ".rd-list.rd-2col .rd-grid{grid-template-columns:1fr 1fr}",
+        ".rd-st.rd-s .rd-long{display:none}.rd-st.rd-s .rd-short{display:inline}",
+        ".rd-list.rd-tight{gap:2px;padding-top:3px;padding-bottom:3px}.rd-list.rd-tight h3,.rd-list.rd-tight .rd-x{display:none}",
+        ".rd-list.rd-tight .rd-grid{gap:2px}.rd-list.rd-tight .rd-st{padding:1px 2px}",
+        ".rd-list.rd-2col .rd-st{justify-content:center;padding:2px 2px;letter-spacing:-.03em}.rd-list.rd-2col .rd-st small{display:none}",
         ".spare-widget.rd-tiny .rd-name{font-size:11px}",
         ".rd-short{display:none}.spare-widget.rd-tiny .rd-long{display:none}.spare-widget.rd-tiny .rd-short{display:inline}",
         ".spare-widget.rd-tiny .rd-x{display:none}",
@@ -191,6 +203,16 @@ window.T = window.T || function (ko) { return ko; };
 
     function openMenu() {
         box.classList.add("rd-menu");
+        // 목록이 칸보다 길면 두 줄로 (한국 홈 빨간 칸이 낮아서, 12-11)
+        list.classList.remove("rd-2col", "rd-tight");
+        list.querySelectorAll(".rd-st.rd-s").forEach(function (b) { b.classList.remove("rd-s"); });
+        if (!box.classList.contains("rd-tiny") && list.scrollHeight > list.clientHeight + 1) {
+            list.classList.add("rd-2col");
+            // 두 줄 칸에 이름이 안 들어가면 그 방송만 짧은 이름으로
+            list.querySelectorAll(".rd-st").forEach(function (b) { if (b.scrollWidth > b.clientWidth + 1) b.classList.add("rd-s"); });
+            // 그래도 길면 제목 줄을 빼고 간격을 좁힘
+            if (list.scrollHeight > list.clientHeight + 1) list.classList.add("rd-tight");
+        }
         list.querySelectorAll(".rd-st").forEach(function (b) {
             var bid = b.getAttribute("data-id");
             b.classList.toggle("rd-cur", (!!cur && bid === cur.id) || (!cur && bid === backId));
