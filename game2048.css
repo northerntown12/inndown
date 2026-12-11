@@ -248,3 +248,29 @@ body {
 .g-reshow[hidden], .g-hint[hidden] { display: none; }
 .g-reshow:hover { background: linear-gradient(180deg, #4a479e, #3d3b8a); }
 .g-reshow:active { transform: translateY(1px); }
+
+/* 최종 결과 보기 (2026-12-11): [🏁 최종 결과 보기]로 다시 열 때만 — 큰 점수 + 가장 큰 타일·이동 횟수·걸린 시간 */
+.g-result-card.is-final { padding: 18px 20px 16px; min-width: min(300px, 86%); }
+.g-final[hidden] { display: none; }
+.g-final-score { margin: 8px 0 12px; }
+.g-final-score span { display: block; font-size: 0.8rem; color: var(--g-mute); font-weight: 600; }
+.g-final-score b { display: block; font-size: 2.3rem; line-height: 1.1; color: var(--g-plum); font-weight: 800; font-variant-numeric: tabular-nums; }
+.g-final-stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; margin: 0 0 14px; }
+.g-final-stats > div {
+    background: #f3eee2; border-radius: 10px; padding: 8px 4px 9px;
+    display: flex; flex-direction: column; align-items: center; gap: 5px; min-width: 0;
+}
+.g-final-stats span { font-size: 0.72rem; color: var(--g-mute); font-weight: 600; white-space: nowrap; }
+.g-final-stats em { font-style: normal; font-size: 1rem; font-weight: 700; color: var(--g-ink); white-space: nowrap; line-height: 34px; }
+.g-final-tile { display: block; width: 34px; height: 34px; font-style: normal; }
+.g-final-tile b {
+    display: grid; place-items: center; width: 100%; height: 100%; border-radius: 7px;
+    font-weight: 800; font-size: 0.95rem; box-shadow: none !important;
+}
+.g-final-tile.d4 b { font-size: 0.72rem; }
+.g-final-tile.d5 b { font-size: 0.6rem; }
+@media (max-width: 420px) {
+    .g-result-card.is-final { padding: 14px 12px 12px; }
+    .g-final-score b { font-size: 1.9rem; }
+    .g-final-stats em { font-size: 0.9rem; }
+}

@@ -257,6 +257,16 @@ window.T = window.T || function (ko) { return ko; };   /* lang.js가 없어도 �
     /* ======================= 게임 상태 ======================= */
     // grid[r][c] = 타일 { id, v } 또는 null
     var grid, score, won, keepGoing, over, nextId = 1;
+    /* 2026-12-11: 최종 결과 보기용 — 이동 횟수·걸린 시간(화면을 보며 두는 동안만 셈) */
+    var moves = 0, playMs = 0, tickAt = Date.now(), noStats = false, finalStats = null;
+    function tick() {
+        var now = Date.now(), dt = now - tickAt;
+        tickAt = now;
+        // 5초 넘게 비었으면(PC 잠자기·탭 숨김 등) 세지 않음
+        if (grid && !over && !document.hidden && elResult.hidden && dt > 0 && dt < 5000) playMs += dt;
+    }
+    setInterval(tick, 1000);
+    document.addEventListener("visibilitychange", tick);
     var undoSnap = null;
     var els = {};               // id → 타일 요소
     var pending = null;         // 미끄러진 뒤 마무리할 일 (빠르게 연속으로 밀면 바로 마무리)
@@ -282,7 +292,8 @@ window.T = window.T || function (ko) { return ko; };   /* lang.js가 없어도 �
     function snapshot() {
         return {
             cells: grid.map(function (row) { return row.map(function (t) { return t ? t.v : 0; }); }),
-            score: score, won: won, keepGoing: keepGoing
+            score: score, won: won, keepGoing: keepGoing,
+            moves: moves, ms: Math.round(playMs)
         };
     }
     function restore(s) {
@@ -292,6 +303,8 @@ window.T = window.T || function (ko) { return ko; };   /* lang.js가 없어도 �
             if (v) grid[r][c] = { id: nextId++, v: v };
         }
         score = s.score || 0; won = !!s.won; keepGoing = !!s.keepGoing; over = false;
+        noStats = (s.moves == null);            // 예전 판(12-11 전에 저장)은 이동 횟수·시간을 모름
+        moves = s.moves | 0; playMs = s.ms | 0; tickAt = Date.now();
     }
     function validSave(s) {
         if (!s || !s.cells || s.cells.length !== SIZE) return false;
@@ -411,6 +424,7 @@ window.T = window.T || function (ko) { return ko; };   /* lang.js가 없어도 �
 
         undoSnap = before;
         score += gain;
+        tick(); moves++;
 
         // 1) 남아 있는 타일과 사라질 타일을 새 자리로 미끄러뜨리기
         for (var r = 0; r < SIZE; r++) for (var c = 0; c < SIZE; c++) {
@@ -476,7 +490,9 @@ window.T = window.T || function (ko) { return ko; };   /* lang.js가 없어도 �
             return;
         }
         if (!canMove()) {
+            tick();
             over = true;
+            finalStats = { score: score, tile: m, moves: moves, ms: playMs, noStats: noStats };
             record.games++; save("g2048Record.v1", record); showRecord();
             try { localStorage.removeItem("g2048State.v1"); } catch (e) { /* 무시 */ }
             showResult(T("더 움직일 수 없어요", "No more moves"), T("점수 ", "Score ") + score.toLocaleString() + T(" · 가장 큰 타일 ", " · Biggest tile ") + m, false);
@@ -500,6 +516,7 @@ window.T = window.T || function (ko) { return ko; };   /* lang.js가 없어도 �
     function showResult(title, sub, canKeep) {
         elResultTitle.textContent = title;
         elResultSub.textContent = sub;
+        elResultSub.hidden = false; elFinal.hidden = true; elResultCard.classList.remove("is-final");
         btnKeep.hidden = !canKeep;
         btnPeek.hidden = canKeep;          // 끝났을 때만 [판 보기]
         btnReshow.hidden = true; elHint.hidden = false;
@@ -515,8 +532,40 @@ window.T = window.T || function (ko) { return ko; };   /* lang.js가 없어도 �
     }
     function reshowResult() {
         btnReshow.hidden = true; elHint.hidden = false;
+        fillFinal();
         elResult.hidden = false;
         $("gAgain").focus({ preventScroll: true });
+    }
+
+    /* 최종 결과 보기: 처음 결과 창과 다르게 — 큰 점수 + 가장 큰 타일·이동 횟수·걸린 시간 (2026-12-11) */
+    var elResultCard = elResult.querySelector(".g-result-card");
+    var elFinal = document.createElement("div");
+    elFinal.className = "g-final"; elFinal.hidden = true;
+    elResultCard.insertBefore(elFinal, elResultCard.querySelector(".g-result-btns"));
+    function fmtTime(ms) {
+        var s = Math.round(ms / 1000), h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60); s = s % 60;
+        if (h) return T(h + "시간 " + m + "분", h + "h " + m + "m");
+        if (m) return T(m + "분 " + s + "초", m + "m " + s + "s");
+        return T(s + "초", s + "s");
+    }
+    function fillFinal() {
+        var f = finalStats || { score: score, tile: maxTile(), moves: moves, ms: playMs, noStats: noStats };
+        var t = f.tile, cls = t > GOAL ? "vbig" : "v" + t, digits = String(t).length;
+        elResultTitle.textContent = T("🏁 최종 결과", "🏁 Final result");
+        elResultSub.hidden = true;
+        elFinal.innerHTML =
+            '<div class="g-final-score"><span>' + T("최종 점수", "Final score") + '</span><b></b></div>' +
+            '<div class="g-final-stats">' +
+              '<div><span>' + T("가장 큰 타일", "Biggest tile") + '</span><i class="g-final-tile ' + cls + ' d' + digits + '"><b></b></i></div>' +
+              '<div><span>' + T("이동 횟수", "Moves") + '</span><em class="mv"></em></div>' +
+              '<div><span>' + T("걸린 시간", "Time") + '</span><em class="tm"></em></div>' +
+            '</div>';
+        elFinal.querySelector(".g-final-score b").textContent = f.score.toLocaleString();
+        elFinal.querySelector(".g-final-tile b").textContent = t;
+        elFinal.querySelector(".mv").textContent = f.noStats ? "-" : T(f.moves.toLocaleString() + "번", f.moves.toLocaleString());
+        elFinal.querySelector(".tm").textContent = f.noStats ? "-" : fmtTime(f.ms);
+        elFinal.hidden = false;
+        elResultCard.classList.add("is-final");
     }
 
     /* ======================= 새 게임 · 되돌리기 ======================= */
@@ -525,6 +574,7 @@ window.T = window.T || function (ko) { return ko; };   /* lang.js가 없어도 �
         // 진행 중이던 판을 버리고 새로 시작하면 "끝낸 판"으로 셈 (빈 판 제외)
         if (countUnfinished && !over && grid && score > 0) { record.games++; save("g2048Record.v1", record); }
         grid = emptyGrid(); score = 0; won = false; keepGoing = false; over = false; undoSnap = null;
+        moves = 0; playMs = 0; tickAt = Date.now(); noStats = false; finalStats = null;
         addRandom(); addRandom();
         elResult.hidden = true; btnReshow.hidden = true; elHint.hidden = false;
         rebuild();
@@ -534,7 +584,9 @@ window.T = window.T || function (ko) { return ko; };   /* lang.js가 없어도 �
     function undo() {
         if (!undoSnap) return;
         finishPending();
+        tick(); var keepMs = playMs;            // 되돌려도 걸린 시간은 그대로 (이동 횟수는 그 전으로)
         restore(undoSnap);
+        playMs = keepMs;
         undoSnap = null;
         elResult.hidden = true; btnReshow.hidden = true; elHint.hidden = false;
         rebuild();
@@ -628,7 +680,7 @@ window.T = window.T || function (ko) { return ko; };   /* lang.js가 없어도 �
     if (validSave(saved)) {
         restore(saved);
         rebuild();
-        if (!canMove()) { over = true; showResult(T("더 움직일 수 없어요", "No more moves"), T("점수 ", "Score ") + score.toLocaleString(), false); }
+        if (!canMove()) { over = true; finalStats = { score: score, tile: maxTile(), moves: moves, ms: playMs, noStats: noStats }; showResult(T("더 움직일 수 없어요", "No more moves"), T("점수 ", "Score ") + score.toLocaleString(), false); }
     } else {
         newGame(false);
     }
