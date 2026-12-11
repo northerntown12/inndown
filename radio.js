@@ -70,7 +70,7 @@ window.T = window.T || function (ko) { return ko; };
     var css = [
         ".spare-widget.rd-on{cursor:default}",
         /* 오른쪽 위 버튼 (빨간 테두리 여백 안) — 아이콘은 글씨 오른쪽 */
-        ".rd-btn{position:absolute;z-index:3;top:3px;right:4px;display:inline-flex;align-items:center;gap:3px;",
+        ".rd-btn{position:absolute;z-index:3;top:calc((13% - 17px) / 2);right:4px;display:inline-flex;align-items:center;gap:3px;",
         "height:17px;padding:0 6px 0 7px;border:1px solid rgba(255,255,255,.75);border-radius:999px;",
         "background:rgba(255,255,255,.12);color:#fff;font:600 10px/1 'Noto Sans KR','Segoe UI',sans-serif;",
         "letter-spacing:.02em;cursor:pointer;transition:background .15s,transform .15s}",
@@ -332,8 +332,8 @@ window.T = window.T || function (ko) { return ko; };
     pcss.id = "radio-phone-css";
     pcss.textContent = "@media " + MQ + "{" +
         ".ad-grid .pst-col>#spare-widget.rd-phone{display:block;flex:none;height:auto;aspect-ratio:3/2;min-height:0;margin-top:14px;border-radius:8px}" +
-        "#spare-widget.rd-phone .rd-btn{top:6px;right:8px;height:24px;padding:0 9px 0 10px;font-size:12.5px;gap:4px}" +
-        "#spare-widget.rd-phone .rd-btn svg{width:14px;height:14px}" +
+        "#spare-widget.rd-phone .rd-btn{top:calc((13% - 20px) / 2);right:8px;height:20px;padding:0 8px 0 9px;font-size:11.5px;gap:4px}" +   /* 12-11: 바깥 테두리와 안쪽 흰 선 사이 가운데 */
+        "#spare-widget.rd-phone .rd-btn svg{width:13px;height:13px}" +
         "#spare-widget.rd-phone .rd-panel{padding:8px 8px;gap:7px}" +
         "#spare-widget.rd-phone .rd-list h3{font-size:12px}" +
         "#spare-widget.rd-phone .rd-grid{grid-template-columns:1fr 1fr;gap:6px}" +   /* 폰: 2열 × 3줄 */
