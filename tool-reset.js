@@ -37,9 +37,9 @@ window.T = window.T || function (ko) { return ko; };   /* lang.js가 없어도 �
         });
     }
     function firstInput(scope) {
-        return scope.querySelector("input:not([type=checkbox]):not([type=radio]):not([type=hidden]), textarea, select");
+        return scope.querySelector("input:not([type=checkbox]):not([type=radio]):not([type=hidden]):not(.de-native), textarea, select");   // .de-native = date-easy.js가 숨긴 날짜 칸
     }
-    function addButton(card, focusScope, doReset) {
+    function addButton(card, focusScope, doReset, focusEl) {
         var row = document.createElement("div");
         row.className = "tp-reset-row";
         var b = document.createElement("button");
@@ -51,7 +51,7 @@ window.T = window.T || function (ko) { return ko; };   /* lang.js가 없어도 �
             doReset();
             var top = focusScope.getBoundingClientRect().top;
             if (top < 0 || top > window.innerHeight * 0.6) focusScope.scrollIntoView({ behavior: "smooth", block: "start" });
-            var f = firstInput(focusScope);
+            var f = focusEl || firstInput(focusScope);
             if (f) setTimeout(function () { try { f.focus({ preventScroll: true }); } catch (e) { f.focus(); } }, 350);
         });
         row.appendChild(b);
@@ -76,21 +76,33 @@ window.T = window.T || function (ko) { return ko; };   /* lang.js가 없어도 �
     }
 
     /* 나머지: [결과 id, 원래 있는 처음으로 단추 id(없으면 null)] */
+    /* [결과 id, 원래 있던 처음으로 단추 id, 그 뒤 비울 금액 칸 id]
+       12-12 21:5x: 시급·연봉은 원래 단추가 최저시급·4천만 원 같은 예시 값으로 돌려놔서 "다시 계산"을 눌러도
+       화면이 그대로처럼 보였음 → 금액 칸을 비워서 처음 화면(빈칸 + "넣어 주세요")으로.
+       원래 단추(모두 지우기/처음으로)는 같은 일을 하는 단추가 두 개라 숨김 */
     var TOOLS = [
-        ["sv-out", "sv-reset"],   // 퇴직금
-        ["wg-out", "wg-reset"],   // 시급·주휴수당
-        ["sl-out", "sl-reset"],   // 연봉 실수령액
-        ["ln-out", null],         // 대출 이자
-        ["cc-with", null]         // 글자 수
+        ["sv-out", "sv-reset", null],       // 퇴직금 (원래 단추가 이미 다 비움)
+        ["wg-out", "wg-reset", "wg-wage"],  // 시급·주휴수당
+        ["sl-out", "sl-reset", "sl-pay"],   // 연봉 실수령액
+        ["ln-out", null, null],             // 대출 이자
+        ["cc-with", null, null]             // 글자 수
     ];
     for (var i = 0; i < TOOLS.length; i++) {
         var card = sectionOf(TOOLS[i][0]);
         if (!card) continue;
         var grid = card.closest(".tp-grid") || main;
         var oldBtn = TOOLS[i][1] ? $(TOOLS[i][1]) : null;
-        addButton(card, grid, (function (oldBtn, grid) {
-            return function () { if (oldBtn) oldBtn.click(); else resetFields(grid); };
-        })(oldBtn, grid));
+        var clearEl = TOOLS[i][2] ? $(TOOLS[i][2]) : null;
+        if (oldBtn) {
+            var row = oldBtn.closest(".sv-btns");
+            if (row && row.querySelectorAll("button").length === 1) row.hidden = true; else oldBtn.hidden = true;
+        }
+        addButton(card, grid, (function (oldBtn, grid, clearEl) {
+            return function () {
+                if (oldBtn) oldBtn.click(); else resetFields(grid);
+                if (clearEl) { clearEl.value = ""; fire(clearEl); }
+            };
+        })(oldBtn, grid, clearEl), clearEl);
         break;
     }
 })();
