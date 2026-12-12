@@ -49,9 +49,15 @@ body {
 .tt-start .tt-sclose:hover { background: rgba(255, 255, 255, 0.08); filter: none; }
 .tt-start .tt-sharemsg { margin: -8px 0 0; min-height: 1.2em; font-size: 0.88rem; color: #fff3c4; white-space: pre-line; }
 .tt-start .tt-sharemsg:empty { display: none; }
-/* 친구가 보낸 결과(?r=유형)로 들어왔을 때 */
-.tt-start .tt-friend { margin: 0; justify-self: start; background: #fff3c4; color: #36347a; border-radius: 12px; padding: 9px 14px; font-size: 0.92rem; line-height: 1.5; }
-.tt-start .tt-friend b { color: #b0306a; }
+/* 친구가 보낸 결과(?r=유형)로 들어왔을 때: 유형 + 설명 카드 */
+.tt-start .tt-friend { background: #fff8e8; color: #3a3024; border-radius: 16px; padding: 18px 22px; display: grid; gap: 6px; border: 2px solid #ffd45c; }
+.tt-start .tt-friend small { font-size: 0.85rem; font-weight: 700; color: #b0306a; }
+.tt-start .tt-friend p { margin: 0; color: #3a3024; }
+.tt-start .tt-friend .tf-type { font-size: 2.3rem; font-weight: 900; color: #1f8a70; letter-spacing: 0.03em; line-height: 1.15; }
+.tt-start .tt-friend .tf-type span { font-size: 1.25rem; letter-spacing: 0; color: #36347a; margin-left: 6px; }
+.tt-start .tt-friend .tf-desc { font-size: 1rem; line-height: 1.65; }
+.tt-start .tt-friend .tf-fit { font-size: 0.9rem; color: #6b6458; }
+.tt-start .tt-friend .tf-cta { margin-top: 4px; font-size: 0.92rem; font-weight: 700; color: #36347a; }
 .tt-last { font-size: 0.9rem; color: #e4e3ff; }
 .tt-last b { color: #fff3c4; }
 .tt-last .tt-link { color: #fff3c4; }
@@ -131,6 +137,9 @@ body {
     .tt-tiles span { height: 54px; font-size: 1.7rem; }
     .tt-start .tt-go { justify-self: stretch; }
     .tt-srow .tt-btn { flex: 1 1 100%; }
+    .tt-start .tt-friend { padding: 14px 16px; }
+    .tt-start .tt-friend .tf-type { font-size: 1.9rem; }
+    .tt-start .tt-friend .tf-type span { display: block; margin: 2px 0 0; font-size: 1.1rem; }
     .tt-rbtns { flex-wrap: wrap; }
     .tt-rbtns #ttCopy { order: -1; flex-basis: 100%; }
     .tt-card { padding: 22px 16px; gap: 16px; }

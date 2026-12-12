@@ -202,32 +202,52 @@
         } else copyText(text, msg);
     }
     function shareStart() {
-        send("질문 20개에 A/B로만 답하면 16개 성격 유형 중 본인과 가장 가까운 유형을 알려 주는 테스트. 3분 소요. 결과 보내기 가능", URL_TT, $("ttShareMsg"));
+        send("🧭 16가지 성격 유형 테스트\n" +
+            "✅ 질문 20개에 A/B로만 답하면\n" +
+            "🔍 16개 성격 유형 중 본인과 가장 가까운 유형을 알려 주는 테스트\n" +
+            "⏱️ 3분 소요\n" +
+            "💌 결과 보내기 가능\n" +
+            "👇 지금 해 보기", URL_TT + "?ref=friend", $("ttShareMsg"));
     }
     function sendResult() {
         if (!cur || !TYPES[cur.type]) return;
         var t = TYPES[cur.type], s = cur.score;
         var axes = s.map(function (v, i) { var w = v[0] > v[1] ? 0 : 1; return AXES[i][w] + " " + v[w] + " : " + v[1 - w] + " " + AXES[i][1 - w]; }).join(" · ");   // 화면 막대처럼 많은 쪽 먼저
-        var body = "[16가지 성격 유형 테스트 결과]\n" +
-            "나의 유형: " + cur.type + " " + t[0] + "\n" +
-            t[1] + "\n" +
-            "어울리는 것: " + t[2] + "\n" +
-            axes + "\n\n" +
-            "너도 해 보고 결과 보내 줘! (질문 20개, 3분)";
+        var body = "🧭 [16가지 성격 유형 테스트 결과]\n" +
+            "✨ 나의 유형: " + cur.type + " " + t[0] + "\n" +
+            "💬 " + t[1] + "\n" +
+            "🎯 어울리는 것: " + t[2] + "\n" +
+            "📊 " + axes + "\n\n" +
+            "🙌 너도 해 보고 결과 보내 줘! (질문 20개, 3분)\n" +
+            "👇 내 결과 보기 · 나도 해 보기";
         send(body, URL_TT + "?r=" + cur.type, $("ttCopyMsg"));
     }
 
-    /* 친구가 보낸 결과 주소(?r=ENFJ)로 들어온 경우 */
-    function showFriend() {
+    /* 시작 화면 타일: 열 때마다 16유형 중 하나를 골라 보여 줌 (친구 결과 주소면 그 유형) */
+    function setTiles(type) {
+        var box = $("ttTiles"); if (!box) return;
+        var sp = box.getElementsByTagName("span");
+        for (var i = 0; i < 4 && i < sp.length; i++) sp[i].textContent = type.charAt(i);
+    }
+    function friendType() {
         var m = /[?&]r=([A-Za-z]{4})/.exec(location.search);
+        var k = m ? m[1].toUpperCase() : "";
+        return TYPES[k] ? k : "";
+    }
+
+    /* 친구가 보낸 결과 주소(?r=ENFJ)로 들어온 경우: 그 유형과 설명을 카드로 */
+    function showFriend(k) {
         var el = $("ttFriend");
-        if (!m || !el) return;
-        var k = m[1].toUpperCase();
-        if (!TYPES[k]) return;
+        if (!k || !el) return;
+        var t = TYPES[k];
         el.innerHTML = "";
-        el.appendChild(document.createTextNode("친구가 보낸 결과: "));
-        var b = document.createElement("b"); b.textContent = k + " " + TYPES[k][0]; el.appendChild(b);
-        el.appendChild(document.createTextNode(" — 나는 어떤 유형인지 해 보세요!"));
+        function add(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; e.textContent = text; el.appendChild(e); return e; }
+        add("small", "tf-label", "💌 친구가 보낸 결과");
+        var h = add("p", "tf-type", k + " ");
+        var nk = document.createElement("span"); nk.textContent = t[0]; h.appendChild(nk);
+        add("p", "tf-desc", t[1]);
+        add("p", "tf-fit", "🎯 어울리는 것: " + t[2]);
+        add("p", "tf-cta", "나는 어떤 유형일까? 아래에서 바로 해 보세요 👇");
         el.hidden = false;
     }
     function closeWin() {
@@ -264,7 +284,9 @@
         tb.appendChild(tr);
     });
 
-    showFriend();
+    var fk = friendType();
+    showFriend(fk);
+    setTiles(fk || GRID[Math.floor(Math.random() * GRID.length)]);
     showStart();
     window.__tt = { QS: QS, ORDER: ORDER, TYPES: TYPES };
 })();
