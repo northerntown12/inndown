@@ -92,6 +92,16 @@ window.T = window.T || function (ko) { return ko; };   /* lang.js가 없어도 �
             [T("주휴 포함 시급", "Hourly incl. holiday pay"), `${won(perHour)}`],
             [T("한 달 예상", "Monthly estimate"), `${won(month)}<small>${T("주급", "weekly pay")} × 4.345${T("주", " weeks")} (365 ÷ 7 ÷ 12)</small>`]
         ];
+        /* 12-12 23:2x: 최저시급 비교 줄 (기준을 골랐을 때 항상 보여 줌. 안 골랐으면 고르라는 안내) */
+        if (minW) {
+            const gap = wage - minW, pctGap = gap / minW * 100;
+            const cmpTxt = gap > 0 ? T(`+${won(gap)} <small>${F.year.value}년 최저시급 ${won(minW)}보다 ${n(pctGap, 1)}% 많아요 ✅</small>`, `+${won(gap)} <small>${n(pctGap, 1)}% above the ${F.year.value} minimum (${won(minW)}) ✅</small>`)
+                       : gap === 0 ? T(`같아요 <small>${F.year.value}년 최저시급 ${won(minW)}과 같아요 ✅</small>`, `Equal <small>same as the ${F.year.value} minimum (${won(minW)}) ✅</small>`)
+                       : T(`−${won(-gap)} <small>${F.year.value}년 최저시급 ${won(minW)}보다 ${n(-pctGap, 1)}% 적어요 ⚠️</small>`, `−${won(-gap)} <small>${n(-pctGap, 1)}% below the ${F.year.value} minimum (${won(minW)}) ⚠️</small>`);
+            rows.splice(1, 0, [T("최저시급과 비교", "vs. minimum wage"), cmpTxt]);
+        } else {
+            rows.splice(1, 0, [T("최저시급과 비교", "vs. minimum wage"), `<small>${T("\"최저시급 비교 기준\"에서 연도를 고르면 비교해 줘요", "Pick a year in \"Compare with\" to see this")}</small>`]);
+        }
         if (Math.abs(weekH - 40) < 1e-9 && eligible) rows.push([T("월급 기준", "Monthly (209 h)"), `${won(wage * 209)}<small>${T("주 40시간 월 209시간으로 계산하는 방식", "the usual 209-hour monthly basis for 40 h/week")}</small>`]);
 
         out.innerHTML = head + notes +
