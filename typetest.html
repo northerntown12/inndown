@@ -14,15 +14,17 @@
     <meta property="og:title" content="16가지 성격 유형 테스트 · WowEzBox">
     <meta property="og:description" content="질문 20개에 A/B로 답하면 16가지 성격 유형 중 나와 가까운 유형을 알려 주는 무료 테스트. 약 3분, 회원가입 없이 PC와 폰에서.">
     <meta property="og:url" content="https://wowezbox.com/typetest.html">
-    <meta property="og:image" content="https://wowezbox.com/og-image.jpg">
+    <meta property="og:image" content="https://wowezbox.com/typetest-og.jpg">
+    <meta property="og:image:alt" content="WowEzBox 16가지 성격 유형 테스트 - 나는 어떤 유형일까?">
     <meta property="og:image:width" content="1200">
     <meta property="og:image:height" content="630">
     <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:image" content="https://wowezbox.com/typetest-og.jpg">
     <script type="application/ld+json">{"@context": "https://schema.org", "@type": "WebApplication", "name": "16가지 성격 유형 테스트", "url": "https://wowezbox.com/typetest.html", "description": "질문 20개에 A/B로 답하면 16가지 성격 유형 중 나와 가까운 유형을 알려 주는 무료 테스트. 약 3분, 회원가입 없이 PC와 폰에서.", "applicationCategory": "EntertainmentApplication", "operatingSystem": "Any", "inLanguage": "ko", "browserRequirements": "Requires JavaScript", "offers": {"@type": "Offer", "price": "0", "priceCurrency": "KRW"}}</script>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Chewy&family=Gaegu:wght@700&family=Noto+Sans+KR:wght@400;700;900&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="typetest.css?v=2">
+    <link rel="stylesheet" href="typetest.css?v=4">
 </head>
 <body>
     <header class="tt-top">
@@ -35,12 +37,14 @@
     <main class="tt-main">
         <!-- 시작 -->
         <section class="tt-start" id="ttStart" aria-labelledby="ttStartTitle">
+            <p class="tt-friend" id="ttFriend" hidden></p>
             <h2 id="ttStartTitle">나는 어떤 유형일까?</h2>
             <div class="tt-tiles" aria-hidden="true"><span>E</span><span>N</span><span>F</span><span>J</span></div>
             <p>일상 장면 질문 20개에 A나 B로 답해 보세요. 약 3분이면 16가지 유형 중 나와 가까운 유형이 나와요.</p>
             <div class="tt-srow">
                 <button type="button" class="tt-btn tt-go" id="ttGo">테스트 시작 ›</button>
-                <button type="button" class="tt-btn tt-share" id="ttShare">💬 친구에게 추천</button>
+                <button type="button" class="tt-btn tt-share" id="ttShare">💬 친구에게 테스트 추천</button>
+                <button type="button" class="tt-btn tt-sclose" id="ttSClose">닫기</button>
             </div>
             <p class="tt-sharemsg" id="ttShareMsg" aria-live="polite"></p>
             <p class="tt-last" id="ttLast" hidden></p>
@@ -79,7 +83,7 @@
             <p class="tt-fit" id="ttFit"></p>
             <div class="tt-rbtns">
                 <button type="button" class="tt-btn tt-primary" id="ttAgain">다시 하기</button>
-                <button type="button" class="tt-btn tt-soft" id="ttCopy">💬 친구에게 추천</button>
+                <button type="button" class="tt-btn tt-soft" id="ttCopy">💬 친구에게 결과 보내기</button>
                 <button type="button" class="tt-btn" id="ttClose">닫기</button>
             </div>
             <p class="tt-copymsg" id="ttCopyMsg" aria-live="polite"></p>
@@ -138,6 +142,6 @@
 
     <footer class="tt-foot">Copyright © 2026 WowEzBox. All rights reserved. · <button type="button" class="tt-link" id="ttHome">홈으로</button></footer>
 
-    <script src="typetest.js?v=2"></script>
+    <script src="typetest.js?v=4"></script>
 </body>
 </html>

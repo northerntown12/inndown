@@ -158,14 +158,19 @@
             row.appendChild(l); row.appendChild(tr); row.appendChild(r);
             bars.appendChild(row);
         });
+        cur = { type: type, score: score };
         $("ttCopyMsg").textContent = "";
         $("ttShareMsg").textContent = "";
         show("r");
     }
 
-    /* 친구에게 추천: 카톡 등에 붙여 넣을 문장 복사 (2026-12-12)
-       주소는 맨 끝 줄에 따로 → 카톡이 미리보기 카드(og:image)를 만들어 줌 */
+    /* 친구에게 보내기 (2026-12-12)
+       - 폰(손가락 화면 + 공유 기능): 공유 창을 열어 카카오톡 등을 고름
+       - PC 등: 글을 복사 → 카톡 대화창에 붙여 넣기
+       - 주소는 맨 끝 줄에 따로 → 카톡이 미리보기 카드(og:image)를 만들어 줌
+       - 결과 보내기 주소에는 ?r=유형 → 받은 친구 화면 위쪽에 "친구가 보낸 결과" 표시 */
     var URL_TT = "https://wowezbox.com/typetest.html";
+    var cur = null;   // 지금 결과 화면에 보이는 { type, score }
     function copyText(text, msg) {
         function ok() { msg.textContent = "복사했어요! 카톡 대화창에 붙여 넣어 주세요."; }
         function fallback() {   // 클립보드 API가 막힌 경우
@@ -181,12 +186,49 @@
         if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(ok, fallback);
         else fallback();
     }
-    function shareStart() {
-        copyText("질문 20개에 A/B로만 답하면 16가지 성격 유형 중 나랑 가까운 유형을 알려 주는 테스트야. 3분이면 끝나! 너는 뭐 나오는지 알려 줘 😊\n" + URL_TT, $("ttShareMsg"));
+    function canShare() {
+        try { return !!navigator.share && window.matchMedia("(pointer: coarse)").matches; } catch (e) { return false; }
     }
-    function copyResult() {
-        var last = load(); if (!last) return;
-        copyText("나는 성격 유형 테스트에서 " + last.type + " '" + TYPES[last.type][0] + "' 나왔어! 너는 뭐 나올까? 질문 20개, 3분이면 끝나 😊\n" + URL_TT, $("ttCopyMsg"));
+    function send(body, url, msg) {
+        var text = body + "\n" + url;
+        msg.textContent = "";
+        if (canShare()) {
+            navigator.share({ text: text }).then(function () {
+                msg.textContent = "";
+            }, function (err) {
+                if (err && err.name === "AbortError") return;   // 사용자가 공유 창을 닫음
+                copyText(text, msg);
+            });
+        } else copyText(text, msg);
+    }
+    function shareStart() {
+        send("질문 20개에 A/B로만 답하면 16개 성격 유형 중 본인과 가장 가까운 유형을 알려 주는 테스트. 3분 소요. 결과 보내기 가능", URL_TT, $("ttShareMsg"));
+    }
+    function sendResult() {
+        if (!cur || !TYPES[cur.type]) return;
+        var t = TYPES[cur.type], s = cur.score;
+        var axes = s.map(function (v, i) { var w = v[0] > v[1] ? 0 : 1; return AXES[i][w] + " " + v[w] + " : " + v[1 - w] + " " + AXES[i][1 - w]; }).join(" · ");   // 화면 막대처럼 많은 쪽 먼저
+        var body = "[16가지 성격 유형 테스트 결과]\n" +
+            "나의 유형: " + cur.type + " " + t[0] + "\n" +
+            t[1] + "\n" +
+            "어울리는 것: " + t[2] + "\n" +
+            axes + "\n\n" +
+            "너도 해 보고 결과 보내 줘! (질문 20개, 3분)";
+        send(body, URL_TT + "?r=" + cur.type, $("ttCopyMsg"));
+    }
+
+    /* 친구가 보낸 결과 주소(?r=ENFJ)로 들어온 경우 */
+    function showFriend() {
+        var m = /[?&]r=([A-Za-z]{4})/.exec(location.search);
+        var el = $("ttFriend");
+        if (!m || !el) return;
+        var k = m[1].toUpperCase();
+        if (!TYPES[k]) return;
+        el.innerHTML = "";
+        el.appendChild(document.createTextNode("친구가 보낸 결과: "));
+        var b = document.createElement("b"); b.textContent = k + " " + TYPES[k][0]; el.appendChild(b);
+        el.appendChild(document.createTextNode(" — 나는 어떤 유형인지 해 보세요!"));
+        el.hidden = false;
     }
     function closeWin() {
         window.close();
@@ -195,11 +237,12 @@
 
     $("ttGo").addEventListener("click", function () { answers = []; renderQ(); });
     $("ttShare").addEventListener("click", shareStart);
+    $("ttSClose").addEventListener("click", closeWin);
     $("ttAbtn").addEventListener("click", function () { this.blur(); pick("A"); });
     $("ttBbtn").addEventListener("click", function () { this.blur(); pick("B"); });
     $("ttPrev").addEventListener("click", prev);
     $("ttAgain").addEventListener("click", function () { answers = []; renderQ(); });
-    $("ttCopy").addEventListener("click", copyResult);
+    $("ttCopy").addEventListener("click", sendResult);
     $("ttClose").addEventListener("click", function () { if (fromStart) { fromStart = false; showStart(); } else closeWin(); });
     $("ttQClose").addEventListener("click", function () { answers = []; fromStart = false; showStart(); });
     $("ttHome").addEventListener("click", closeWin);
@@ -221,6 +264,7 @@
         tb.appendChild(tr);
     });
 
+    showFriend();
     showStart();
     window.__tt = { QS: QS, ORDER: ORDER, TYPES: TYPES };
 })();

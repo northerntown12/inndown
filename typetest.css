@@ -45,8 +45,13 @@ body {
 .tt-srow { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
 .tt-start .tt-share { background: transparent; color: #fff3c4; border-color: rgba(255, 243, 196, 0.7); padding: 12px 22px; }
 .tt-start .tt-share:hover { background: rgba(255, 243, 196, 0.12); filter: none; }
+.tt-start .tt-sclose { background: transparent; color: #e4e3ff; border-color: rgba(228, 227, 255, 0.45); padding: 12px 22px; }
+.tt-start .tt-sclose:hover { background: rgba(255, 255, 255, 0.08); filter: none; }
 .tt-start .tt-sharemsg { margin: -8px 0 0; min-height: 1.2em; font-size: 0.88rem; color: #fff3c4; white-space: pre-line; }
 .tt-start .tt-sharemsg:empty { display: none; }
+/* 친구가 보낸 결과(?r=유형)로 들어왔을 때 */
+.tt-start .tt-friend { margin: 0; justify-self: start; background: #fff3c4; color: #36347a; border-radius: 12px; padding: 9px 14px; font-size: 0.92rem; line-height: 1.5; }
+.tt-start .tt-friend b { color: #b0306a; }
 .tt-last { font-size: 0.9rem; color: #e4e3ff; }
 .tt-last b { color: #fff3c4; }
 .tt-last .tt-link { color: #fff3c4; }
