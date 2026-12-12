@@ -167,7 +167,7 @@
        주소는 맨 끝 줄에 따로 → 카톡이 미리보기 카드(og:image)를 만들어 줌 */
     var URL_TT = "https://wowezbox.com/typetest.html";
     function copyText(text, msg) {
-        function ok() { msg.textContent = "복사했어요! 카톡 대화창에 붙여 넣어 보내 보세요."; }
+        function ok() { msg.textContent = "복사했어요! 카톡 대화창에 붙여 넣어 주세요."; }
         function fallback() {   // 클립보드 API가 막힌 경우
             var ta = document.createElement("textarea");
             ta.value = text; ta.setAttribute("readonly", "");
