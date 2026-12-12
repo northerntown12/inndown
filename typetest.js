@@ -154,7 +154,7 @@
             var l = document.createElement("span"); l.className = "tt-bl"; l.textContent = AXES[i][win] + " " + s[win];
             var tr = document.createElement("div"); tr.className = "tt-track";
             var fill = document.createElement("i"); fill.style.width = (s[win] / 5 * 100) + "%"; tr.appendChild(fill);
-            var r = document.createElement("span"); r.className = "tt-br"; r.textContent = s[1 - win] + " " + AXES[i][1 - win];
+            var r = document.createElement("span"); r.className = "tt-br"; r.textContent = AXES[i][1 - win] + " " + s[1 - win];   /* 12-12: 오른쪽도 "I 2"처럼 알파벳 숫자 */
             row.appendChild(l); row.appendChild(tr); row.appendChild(r);
             bars.appendChild(row);
         });

@@ -67,6 +67,8 @@
        (예전엔 한국어 화면에 일본어 결과가 섞여 브라우저가 번역할 페이지로 알아보지 못함) */
     function gUrlJa(q) { return "https://www.google.com/search?q=" + encodeURIComponent(q) + "&hl=ja&gl=jp&ie=UTF-8"; }
     /* 2026-12-07 18:5x: 한국어 홈의 미국·일본 검색어는 한국어 구글로 (한국어 화면, 한국 지역) */
+    /* 2026-12-12: 한국어 홈 나라 단추 글자 KR/US/JP → 한국/미국/일본 */
+    function geoName(g) { return en ? g : ({ KR: "한국", US: "미국", JP: "일본" })[g] || g; }
     function gUrlKo(q) { return "https://www.google.com/search?q=" + encodeURIComponent(q) + "&hl=ko&gl=kr"; }
     function nUrl(q) { return "https://search.naver.com/search.naver?query=" + encodeURIComponent(q); }
     function esc(s) {
@@ -108,7 +110,7 @@
     }
     /* 2026-12-06: 번역 — 일본 목록은 한글(ko), 영문 홈의 한국 목록은 영어(en). 없으면 원문 */
     function trOf(it) {
-        if (geo === "JP" && it.ko) return it.ko;
+        if ((geo === "JP" || (!en && geo === "US")) && it.ko) return it.ko;   /* 12-12: 한국어 홈 미국 검색어도 한글 번역 (Worker) */
         if (en && geo === "KR" && it.en) return it.en;
         return "";
     }
@@ -117,13 +119,14 @@
         /* 12-06 15:35: 일본 검색어는 마우스를 올려도 일본어로 안 바뀜 (한글만). 영문 홈의 한국 목록은 그대로 올리면 한글 원문 */
         var word = tr && geo === "JP" ? '<span class="tr-word">' + esc(tr) + "</span>"
             : tr
-            ? '<span class="tr-word tr-has-orig"><span class="tr-tr">' + esc(tr) + '</span><span class="tr-orig" lang="' + (geo === "JP" ? "ja" : "ko") + '">' + esc(orig) + "</span></span>"
+            ? '<span class="tr-word tr-has-orig"><span class="tr-tr">' + esc(tr) + '</span><span class="tr-orig" lang="' + (geo === "JP" ? "ja" : geo === "US" ? "en" : "ko") + '">' + esc(orig) + "</span></span>"
             : '<span class="tr-word">' + esc(orig) + "</span>";
         var tip = geo === "JP" ? "구글에서 검색: " + (tr || orig)
+                : !en && geo === "US" ? "구글에서 검색: " + (tr || orig) + (tr ? " (영어 원문: " + orig + ")" : "")
                 : tr ? ("Korean: " + orig + " (search Google in Korean)")
                      : T("구글에서 검색: ", "Search Google: ") + orig;
         return "<" + tag + ' class="tr-item">' +
-            '<a class="tr-q" href="' + (geo === "JP" ? gUrlKo(tr || orig) : !en && geo === "US" ? gUrlKo(orig) : gUrl(orig))   /* 12-07 18:5x: 한국어 홈의 일본 검색어는 한글 번역어로, 미국 검색어는 원문으로 한국어 구글 (18:2x 일본 구글 방식은 번거로워서 되돌림) */ + '" target="_blank" rel="noopener noreferrer" title="' + esc(tip) + '">' +
+            '<a class="tr-q" href="' + (geo === "JP" || (!en && geo === "US") ? gUrlKo(tr || orig) : gUrl(orig))   /* 12-12: 미국도 한글 번역어로 한국어 구글 (번역 없으면 원문) */   /* 12-07 18:5x: 한국어 홈의 일본 검색어는 한글 번역어로, 미국 검색어는 원문으로 한국어 구글 (18:2x 일본 구글 방식은 번거로워서 되돌림) */ + '" target="_blank" rel="noopener noreferrer" title="' + esc(tip) + '">' +
             '<b class="tr-rank">' + (i + 1) + "</b>" + word + "</a>" +
             (en || geo !== "KR" ? "" : '<a class="tr-n" href="' + nUrl(nice(it.q)) + '" target="_blank" rel="noopener noreferrer" title="' + esc("네이버에서 검색: " + nice(it.q)) + '" aria-label="' + esc("네이버에서 검색: " + nice(it.q)) + '">N</a>') +
             "</" + tag + ">";
@@ -142,8 +145,8 @@
         "</button>" +
         '<div class="tr-roll" aria-live="off"><ul class="tr-list"></ul></div>' +
         (en ? '<span class="tr-geo" role="group" aria-label="Country"><button type="button" data-geo="US">US</button><button type="button" data-geo="KR">KR</button></span>'
-            : '<span class="tr-geo tr-geo-ko" role="group" aria-label="나라"><button type="button" data-geo="KR">KR</button>' +
-              '<button type="button" class="tr-away" data-geo="US"><span class="tr-away-win" aria-hidden="true"><span class="tr-away-list"><span>US</span><span>JP</span><span>US</span></span></span><span class="tr-sr">US</span></button></span>') +
+            : '<span class="tr-geo tr-geo-ko" role="group" aria-label="나라"><button type="button" data-geo="KR">한국</button>' +
+              '<button type="button" class="tr-away" data-geo="US"><span class="tr-away-win" aria-hidden="true"><span class="tr-away-list"><span>미국</span><span>일본</span><span>미국</span></span></span><span class="tr-sr">미국</span></button></span>') +
         '<a class="tr-src" href="https://trends.google.com/trending?geo=KR" target="_blank" rel="noopener noreferrer" title="Data source: Google Trends"><span class="tr-time"></span><span class="tr-by">Google<span class="tr-by2"> ' + T("트렌드", "Trends") + "</span></span></a>" +
         '<button type="button" class="tr-more" aria-expanded="false" aria-controls="trendPanel" aria-label="' + T("1~10위 펼치기", "Show top 10") + '">▾</button>' +
         '<div class="tr-panel" id="trendPanel" hidden>' +
@@ -187,7 +190,7 @@
             panel.classList.toggle("tr-has-swap", !!other);
             if (other) {
                 swapBtn.setAttribute("data-geo", other);
-                swapBtn.textContent = other;
+                swapBtn.textContent = geoName(other);
                 swapBtn.title = other === "JP" ? "일본 검색어 전체 보기" : "미국 검색어 전체 보기";
                 swapBtn.setAttribute("aria-label", swapBtn.title);
             }
@@ -208,7 +211,7 @@
         if (awayIdx === 2) setTimeout(function () { awayIdx = 0; setAwayPos(false); }, reduce ? 0 : 480);
         var g = away();
         awayBtn.setAttribute("data-geo", g);
-        awayBtn.querySelector(".tr-sr").textContent = g;
+        awayBtn.querySelector(".tr-sr").textContent = geoName(g);
         syncGeo();
     }
     var rotTimer = en ? null : setInterval(rotateAway, ROTATE_MS);
@@ -252,7 +255,7 @@
        - 닫혀 있으면: 그 나라 1~10위를 펼침
        - 펼쳐 있고 다른 나라: 펼친 채 그 나라로
        - 펼쳐 있고 보고 있는 나라: "급상승"에 마우스를 올려 저절로 열린 것이면 닫지 않고 그대로, 그 외(단추·▾로 연 것)는 닫힘 */
-    var ROLL_OPEN_MS = 1000;   // 2026-12-10: 검색어에 마우스를 두고 펼쳐지기까지
+    var ROLL_OPEN_MS = 0;   // 2026-12-10: 검색어에 마우스를 두고 펼쳐지기까지 (12-12 18:3x: 1초 → 바로, 사용자 요청)
     var openBy = "";   // "hover" = 급상승에 마우스를 올려 저절로 열림, "btn" = 단추·▾·이름표를 눌러 엶
     if (geoBox) geoBox.addEventListener("click", function (e) {
         var b = e.target.closest("button[data-geo]");
@@ -304,7 +307,7 @@
         if (en) return geo === "KR" && hasTr ? "English is machine-translated · Hover to see the Korean original · Tap to search Google in Korean · Updates every 10 minutes"
                                              : "Tap a word to search it on Google · Updates every 10 minutes";
         if (geo === "JP") return (hasTr ? "한글은 자동 번역이에요 · 누르면 한글로 구글에서 검색해요" : "글자를 누르면 구글에서 검색해요") + " · 10분마다 바뀌어요";
-        if (geo === "US") return "글자를 누르면 구글에서 검색해요 · 10분마다 바뀌어요";
+        if (geo === "US") return (hasTr ? "한글은 자동 번역이에요 · 마우스를 올리면 영어 원문 · 누르면 한글로 구글에서 검색해요" : "글자를 누르면 구글에서 검색해요") + " · 10분마다 바뀌어요";
         return "글자를 누르면 구글, <b>N</b>을 누르면 네이버에서 검색해요 · 10분마다 바뀌어요";
     }
     function setPos(anim) {
@@ -385,6 +388,15 @@
             roll.addEventListener("mouseleave", function () { clearTimeout(rollTimer); });
             roll.addEventListener("click", function () { clearTimeout(rollTimer); });
         }
+    } else {
+        /* 2026-12-12 18:3x: 폰(손가락) — 굴러가는 검색어를 누르면 바로 검색 페이지로 가지 않고 1~10위를 펼침.
+           펼친 뒤 목록의 검색어를 누르면 그때 검색 페이지로 */
+        var rollT = bar.querySelector(".tr-roll");
+        if (rollT) rollT.addEventListener("click", function (e) {
+            if (!panel.hidden) return;
+            e.preventDefault(); e.stopPropagation();
+            setOpen(true); openBy = "hover";
+        }, true);
     }
     function switchTo(g) {
         if (!g || g === geo) return;

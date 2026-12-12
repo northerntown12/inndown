@@ -22,13 +22,13 @@
 /* ---------------- 0) 소개 · 개인정보처리방침 · 연락처 ---------------- */
 /* 시계(clock.js, 높이 --dc-h) 아래 따로 떨어진 박스. 막대 3개를 위에서 아래로, 가로 길이 모두 같게.
    밝고 친근한 색 (2026-11-09: 알약 → 블로그 박스 안 가로 → 따로 박스 세로로) */
-.tree-panel { --ib-h: 114px; }         /* 박스 높이 (2026-11-22부터 여백·틈 없이 막대 3개가 테두리 안 112px를 꽉 채움, 막대 하나 약 37px) */
+.tree-panel { --ib-h: 114px; --ib-n: 3; --ib-gap-top: 12px; --ib-gap-bot: 8px; }         /* 박스 높이 (2026-11-22부터 여백·틈 없이 막대 3개가 테두리 안 112px를 꽉 채움, 막대 하나 약 37px) */
 /* 2026-11-11: 막대를 굵게(24→30px), 색 자주·진청·아이보리. 막대 밖으로 튀어나오는 부분이 보이도록
    왼쪽 칸(.tree-panel)의 overflow를 풀어 둠 (styles.css는 hidden) */
 .page-layout > .tree-panel { overflow: visible; }
 .info-bar {
     position: absolute;
-    top: calc(var(--dc-h, 0px) + 12px);
+    top: calc(var(--dc-h, 0px) + var(--ib-gap-top, 12px));
     left: 0;
     right: 24px;                        /* 블로그 박스와 같은 가로 길이 */
     height: var(--ib-h);
@@ -46,7 +46,7 @@
     position: relative;
     flex: none;
     width: 100%;
-    height: calc((var(--ib-h) - 2px) / 3);   /* 2026-11-22: 3개가 박스(테두리 안)를 똑같이 나눠 꽉 채움 (약 37px, 예전 30px) */
+    height: calc((var(--ib-h) - 2px) / var(--ib-n, 3));   /* 2026-11-22: 3개가 박스(테두리 안)를 똑같이 나눠 꽉 채움 (약 37px, 예전 30px) */
     box-sizing: border-box;
     display: grid;
     place-items: center;
@@ -120,6 +120,32 @@
 .info-bar .ib-bar:hover::before,
 .info-bar .ib-bar:focus-visible::before { transition-delay: 0.12s; }   /* 나올 땐 첫째 다음에 */
 .info-bar .ib-bar:focus-visible { outline: 2px solid #8a3a7f; outline-offset: 1px; }
+/* 2026-12-12: 막대 4개(한국어 홈, 오늘의 유튜브 추가)일 때만 — 114 → 126px(막대 하나 31px), 위·아래 여백 12→6, 8→6px
+   → 블로그 칸은 4px만 줄어듦. 영문 홈(막대 3개)은 그대로 */
+.tree-panel:has(.ib-yt) { --ib-h: 126px; --ib-n: 4; --ib-gap-top: 6px; --ib-gap-bot: 6px; }
+/* 2026-12-12: 오늘의 유튜브 (준비 중) — 밝은 복숭아·노랑·민트 그라데이션, 튀어나오는 막대 없음 */
+.info-bar .ib-yt {
+    cursor: default;
+    color: #8a2a3a;
+    background:
+        linear-gradient(180deg, rgba(255, 255, 255, 0.45), rgba(255, 255, 255, 0) 60%),
+        linear-gradient(100deg, #ffd3de 0%, #ffe6c4 40%, #fff4b8 68%, #d4f3e3 100%);
+    border-top: 1px solid rgba(255, 255, 255, 0.7);
+}
+.info-bar .ib-yt::after, .info-bar .ib-yt::before { content: none; }
+.info-bar .ib-yt .ib-ic { width: 18px; height: 18px; }
+.info-bar .ib-soon {
+    order: 2;
+    font-size: 0.66rem;
+    font-weight: 700;
+    letter-spacing: 0.02em;
+    line-height: 1;
+    padding: 3px 7px 2px;
+    border-radius: 999px;
+    color: #fff;
+    background: linear-gradient(90deg, #ff8fa3, #ffb36b);
+    box-shadow: 0 1px 2px rgba(194, 65, 12, 0.25);
+}
 /* 홈피 소개는 튀어나오는 막대 없음 (2026-11-12) — 다시 쓰려면 이 줄 지우기 */
 .info-bar .ib-about::after, .info-bar .ib-about::before { content: none; }
 
@@ -249,7 +275,7 @@
 /* 안내 박스 아래를 꽉 채워요. */
 .blog-box {
     position: absolute;
-    top: calc(var(--dc-h, 0px) + 12px + var(--ib-h, 0px) + 8px);   /* 안내 박스 아래 8px */
+    top: calc(var(--dc-h, 0px) + var(--ib-gap-top, 12px) + var(--ib-h, 0px) + var(--ib-gap-bot, 8px));   /* 안내 박스 아래 8px */
     left: 0;
     right: 24px;           /* 오른쪽 구분선과 24px 간격 */
     bottom: 0;
