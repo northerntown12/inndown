@@ -40,26 +40,38 @@ window.T = window.T || function (ko) { return ko; };   /* lang.js가 없어도 �
     const hintEl = document.getElementById("uc-hint");
 
     let key = "pyeong";
+    let rev = false;          // 2026-12-12: ⇅ 단추로 위·아래 단위를 바꿨는지 (true면 위 칸이 원래 아래 단위)
     try {
         const saved = JSON.parse(localStorage.getItem(STORE_KEY) || "null");
-        if (saved && UNIT_PAIRS.some(p => p.k === saved.k)) key = saved.k;
+        if (saved && UNIT_PAIRS.some(p => p.k === saved.k)) { key = saved.k; rev = !!saved.r; }
     } catch (e) { /* 저장 안 돼도 기본값으로 */ }
     // 주소 뒤 ?u=temp 처럼 붙이면 그 단위로 시작해요 (단위 환산 페이지 링크용)
     try {
         const u = new URLSearchParams(location.search).get("u");
-        if (u && UNIT_PAIRS.some(p => p.k === u)) key = u;
+        if (u && UNIT_PAIRS.some(p => p.k === u)) { if (u !== key) rev = false; key = u; }
     } catch (e) {}
 
     function save() {
-        try { localStorage.setItem(STORE_KEY, JSON.stringify({ k: key })); } catch (e) {}
+        try { localStorage.setItem(STORE_KEY, JSON.stringify({ k: key, r: rev })); } catch (e) {}
     }
 
-    function pair() {
+    function base() {
         return UNIT_PAIRS.find(p => p.k === key) || UNIT_PAIRS[0];
     }
-
-    function aToB(p, v) { return p.ab ? p.ab(v) : v * p.f; }
-    function bToA(p, v) { return p.ba ? p.ba(v) : v / p.f; }
+    function aToB0(p, v) { return p.ab ? p.ab(v) : v * p.f; }
+    function bToA0(p, v) { return p.ba ? p.ba(v) : v / p.f; }
+    /* 지금 화면 기준 짝: rev면 위·아래(a·b)를 바꿔서 돌려줘요 */
+    function pair() {
+        const p = base();
+        if (!rev) return p;
+        return { k: p.k, s: p.s, a: p.b, b: p.a, rev: true, src: p,
+                 hint: p.k === "temp" ? "°F = °C × 9 ÷ 5 + 32" : null,
+                 t: p.k === "temp" ? [-10, 0, 10, 20, 25, 30, 36.5, 40, 100]
+                   : p.k === "pyeong" ? [10, 33, 59, 84, 100, 115, 135, 165]   // 아파트 전용면적(㎡)으로 자주 쓰는 값
+                   : [1, 2, 5, 10, 20, 50, 100, 200] };
+    }
+    function aToB(p, v) { return p.rev ? bToA0(p.src, v) : aToB0(p, v); }
+    function bToA(p, v) { return p.rev ? aToB0(p.src, v) : bToA0(p, v); }
 
     function fmt(n) {
         if (!isFinite(n)) return "";
@@ -149,13 +161,42 @@ window.T = window.T || function (ko) { return ko; };   /* lang.js가 없어도 �
     sel.value = key;
 
     function choose(k) {
+        if (k !== key) rev = false;
         key = k;
         sel.value = k;
         save();
         showPair();
         // 단위를 바꾸면 위 칸은 1(온도는 100°F)로 돌아가고 아래 칸을 다시 계산해요.
-        inA.value = key === "temp" ? "100" : "1";
+        inA.value = key === "temp" ? (rev ? "36.5" : "100") : "1";
         recalc("a");
+    }
+
+    /* ---- 2026-12-12: 두 칸 사이 ⇅ 를 진짜 "위·아래 바꾸기" 단추로 (예전엔 그림만 있어서 눌러도 안 됐음) ---- */
+    const link = box.querySelector(".uc-link");
+    if (link) {
+        const st = document.createElement("style");
+        st.textContent =
+            ".uc-link.uc-swap{cursor:pointer;-webkit-tap-highlight-color:transparent}" +
+            ".uc-link.uc-swap svg{box-sizing:content-box;padding:5px;border:1.5px solid currentColor;border-radius:50%;background:rgba(255,255,255,.12);transition:transform .25s,background .15s}" +
+            ".uc-link.uc-swap:hover svg,.uc-link.uc-swap:focus-visible svg{background:rgba(255,255,255,.28)}" +
+            ".uc-link.uc-swap.spin svg{transform:rotate(180deg)}" +
+            ".uc-link.uc-swap:focus-visible{outline:none}";
+        document.head.appendChild(st);
+        link.classList.add("uc-swap");
+        link.removeAttribute("aria-hidden");
+        link.setAttribute("role", "button");
+        link.setAttribute("tabindex", "0");
+        link.setAttribute("aria-label", T("위아래 단위 바꾸기", "Swap units"));
+        link.title = T("위아래 단위 바꾸기", "Swap units");
+        const doSwap = () => {
+            rev = !rev;
+            save();
+            showPair();
+            recalc("a");                       // 위 칸 숫자는 그대로, 새 단위로 아래 칸을 다시 계산
+            link.classList.toggle("spin");
+        };
+        link.addEventListener("click", doSwap);
+        link.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); doSwap(); } });
     }
     sel.addEventListener("change", () => choose(sel.value));
 
