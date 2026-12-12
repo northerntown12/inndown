@@ -101,9 +101,10 @@
         o.connect(g); g.connect(c.destination); o.start(t); o.stop(t + 0.2);
     }
     var SND = {
-        /* 12-13 00:5x: 1~20번 A·B 고르기 = 계산기(calc.js) AC·DEL 키 소리와 같게 (사인파 620Hz, 0.07초 "톡") */
+        /* 12-13 00:5x: 1~20번 A·B 고르기 = 계산기(calc.js) 키 소리처럼 짧은 "톡" (사인파, 0.07초)
+           12-13 01:0x: A·B 소리를 다르게 — A = 계산기 AC·DEL 높이(620Hz), B = 계산기 숫자 키 높이(880Hz) */
         a: function () { key(620); },
-        b: function () { key(620); },
+        b: function () { key(880); },
         back: function () { blip(900, 450, 0, 0.12, 0.09); },
         start: function () { blip(660, 990, 0, 0.09, 0.1); blip(990, 1320, 0.09, 0.12, 0.1); },
         done: function () { [784, 988, 1175, 1568].forEach(function (f, i) { blip(f, f * 1.01, i * 0.09, i === 3 ? 0.35 : 0.14, 0.09, "triangle"); }); },
