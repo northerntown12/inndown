@@ -126,7 +126,7 @@ window.T = window.T || function (ko) { return ko; };   /* lang.js가 없어도 �
                           : `<p class="wgc-v wgc-down">⚠️ ${T(`최저시급보다 ${n(pctGap, 1)}% 적게 받아요`, `${n(pctGap, 1)}% below the minimum wage`)}</p>`;
             cmpBox = `<div class="wgc"><p class="wgc-h">⚖️ ${T(`${F.year.value}년 최저시급(${won(minW)})과 비교`, `vs. the ${F.year.value} minimum wage (${won(minW)})`)}</p>` +
                 `<p class="wgc-s">${cond}</p>` +
-                `<table class="wgc-t"><thead><tr><th></th><th>${T("내 돈", "You (KRW)")}</th><th>${T("최저시급이면", "At minimum")}</th><th>${T("차이", "Diff.")}</th></tr></thead><tbody>` +
+                `<table class="wgc-t"><thead><tr><th></th><th>${T("내 급여", "You (KRW)")}</th><th>${T("최저시급", "At minimum")}</th><th>${T("차이", "Diff.")}</th></tr></thead><tbody>` +
                 line(T("시급", "Hourly"), wage, minW) + line(T("주급", "Weekly"), week, minWeek) + line(T("월급", "Monthly"), month, minMonth) +
                 `</tbody></table>` + verdict +
                 (Math.abs(weekH - 40) < 1e-9 && eligible ? `<p class="wgc-s" style="margin:6px 0 0">${T(`주 40시간이면 흔히 쓰는 월 209시간 기준 최저 월급은 ${won(minW * 209)}이에요.`, `On the usual 209-hour monthly basis, the minimum is ${won(minW * 209)}.`)}</p>` : "") +
