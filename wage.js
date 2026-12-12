@@ -98,7 +98,17 @@ window.T = window.T || function (ko) { return ko; };   /* lang.js가 없어도 �
             const cmpTxt = gap > 0 ? T(`+${won(gap)} <small>${F.year.value}년 최저시급 ${won(minW)}보다 ${n(pctGap, 1)}% 많아요 ✅</small>`, `+${won(gap)} <small>${n(pctGap, 1)}% above the ${F.year.value} minimum (${won(minW)}) ✅</small>`)
                        : gap === 0 ? T(`같아요 <small>${F.year.value}년 최저시급 ${won(minW)}과 같아요 ✅</small>`, `Equal <small>same as the ${F.year.value} minimum (${won(minW)}) ✅</small>`)
                        : T(`−${won(-gap)} <small>${F.year.value}년 최저시급 ${won(minW)}보다 ${n(-pctGap, 1)}% 적어요 ⚠️</small>`, `−${won(-gap)} <small>${n(-pctGap, 1)}% below the ${F.year.value} minimum (${won(minW)}) ⚠️</small>`);
-            rows.splice(1, 0, [T("최저시급과 비교", "vs. minimum wage"), cmpTxt]);
+            /* 12-12 23:4x: 주급·월급도 같은 근무시간·주휴 조건으로 최저시급일 때와 비교 */
+            const minWeek = minW * (weekH + holH), minMonth = minWeek * WEEKS_PER_MONTH;
+            const vs = (mine, base, ko, en) => {
+                const g = mine - base;
+                const head = g > 0 ? `+${won(g)}` : g < 0 ? `−${won(-g)}` : T("같아요", "Equal");
+                return `${head} <small>${T(`${F.year.value}년 최저시급이면 ${ko} ${won(base)}`, `${en} at minimum wage: ${won(base)}`)} ${g >= 0 ? "✅" : "⚠️"}</small>`;
+            };
+            rows.splice(1, 0, [T("시급 비교", "Hourly vs. min."), cmpTxt],
+                              [T("주급 비교", "Weekly vs. min."), vs(week, minWeek, "주급", "Weekly")],
+                              [T("월급 비교", "Monthly vs. min."), vs(month, minMonth, "월급", "Monthly") +
+                                  (Math.abs(weekH - 40) < 1e-9 && eligible ? `<small>${T(`(월 209시간 기준 최저 월급 ${won(minW * 209)})`, `(209-hour basis: ${won(minW * 209)})`)}</small>` : "")]);
         } else {
             rows.splice(1, 0, [T("최저시급과 비교", "vs. minimum wage"), `<small>${T("\"최저시급 비교 기준\"에서 연도를 고르면 비교해 줘요", "Pick a year in \"Compare with\" to see this")}</small>`]);
         }
