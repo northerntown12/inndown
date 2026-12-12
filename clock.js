@@ -12,7 +12,13 @@ window.T = window.T || function (ko) { return ko; };   /* lang.js가 없어도 �
     var POPUP_W = 240, POPUP_H = 311; // 떠 있는 창 크기(px) - 시계 비율과 같게
     var VB_W = 618, VB_H = 801;      // 시계 그림 기준 크기 (비율 유지용)
 
-    var NOTE_TEXT = "Everything will be fine...";  // 시계 옆 종이 칸 글씨 (fine 뒤에 바로 이어서 마침표 세 개)
+    var NOTE_TEXT = "Everything will be fine...";  // 시계 옆 종이 칸 글씨 (fine 뒤에 바로 이어서 마침표 세 개) — 영문 홈
+    /* 2026-12-12: 한국어 홈은 잠언 10:19 (개역개정) 붓글씨. 줄 끝 "..."은 펜으로 점 세 번 콕. ref = 끝에 작게 쓰는 장·절
+       PC 칸(약 183×195)과 폰 칸(약 256×135)이 모양이 달라 줄 나누기를 따로 둬요 */
+    var NOTE_KO = T(true, false);
+    var NOTE_KO_FULL = "말이 많으면 허물을 면하기 어려우나 그 입술을 제어하는 자는 지혜가 있느니라 (잠언 10:19)";
+    var NOTE_KO_PC = ["말이 많으면 허물을", "면하기 어려우나", "그 입술을 제어하는 자는", "지혜가 있느니라...", { ref: "잠언 10:19" }];
+    var NOTE_KO_MOBILE = ["말이 많으면 허물을 면하기 어려우나", "그 입술을 제어하는 자는", "지혜가 있느니라...", { ref: "잠언 10:19" }];
     var NOTE_HOLD = 5;                          // 다 쓴 뒤 다시 쓰기까지 기다리는 시간(초) - PC
     var NOTE_HOLD_MOBILE = 5;                   // 같은 시간 - 폰
 
@@ -72,6 +78,11 @@ window.T = window.T || function (ko) { return ko; };   /* lang.js가 없어도 �
         ".dc-note { position: relative; flex: 1 1 auto; min-width: 0; background: #3a2617 url('" + NOTE_PAPER + "') center / cover no-repeat; overflow: hidden; container-type: inline-size; }",
         ".dc-note-text { position: absolute; left: 0; right: 0; top: 0; margin: 0; padding: 13% 6px 0 13%;",
         "    color: #2a1a0c; text-shadow: 0 0 1px rgba(42,26,12,.35); font: 400 min(28px, 17cqw)/1.05 'Great Vibes', 'Segoe Script', 'Brush Script MT', cursive; }",
+        /* 2026-12-12 한국어 홈: 붓글씨(나눔 붓) 작게, 줄 간격 촘촘, 끝에 장·절은 더 작게 */
+        ".dc-note-text.dc-ko { font: 400 min(20px, 11cqw)/1.12 'Nanum Brush Script', 'Gaegu', cursive; padding: 9% 4px 0 8%; }",
+        ".dc-note-text.dc-ko .dc-line { padding-bottom: 2px; }",
+        ".dc-note-text.dc-ko .dc-ref { font-size: 0.8em; margin: 0.1em 0 0 0.6em; color: #4a2e16; }",
+        ".dc-mobile .dc-note-text.dc-ko { font-size: min(18px, 7cqw); line-height: 1.12; padding: 8% 4px 0 10%; }",
         ".dc-line { font: inherit; display: block; width: max-content; padding: 0 8px 4px 2px; margin-left: -2px; clip-path: inset(0 100% 0 0); }",
         ".dc-quill { position: absolute; left: 0; top: 0; width: 34px; height: 48px; pointer-events: none; opacity: 0;",
         "    transform-origin: 0 100%; filter: drop-shadow(1px 2px 1.5px rgba(0,0,0,.35)); transition: opacity .4s; }",
@@ -252,7 +263,8 @@ window.T = window.T || function (ko) { return ko; };   /* lang.js가 없어도 �
     note.className = "dc-note";
     var noteText = document.createElement("p");
     noteText.className = "dc-note-text";
-    noteText.setAttribute("aria-label", NOTE_TEXT);
+    noteText.setAttribute("aria-label", NOTE_KO ? NOTE_KO_FULL : NOTE_TEXT);
+    if (NOTE_KO) noteText.classList.add("dc-ko");
     noteText.setAttribute("role", "img");
     note.appendChild(noteText);
     home.appendChild(note);
@@ -280,32 +292,45 @@ window.T = window.T || function (ko) { return ko; };   /* lang.js가 없어도 �
 
     /* ---------- 종이 칸 글씨: 깃털 펜으로 위에서부터 한 줄씩 ---------- */
     (function writeNote() {
-        if (!document.querySelector('link[href*="Great+Vibes"]')) {
+        var FONT_FAMILY = NOTE_KO ? "Nanum+Brush+Script" : "Great+Vibes";   // 2026-12-12: 한국어 홈은 붓글씨
+        if (!document.querySelector('link[href*="' + FONT_FAMILY + '"]')) {
             var fl = document.createElement("link");
             fl.rel = "stylesheet";
-            fl.href = "https://fonts.googleapis.com/css2?family=Great+Vibes&display=swap";
+            fl.href = "https://fonts.googleapis.com/css2?family=" + FONT_FAMILY + "&display=swap";
             document.head.appendChild(fl);
         }
-        /* 한 단어씩 한 줄. 끝에 점이 여러 개 있으면(fine...) 점은 따로 하나씩 찍어요 */
-        var lines = NOTE_TEXT.split(" ").map(function (w) {
-            var sp = document.createElement("span");
-            sp.className = "dc-line";
-            var m = /^(.*?)(\.{2,})$/.exec(w);
-            var word = document.createTextNode(m ? m[1] : w);
-            sp.appendChild(word);
-            var dots = [];
-            if (m) {
-                for (var k = 0; k < m[2].length; k++) {
-                    var dt = document.createElement("span");
-                    dt.className = "dc-dot";
-                    dt.textContent = ".";
-                    sp.appendChild(dt);
-                    dots.push(dt);
+        /* 한 줄씩. 끝에 점이 여러 개 있으면(fine..., 있느니라...) 점은 따로 하나씩 찍어요.
+           영문 홈은 한 단어씩 한 줄, 한국어 홈은 NOTE_KO_PC / NOTE_KO_MOBILE (칸 모양이 바뀌면 다음 쓰기 때 다시 만듦) */
+        var lines = [], linesKey = "";
+        function linesFor() { return NOTE_KO ? (window.matchMedia(MOBILE_QUERY).matches ? NOTE_KO_MOBILE : NOTE_KO_PC) : NOTE_TEXT.split(" "); }
+        function buildLines() {
+            var src = linesFor(), key = NOTE_KO ? (src === NOTE_KO_MOBILE ? "m" : "pc") : "en";
+            if (key === linesKey && lines.length) return;
+            linesKey = key;
+            noteText.textContent = "";
+            lines = src.map(function (w) {
+                var isRef = typeof w === "object";
+                if (isRef) w = w.ref;
+                var sp = document.createElement("span");
+                sp.className = "dc-line" + (isRef ? " dc-ref" : "");
+                var m = /^(.*?)(\.{2,})$/.exec(w);
+                var word = document.createTextNode(m ? m[1] : w);
+                sp.appendChild(word);
+                var dots = [];
+                if (m) {
+                    for (var k = 0; k < m[2].length; k++) {
+                        var dt = document.createElement("span");
+                        dt.className = "dc-dot";
+                        dt.textContent = ".";
+                        sp.appendChild(dt);
+                        dots.push(dt);
+                    }
                 }
-            }
-            noteText.appendChild(sp);
-            return { el: sp, word: word, dots: dots };
-        });
+                noteText.appendChild(sp);
+                return { el: sp, word: word, dots: dots };
+            });
+        }
+        buildLines();
         var quill = document.createElementNS(NS, "svg");
         quill.setAttribute("class", "dc-quill");
         quill.setAttribute("viewBox", "0 0 34 48");
@@ -324,7 +349,7 @@ window.T = window.T || function (ko) { return ko; };   /* lang.js가 없어도 �
             return;
         }
 
-        var SPEED = 55;                 // 글씨 쓰는 속도 (px/초)
+        var SPEED = NOTE_KO ? 62 : 55;  // 글씨 쓰는 속도 (px/초) — 한국어 붓글씨는 글이 길어 조금 빠르게
         var DOT_WAIT = 1000;            // 마지막 글자(fine의 e)를 쓰고 첫 점까지 (ms)
         var DOT_GAP = 500;              // 점과 점 사이 (ms)
         var INK_DIP = true;             // 쓰기 전에 잉크병에 펜 적시기 (false면 바로 쓰기)
@@ -458,6 +483,7 @@ window.T = window.T || function (ko) { return ko; };   /* lang.js가 없어도 �
         }
 
         function run() {
+            buildLines();
             noteText.classList.remove("dc-fade");
             lines.forEach(function (l) {
                 l.el.style.clipPath = "inset(0 100% 0 0)";
@@ -471,7 +497,7 @@ window.T = window.T || function (ko) { return ko; };   /* lang.js가 없어도 �
                 }, (window.matchMedia(MOBILE_QUERY).matches ? NOTE_HOLD_MOBILE : NOTE_HOLD) * 1000);
             }); });
         }
-        var ready = document.fonts && document.fonts.load ? document.fonts.load("28px 'Great Vibes'").catch(function () {}) : Promise.resolve();
+        var ready = document.fonts && document.fonts.load ? document.fonts.load(NOTE_KO ? "20px 'Nanum Brush Script'" : "28px 'Great Vibes'").catch(function () {}) : Promise.resolve();
         Promise.race([ready, new Promise(function (r) { setTimeout(r, 2500); })]).then(function () { setTimeout(run, 400); });
     })();
 
