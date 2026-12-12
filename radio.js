@@ -96,8 +96,12 @@ window.T = window.T || function (ko) { return ko; };
         ".rd-st:hover{background:#fff;color:#b51f2f}",
         ".rd-st small{font-size:8.5px;font-weight:400;opacity:.8}",
         ".rd-st.rd-cur{background:#fff;color:#b51f2f}",
-        ".rd-x{position:absolute;top:2px;right:4px;border:0;background:none;color:#fff;font-size:14px;line-height:1;cursor:pointer;opacity:.85}",
-        ".rd-x:hover{opacity:1}",
+        /* 12-12 19:4x: 닫기 ×를 목록 판 안 → 위 빨간 여백(Radio 단추 왼쪽)으로 올려 목록 칸을 넉넉하게 */
+        ".rd-x{position:absolute;z-index:3;display:none;top:calc((13% - 17px) / 2);right:60px;width:17px;height:17px;padding:0;box-sizing:border-box;",
+        "border:1px solid rgba(255,255,255,.75);border-radius:50%;background:rgba(255,255,255,.12);color:#fff;font:700 13px/15px 'Segoe UI',sans-serif;",
+        "text-align:center;cursor:pointer;transition:background .15s}",
+        ".spare-widget.rd-menu .rd-x{display:block}",
+        ".rd-x:hover{background:#fff;color:#b51f2f}",
         ".rd-note{margin:0;font-size:8.5px;line-height:1.3;opacity:.75}",
         /* 듣는 중 화면 */
         ".rd-air{display:inline-flex;align-items:center;gap:5px;padding:2px 7px;border-radius:999px;background:#fff;",
@@ -137,12 +141,12 @@ window.T = window.T || function (ko) { return ko; };
         /* 12-12: 두 줄로 나누기 전에 한 줄인 채 간격만 좁혀 보기 (영문 홈 7개가 15px쯤 넘쳐서) */
         ".rd-list.rd-1tight{gap:2px}.rd-list.rd-1tight .rd-grid{gap:2px}.rd-list.rd-1tight .rd-st{padding:1px 8px;line-height:1.1}",
         ".rd-st.rd-s .rd-long{display:none}.rd-st.rd-s .rd-short{display:inline}",
-        ".rd-list.rd-tight{gap:2px;padding-top:3px;padding-bottom:3px}.rd-list.rd-tight h3,.rd-list.rd-tight .rd-x{display:none}",
+        ".rd-list.rd-tight{gap:2px;padding-top:3px;padding-bottom:3px}.rd-list.rd-tight h3{display:none}",
         ".rd-list.rd-tight .rd-grid{gap:2px}.rd-list.rd-tight .rd-st{padding:1px 2px}",
         ".rd-list.rd-2col .rd-st{justify-content:center;padding:2px 2px;letter-spacing:-.03em}.rd-list.rd-2col .rd-st small{display:none}",
         ".spare-widget.rd-tiny .rd-name{font-size:11px}",
         ".rd-short{display:none}.spare-widget.rd-tiny .rd-long{display:none}.spare-widget.rd-tiny .rd-short{display:inline}",
-        ".spare-widget.rd-tiny .rd-x{display:none}",
+        ".spare-widget.rd-tiny .rd-x,.spare-widget.rd-tiny.rd-menu .rd-x{display:none}",
         ".spare-widget.rd-tiny .rd-btn{top:50%;right:7px;transform:translateY(-50%);width:24px;height:24px;padding:0;justify-content:center}",
         ".spare-widget.rd-tiny .rd-btn span{display:none}",
         ".spare-widget.rd-tiny .rd-btn svg{width:13px;height:13px}",
@@ -176,8 +180,10 @@ window.T = window.T || function (ko) { return ko; };
     list.className = "rd-panel rd-list";
     list.setAttribute("role", "dialog");
     list.setAttribute("aria-label", T("라디오 방송국 고르기", "Choose a radio station"));
-    var html = '<button type="button" class="rd-x" aria-label="' + T("닫기", "Close") + '">×</button>' +
-        '<h3>' + T("라디오 · ON AIR", "RADIO · ON AIR") + '</h3><div class="rd-grid">';
+    var xBtn = document.createElement("button");   // 12-12: 목록 판 밖(위 여백)에 둠
+    xBtn.type = "button"; xBtn.className = "rd-x"; xBtn.textContent = "×";
+    xBtn.setAttribute("aria-label", T("닫기", "Close")); xBtn.title = T("닫기", "Close");
+    var html = '<h3>' + T("라디오 · ON AIR", "RADIO · ON AIR") + '</h3><div class="rd-grid">';
     STATIONS.forEach(function (s) {
         html += '<button type="button" class="rd-st" data-id="' + s.id + '" title="' + name(s) + ' ' + s.fq + 'MHz">' +
             '<span class="rd-long">' + name(s) + '</span><span class="rd-short">' + s.short + '</span><small>' + s.fq + '</small></button>';
@@ -196,6 +202,7 @@ window.T = window.T || function (ko) { return ko; };
         '<button type="button" class="rd-stop">' + T("끄기", "Stop") + ICON_STOP + '</button></div>';
 
     box.appendChild(btn);
+    box.appendChild(xBtn);
     box.appendChild(list);
     box.appendChild(now);
 
@@ -205,6 +212,7 @@ window.T = window.T || function (ko) { return ko; };
 
     function openMenu() {
         box.classList.add("rd-menu");
+        xBtn.style.right = (parseFloat(getComputedStyle(btn).right) + btn.offsetWidth + 5) + "px";   // Radio 단추 바로 왼쪽
         // 목록이 칸보다 길면 두 줄로 (한국 홈 빨간 칸이 낮아서, 12-11)
         list.classList.remove("rd-2col", "rd-tight", "rd-1tight");
         list.querySelectorAll(".rd-st.rd-s").forEach(function (b) { b.classList.remove("rd-s"); });
@@ -302,7 +310,7 @@ window.T = window.T || function (ko) { return ko; };
         e.stopPropagation();
         if (box.classList.contains("rd-menu")) closeMenu(); else { openMenu(); armIdle(OPEN_IDLE_MS); }
     });
-    list.querySelector(".rd-x").addEventListener("click", closeMenu);
+    xBtn.addEventListener("click", function (e) { e.stopPropagation(); closeMenu(); });
     list.addEventListener("click", function (e) {
         var b = e.target.closest(".rd-st");
         if (!b) return;
@@ -343,7 +351,7 @@ window.T = window.T || function (ko) { return ko; };
         "#spare-widget.rd-phone .rd-grid{grid-template-columns:1fr 1fr;gap:6px}" +   /* 폰: 2열 × 3줄 */
         "#spare-widget.rd-phone .rd-st{padding:8px 8px;font-size:12.5px;border-radius:7px}" +
         "#spare-widget.rd-phone .rd-st small{font-size:10.5px}" +
-        "#spare-widget.rd-phone .rd-x{font-size:20px;top:2px;right:5px}}";
+        "#spare-widget.rd-phone .rd-x{top:calc((13% - 20px) / 2);width:20px;height:20px;font-size:15px;line-height:18px}}";
     document.head.appendChild(pcss);
     function isPhone() { return box.classList.contains("rd-phone"); }
     function place() {
