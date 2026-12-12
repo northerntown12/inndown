@@ -334,6 +334,7 @@
     document.addEventListener("click", function (e) {
         var b = e.target.closest && e.target.closest("button, .tt-brand");
         if (!b || b.disabled || b.id === "ttAbtn" || b.id === "ttBbtn" || b.id === "ttPrev" || b.id === "ttSnd") return;
+        if (/^(ttShare|ttCopy|ttSClose|ttClose|ttQClose)$/.test(b.id)) return;   // 12-13 01:0x: 친구에게 테스트 보내기·결과 보내기·닫기 단추는 소리 없음
         (b.id === "ttGo" || b.id === "ttAgain" ? SND.start : SND.tick)();
     }, true);
     var sb = document.createElement("button");
