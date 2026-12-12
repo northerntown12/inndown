@@ -157,8 +157,13 @@ window.T = window.T || function (ko) { return ko; };   /* lang.js가 없어도 �
 
     amt.addEventListener("input", function () { last = "amt"; compute(); });
     won.addEventListener("input", function () { last = "won"; compute(); });
-    $("fx-swap").addEventListener("click", function () {   // 원화칸에 있는 금액을 외화칸으로 (반대로 생각해 보기)
-        const a = amt.value; amt.value = won.value; won.value = a; last = "amt"; compute();
+    /* 2026-12-12: 바꿔 넣기 = 방금 친 숫자를 그대로 반대쪽 칸으로 옮겨서 반대 방향으로 계산
+       (예: 100 USD → 132,549원 상태에서 누르면 100원 → 0.08 USD). 예전엔 두 칸 숫자를 서로 바꿔서 132,549 USD가 됐음 */
+    $("fx-swap").addEventListener("click", function () {
+        if (last === "amt") { const v = parseNum(amt); won.value = isNaN(v) ? "" : fmtWon(v); last = "won"; }
+        else { const v = parseNum(won); amt.value = isNaN(v) ? "" : v.toLocaleString("en-US", { maximumFractionDigits: 4 }); last = "amt"; }
+        compute();
+        (last === "amt" ? amt : won).focus();
     });
 
     /* ---------- 환율 받기 (홈 fx.js와 같은 저장 칸) ---------- */

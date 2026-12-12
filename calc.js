@@ -51,7 +51,8 @@ window.T = window.T || function (ko) { return ko; };   /* lang.js가 없어도 �
         if (!isFinite(v)) return T("계산할 수 없어요", "Can't calculate");
         if (v === 0) return "0";
         const a = Math.abs(v);
-        if (a >= 1e15 || a < 1e-9) return v.toExponential(10).replace(/\.?0+e/, "e").replace("e+", "e+");
+        if (a >= 1e21 || a < 1e-9) return v.toExponential(10).replace(/\.?0+e/, "e").replace("e+", "e+");   // 12-12: 1e15 → 1e21 (1,000조도 쉼표 숫자로)
+        if (a >= 1e15) return (a > Number.MAX_SAFE_INTEGER ? "≈ " : "") + Math.round(v).toLocaleString("en-US");   // 9천조가 넘으면 끝자리가 정확하지 않아 ≈
         const r = Number(v.toPrecision(14));
         const s = r.toString().indexOf("e") >= 0 ? r.toFixed(12).replace(/\.?0+$/, "") : r.toString();
         return fmtNum(s);

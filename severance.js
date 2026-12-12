@@ -132,7 +132,7 @@ window.T = window.T || function (ko) { return ko; };   /* lang.js가 없어도 �
         } else if (!eligible) {
             const left = num(oneYear) - num(quit);
             head = `<div class="sv-big is-no"><small>${T("예상 퇴직금", "Estimated severance")}</small><b>${T("아직 대상 아님", "Not yet eligible")}</b></div>
-                <p class="sv-why">${T(`계속 일한 기간이 1년이 안 돼요. 1년을 채우려면 <b>${n(left)}일</b> 더 일해야 해요 (마지막 근무일이 ${fmtDate(addDays(oneYear, -1))} 이후).`,
+                <p class="sv-why">${T(`계속 일한 기간이 1년이 안 돼요. 1년을 채우려면 <b>${n(left)}일</b> 더 일해야 해요. <b>${fmtDate(addDays(oneYear, -1))}</b>까지(그날 포함) 일하면 받을 수 있어요.`,
                                       `You need one full year of service. Work <b>${n(left)} more day(s)</b> — your last working day must be ${fmtDate(addDays(oneYear, -1))} or later.`)}</p>
                 <p class="sv-why">${T("참고로 1년을 채웠다면", "For reference, with one full year it would be about")} ${won(dayWage * 30 * 365 / 365)}${T(" 정도예요.", ".")}</p>`;
         } else if (wages3 <= 0) {

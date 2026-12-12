@@ -28,6 +28,10 @@ window.T = window.T || function (ko) { return ko; };   /* lang.js가 없어도 �
         });
     }
     bindMoney(F.amount);
+    /* 2026-12-12: 이자율은 숫자·점만, 기간·거치기간은 숫자만 */
+    [[F.rate, /[^\d.]/g], [F.term, /\D/g], [F.grace, /\D/g]].forEach(function (a) {
+        a[0].addEventListener("input", function () { const c = a[0].value.replace(a[1], ""); if (c !== a[0].value) a[0].value = c; });
+    });
     try {
         const s = JSON.parse(localStorage.getItem(KEY) || "null");
         if (s) Object.keys(F).forEach(k => { if (s[k] != null && F[k]) F[k].value = s[k]; });
@@ -64,14 +68,18 @@ window.T = window.T || function (ko) { return ko; };   /* lang.js가 없어도 �
 
     function calc() {
         save();
-        const P = money(F.amount), annual = parseFloat(String(F.rate.value).replace(/[^\d.]/g, "")) || 0;
+        const P = money(F.amount);
+        const rateTxt = String(F.rate.value).trim(), annual = parseFloat(rateTxt.replace(/[^\d.]/g, ""));
         const termN = parseInt(F.term.value, 10) || 0, months = F.unit.value === "y" ? termN * 12 : termN;
-        const grace = Math.min(parseInt(F.grace.value, 10) || 0, Math.max(0, months - 1));
-        if (!P || !months) {
-            out.innerHTML = `<p class="tp-empty">${T("대출 금액과 기간을 넣어 주세요.", "Enter the loan amount and term.")}</p>`;
-            cmp.innerHTML = ""; sched.innerHTML = ""; more.hidden = true; return;
-        }
-        if (months > 600) { out.innerHTML = `<p class="tp-empty">${T("기간은 50년(600개월)까지 넣을 수 있어요.", "The term can be up to 50 years (600 months).")}</p>`; return; }
+        const graceIn = parseInt(F.grace.value, 10) || 0;
+        const grace = graceIn;
+        /* 2026-12-12: 잘못 넣은 값은 결과 대신 안내 (예전엔 이자율 글자 → 0%, 거치기간이 길면 몰래 줄여서 계산했음) */
+        function stop(ko, en) { out.innerHTML = `<p class="tp-empty">${T(ko, en)}</p>`; cmp.innerHTML = ""; sched.innerHTML = ""; more.hidden = true; }
+        if (!P || !months) { stop("대출 금액과 기간을 넣어 주세요.", "Enter the loan amount and term."); return; }
+        if (months > 600) { stop("기간은 50년(600개월)까지 넣을 수 있어요.", "The term can be up to 50 years (600 months)."); return; }
+        if (rateTxt === "" || !isFinite(annual) || !/^\d*\.?\d*$/.test(rateTxt)) { stop("연 이자율을 숫자로 넣어 주세요. 예: 4.5", "Enter the annual rate as a number, e.g. 4.5"); return; }
+        if (annual > 100) { stop("연 이자율은 100%까지 넣을 수 있어요. (법정 최고금리는 연 20%예요)", "The rate can be up to 100% a year."); return; }
+        if (grace >= months) { stop(`거치기간(${graceIn}개월)은 대출 기간(${months}개월)보다 짧아야 해요.`, `The grace period (${graceIn} months) must be shorter than the term (${months} months).`); return; }
         const method = F.method.value;
         const all = {};
         ["level", "principal", "bullet"].forEach(k => { all[k] = schedule(P, annual, months, grace, k); });
@@ -92,7 +100,7 @@ window.T = window.T || function (ko) { return ko; };   /* lang.js가 없어도 �
                 <div><dt>${T("총 이자", "Total interest")}</dt><dd>${won(tInt)}<small>${T("빌린 돈의", "")} ${(tInt / P * 100).toFixed(1)}%${T("", " of the loan")}</small></dd></div>
                 <div><dt>${T("총 갚을 돈", "Total repaid")}</dt><dd>${won(P + tInt)}<small>${T("원금", "principal")} ${won(P)} + ${T("이자", "interest")} ${won(tInt)}</small></dd></div>
                 <div><dt>${T("기간 · 금리", "Term · rate")}</dt><dd>${n(months)}${T("개월", " months")}${months >= 12 ? ` (${(months / 12).toFixed(months % 12 ? 1 : 0)}${T("년", " yr")})` : ""} · ${T("연", "")} ${annual}%${T("", " a year")}</dd></div>
-            </dl>`;
+            </dl>` + (annual > 20 && !EN ? `<p class="tp-small">⚠️ 법정 최고금리(연 20%)보다 높은 이자율이에요. 숫자를 다시 확인해 보세요.</p>` : "");
 
         cmp.innerHTML = `<thead><tr><th>${T("상환 방식", "Method")}</th><th>${T("첫 달", "First month")}</th><th>${T("총 이자", "Total interest")}</th></tr></thead><tbody>` +
             ["level", "principal", "bullet"].map(k => {

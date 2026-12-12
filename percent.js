@@ -164,6 +164,10 @@ window.T = window.T || function (ko) { return ko; };   /* lang.js가 없어도 �
         if (MODES[m].dirs) state.v[m].dir = d;
         save();
         if (!isFinite(a) || !isFinite(b)) return empty(T("두 칸에 숫자를 넣어 주세요.", "Enter a number in both boxes."));
+        /* 2026-12-12: 가격·세금은 마이너스가 될 수 없어요 (예전엔 "-5원 아껴요"처럼 나왔음) */
+        if ((m === "disc" || m === "vat") && (a < 0 || b < 0)) return empty(T("금액과 비율은 0 이상으로 넣어 주세요.", "Amounts and rates can't be negative."));
+        if (m === "disc" && b > 100) return empty(T("할인율은 100%까지 넣을 수 있어요.", "A discount can be up to 100%."));
+        if (m === "disc" && d === "orig" && b >= 100) return empty(T("100% 할인이면 원래 가격을 알 수 없어요.", "Can't work back from a 100% discount."));
 
         let html = "";
         if (m === "of") {

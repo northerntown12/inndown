@@ -328,8 +328,14 @@
         html += '<tr class="src"><td>' + esc(nameOf(c)) + "</td><td><b>" + timeText(src) + "</b></td><td>" + dateText(src) + '</td><td><span class="wt-badge base">' + T("기준", "Reference") + "</span></td></tr>";
         rows.forEach(function (r) {
             var p = parts(r.tz, t), dd = dayDiff(p, src), tag = dayTag(dd);
-            var kind = p.h >= 9 && p.h < 18 ? ["work", T("업무 시간", "work hours")] : (p.h >= 7 && p.h < 9) || (p.h >= 18 && p.h < 22) ? ["eve", T("아침·저녁", "morning/evening")] : ["night", T("한밤", "night")];
-            html += "<tr><td>" + esc(nameOf(r)) + "</td><td><b>" + timeText(p) + "</b>" + (tag ? ' <span class="wt-day">' + tag + "</span>" : "") + "</td><td>" + dateText(p) + '</td><td><span class="wt-badge ' + kind[0] + '">' + sky(p.h) + " " + kind[1] + "</span></td></tr>";
+            /* 12-12: 아이콘과 글자를 맞춤 (예전엔 새벽 5~7시가 🌇 + "한밤"으로 나왔음) */
+            var h = p.h;
+            var kind = h >= 9 && h < 18 ? ["work", "☀️", T("업무 시간", "work hours")]
+                     : h >= 7 && h < 9 ? ["eve", "🌤️", T("아침", "morning")]
+                     : h >= 18 && h < 22 ? ["eve", h < 20 ? "🌇" : "🌙", T("저녁", "evening")]
+                     : h >= 5 && h < 7 ? ["eve", "🌅", T("새벽", "early morning")]
+                     : ["night", "🌙", T("한밤", "night")];
+            html += "<tr><td>" + esc(nameOf(r)) + "</td><td><b>" + timeText(p) + "</b>" + (tag ? ' <span class="wt-day">' + tag + "</span>" : "") + "</td><td>" + dateText(p) + '</td><td><span class="wt-badge ' + kind[0] + '">' + kind[1] + " " + kind[2] + "</span></td></tr>";
         });
         html += "</tbody></table>";
         cOut.innerHTML = html;

@@ -185,6 +185,7 @@ window.T = window.T || function (ko) { return ko; };   /* lang.js가 없어도 �
         adOut.innerHTML = `<div class="df-big df-date">${fmtDate(d)}</div>`;
     }
     [dfA, dfB].forEach(el => el.addEventListener("input", calcDiff));
+    adNum.addEventListener("input", () => { const c = adNum.value.replace(/\D/g, "").slice(0, 6); if (c !== adNum.value) adNum.value = c; });   // 12-12: 숫자만
     [adBase, adNum, adDir].forEach(el => el.addEventListener("input", calcAdd));
     adDir.addEventListener("change", calcAdd);
 
