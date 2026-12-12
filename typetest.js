@@ -93,9 +93,17 @@
         o.connect(g); g.connect(c.destination);
         o.start(t); o.stop(t + dur + 0.02);
     }
+    function key(f) {   // calc.js click("clr")와 같은 소리
+        var c = actx(); if (!c) return;
+        var t = c.currentTime + 0.005, o = c.createOscillator(), g = c.createGain();
+        o.type = "sine"; o.frequency.setValueAtTime(f, t);
+        g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.06, t + 0.004); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.07);
+        o.connect(g); g.connect(c.destination); o.start(t); o.stop(t + 0.2);
+    }
     var SND = {
-        a: function () { blip(620, 1240, 0, 0.13, 0.13); blip(1860, 1900, 0.05, 0.06, 0.035, "triangle"); },
-        b: function () { blip(520, 1040, 0, 0.13, 0.13); blip(1560, 1600, 0.05, 0.06, 0.035, "triangle"); },
+        /* 12-13 00:5x: 1~20번 A·B 고르기 = 계산기(calc.js) AC·DEL 키 소리와 같게 (사인파 620Hz, 0.07초 "톡") */
+        a: function () { key(620); },
+        b: function () { key(620); },
         back: function () { blip(900, 450, 0, 0.12, 0.09); },
         start: function () { blip(660, 990, 0, 0.09, 0.1); blip(990, 1320, 0.09, 0.12, 0.1); },
         done: function () { [784, 988, 1175, 1568].forEach(function (f, i) { blip(f, f * 1.01, i * 0.09, i === 3 ? 0.35 : 0.14, 0.09, "triangle"); }); },
