@@ -68,6 +68,40 @@
     var answers = [];   // ORDER 순서대로 "A" | "B"
     var fromStart = false;   // 시작 화면 "다시 보기"로 연 결과면 닫기 → 시작 화면 (2026-12-12)
 
+    /* ---------- 귀여운 버튼음 (2026-12-13, Web Audio로 직접 만든 소리 · 파일 없음) ----------
+       A = 올라가는 "뽁", B = 조금 낮은 "뽁", 이전 = 내려가는 소리, 시작 = 짧은 두 음, 결과 = 반짝 세 음, 그 밖 단추 = 톡
+       오른쪽 위 🔊 단추로 끄고 켬 (typeTestMuted.v1) */
+    var MUTE_KEY = "typeTestMuted.v1", muted = false, ac = null;
+    try { muted = localStorage.getItem(MUTE_KEY) === "1"; } catch (e) {}
+    function actx() {
+        if (muted) return null;
+        try {
+            ac = ac || new (window.AudioContext || window.webkitAudioContext)();
+            if (ac.state === "suspended") ac.resume();
+        } catch (e) { return null; }
+        return ac;
+    }
+    function blip(f0, f1, t0, dur, vol, type) {   // f0 → f1 로 미끄러지는 짧은 소리
+        var c = actx(); if (!c) return;
+        var t = c.currentTime + (t0 || 0), o = c.createOscillator(), g = c.createGain();
+        o.type = type || "sine";
+        o.frequency.setValueAtTime(f0, t);
+        o.frequency.exponentialRampToValueAtTime(f1, t + dur * 0.8);
+        g.gain.setValueAtTime(0.0001, t);
+        g.gain.exponentialRampToValueAtTime(vol, t + 0.012);
+        g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+        o.connect(g); g.connect(c.destination);
+        o.start(t); o.stop(t + dur + 0.02);
+    }
+    var SND = {
+        a: function () { blip(620, 1240, 0, 0.13, 0.13); blip(1860, 1900, 0.05, 0.06, 0.035, "triangle"); },
+        b: function () { blip(520, 1040, 0, 0.13, 0.13); blip(1560, 1600, 0.05, 0.06, 0.035, "triangle"); },
+        back: function () { blip(900, 450, 0, 0.12, 0.09); },
+        start: function () { blip(660, 990, 0, 0.09, 0.1); blip(990, 1320, 0.09, 0.12, 0.1); },
+        done: function () { [784, 988, 1175, 1568].forEach(function (f, i) { blip(f, f * 1.01, i * 0.09, i === 3 ? 0.35 : 0.14, 0.09, "triangle"); }); },
+        tick: function () { blip(1100, 1300, 0, 0.06, 0.07, "triangle"); }
+    };
+
     function show(which) {
         elStart.hidden = which !== "start"; elQ.hidden = which !== "q"; elR.hidden = which !== "r";
         var top = document.querySelector(".tt-main");
@@ -111,11 +145,13 @@
     }
     function pick(ab) {
         if (elQ.hidden) return;
+        (ab === "A" ? SND.a : SND.b)();
         answers.push(ab);
         renderQ();
     }
     function prev() {
         if (!answers.length) return;
+        SND.back();
         answers.pop();
         renderQ();
     }
@@ -129,6 +165,7 @@
         });
         var type = score.map(function (s, i) { return s[0] > s[1] ? AXES[i][0] : AXES[i][1]; }).join("");
         save({ type: type, score: score, at: Date.now() });
+        setTimeout(SND.done, 140);
         fromStart = false;
         renderResult(type, score);
     }
@@ -283,6 +320,25 @@
         else if (k === "b" || k === "2") { e.preventDefault(); pick("B"); }
         else if (k === "backspace" || k === "arrowleft") { e.preventDefault(); prev(); }
     });
+
+    /* 버튼음: A·B·이전은 pick()/prev()에서, 나머지 단추는 여기서 */
+    document.addEventListener("click", function (e) {
+        var b = e.target.closest && e.target.closest("button, .tt-brand");
+        if (!b || b.disabled || b.id === "ttAbtn" || b.id === "ttBbtn" || b.id === "ttPrev" || b.id === "ttSnd") return;
+        (b.id === "ttGo" || b.id === "ttAgain" ? SND.start : SND.tick)();
+    }, true);
+    var sb = document.createElement("button");
+    sb.type = "button"; sb.id = "ttSnd"; sb.className = "tt-snd";
+    function paintSnd() { sb.textContent = muted ? "🔇" : "🔊"; sb.title = muted ? "버튼음 켜기" : "버튼음 끄기"; sb.setAttribute("aria-label", sb.title); }
+    sb.addEventListener("click", function () {
+        muted = !muted;
+        try { localStorage.setItem(MUTE_KEY, muted ? "1" : "0"); } catch (e) {}
+        paintSnd();
+        if (!muted) SND.tick();
+    });
+    paintSnd();
+    var leftEl = $("ttLeft");   // 질문 화면 진행 줄 오른쪽 ("약 3분 남음" 옆) — 위 머리띠에 넣으면 폰에서 제목이 두 줄이 돼서
+    if (leftEl) leftEl.parentNode.appendChild(sb);
 
     /* 아래 설명 글의 16가지 유형 표 */
     var tb = $("ttTable");

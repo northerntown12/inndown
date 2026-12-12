@@ -159,3 +159,9 @@ body {
     .tt-types td:nth-child(2) { white-space: normal; }
 }
 @media (prefers-reduced-motion: reduce) { .tt-card.tt-in { animation: none; } .tt-track0 i { transition: none; } }
+
+/* 2026-12-13: 버튼음 켜기·끄기 단추 (질문 화면 진행 줄 오른쪽) */
+.tt-prog { align-items: center; gap: 8px; }
+.tt-prog #ttLeft { margin-left: auto; }
+.tt-snd { flex: none; width: 30px; height: 30px; border-radius: 50%; border: 1px solid #b3b1f2; background: #fff; font-size: 0.9rem; line-height: 1; cursor: pointer; padding: 0; }
+.tt-snd:hover { background: #efeeff; }
