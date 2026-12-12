@@ -134,6 +134,8 @@ window.T = window.T || function (ko) { return ko; };
         ".spare-widget.rd-tiny .rd-grid{display:flex;flex-wrap:wrap;justify-content:center;gap:2px}",
         ".spare-widget.rd-tiny .rd-st{flex:0 0 auto;padding:1px 4px;letter-spacing:-.02em;overflow:visible}",
         ".rd-list.rd-2col .rd-grid{grid-template-columns:1fr 1fr}",
+        /* 12-12: 두 줄로 나누기 전에 한 줄인 채 간격만 좁혀 보기 (영문 홈 7개가 15px쯤 넘쳐서) */
+        ".rd-list.rd-1tight{gap:2px}.rd-list.rd-1tight .rd-grid{gap:2px}.rd-list.rd-1tight .rd-st{padding:1px 8px;line-height:1.1}",
         ".rd-st.rd-s .rd-long{display:none}.rd-st.rd-s .rd-short{display:inline}",
         ".rd-list.rd-tight{gap:2px;padding-top:3px;padding-bottom:3px}.rd-list.rd-tight h3,.rd-list.rd-tight .rd-x{display:none}",
         ".rd-list.rd-tight .rd-grid{gap:2px}.rd-list.rd-tight .rd-st{padding:1px 2px}",
@@ -204,9 +206,11 @@ window.T = window.T || function (ko) { return ko; };
     function openMenu() {
         box.classList.add("rd-menu");
         // 목록이 칸보다 길면 두 줄로 (한국 홈 빨간 칸이 낮아서, 12-11)
-        list.classList.remove("rd-2col", "rd-tight");
+        list.classList.remove("rd-2col", "rd-tight", "rd-1tight");
         list.querySelectorAll(".rd-st.rd-s").forEach(function (b) { b.classList.remove("rd-s"); });
+        if (!box.classList.contains("rd-tiny") && list.scrollHeight > list.clientHeight + 1) list.classList.add("rd-1tight");   // 12-12: 먼저 한 줄 그대로 촘촘히
         if (!box.classList.contains("rd-tiny") && list.scrollHeight > list.clientHeight + 1) {
+            list.classList.remove("rd-1tight");
             list.classList.add("rd-2col");
             // 두 줄 칸에 이름이 안 들어가면 그 방송만 짧은 이름으로
             list.querySelectorAll(".rd-st").forEach(function (b) { if (b.scrollWidth > b.clientWidth + 1) b.classList.add("rd-s"); });
