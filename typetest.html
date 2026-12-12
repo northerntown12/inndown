@@ -38,7 +38,11 @@
             <h2 id="ttStartTitle">나는 어떤 유형일까?</h2>
             <div class="tt-tiles" aria-hidden="true"><span>E</span><span>N</span><span>F</span><span>P</span></div>
             <p>일상 장면 질문 20개에 A나 B로 답해 보세요. 약 3분이면 16가지 유형 중 나와 가까운 유형이 나와요.</p>
-            <button type="button" class="tt-btn tt-go" id="ttGo">테스트 시작 ›</button>
+            <div class="tt-srow">
+                <button type="button" class="tt-btn tt-go" id="ttGo">테스트 시작 ›</button>
+                <button type="button" class="tt-btn tt-share" id="ttShare">💬 친구에게 추천</button>
+            </div>
+            <p class="tt-sharemsg" id="ttShareMsg" aria-live="polite"></p>
             <p class="tt-last" id="ttLast" hidden></p>
         </section>
 
@@ -74,7 +78,7 @@
             <p class="tt-fit" id="ttFit"></p>
             <div class="tt-rbtns">
                 <button type="button" class="tt-btn tt-primary" id="ttAgain">다시 하기</button>
-                <button type="button" class="tt-btn tt-soft" id="ttCopy">결과 복사</button>
+                <button type="button" class="tt-btn tt-soft" id="ttCopy">💬 친구에게 추천</button>
                 <button type="button" class="tt-btn" id="ttClose">닫기</button>
             </div>
             <p class="tt-copymsg" id="ttCopyMsg" aria-live="polite"></p>

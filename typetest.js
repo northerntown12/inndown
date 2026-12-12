@@ -157,17 +157,34 @@
             bars.appendChild(row);
         });
         $("ttCopyMsg").textContent = "";
+        $("ttShareMsg").textContent = "";
         show("r");
     }
 
+    /* 친구에게 추천: 카톡 등에 붙여 넣을 문장 복사 (2026-12-12)
+       주소는 맨 끝 줄에 따로 → 카톡이 미리보기 카드(og:image)를 만들어 줌 */
+    var URL_TT = "https://wowezbox.com/typetest.html";
+    function copyText(text, msg) {
+        function ok() { msg.textContent = "복사했어요! 카톡 대화창에 붙여 넣어 보내 보세요."; }
+        function fallback() {   // 클립보드 API가 막힌 경우
+            var ta = document.createElement("textarea");
+            ta.value = text; ta.setAttribute("readonly", "");
+            ta.style.position = "fixed"; ta.style.top = "-1000px"; ta.style.opacity = "0";
+            document.body.appendChild(ta); ta.select(); ta.setSelectionRange(0, text.length);
+            var done = false;
+            try { done = document.execCommand("copy"); } catch (e) { done = false; }
+            document.body.removeChild(ta);
+            if (done) ok(); else msg.textContent = "복사가 안 돼요. 아래 글을 길게 눌러 복사해 주세요.\n" + text;
+        }
+        if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(ok, fallback);
+        else fallback();
+    }
+    function shareStart() {
+        copyText("질문 20개에 A/B로만 답하면 16가지 성격 유형 중 나랑 가까운 유형을 알려 주는 테스트야. 3분이면 끝나! 너는 뭐 나오는지 알려 줘 😊\n" + URL_TT, $("ttShareMsg"));
+    }
     function copyResult() {
         var last = load(); if (!last) return;
-        var text = "나의 성격 유형: " + last.type + " " + TYPES[last.type][0] + "\n16가지 성격 유형 테스트 · https://wowezbox.com/typetest.html";
-        var msg = $("ttCopyMsg");
-        function done() { msg.textContent = "복사했어요. 친구에게 붙여 넣어 보세요."; }
-        if (navigator.clipboard && navigator.clipboard.writeText) {
-            navigator.clipboard.writeText(text).then(done, function () { msg.textContent = text; });
-        } else msg.textContent = text;
+        copyText("나는 성격 유형 테스트에서 " + last.type + " '" + TYPES[last.type][0] + "' 나왔어! 너는 뭐 나올까? 질문 20개, 3분이면 끝나 😊\n" + URL_TT, $("ttCopyMsg"));
     }
     function closeWin() {
         window.close();
@@ -175,6 +192,7 @@
     }
 
     $("ttGo").addEventListener("click", function () { answers = []; renderQ(); });
+    $("ttShare").addEventListener("click", shareStart);
     $("ttAbtn").addEventListener("click", function () { this.blur(); pick("A"); });
     $("ttBbtn").addEventListener("click", function () { this.blur(); pick("B"); });
     $("ttPrev").addEventListener("click", prev);
