@@ -41,7 +41,7 @@
 
     var css = [
         ".ad-grid .postal-widget.tip-widget{position:relative;padding:7px 8px 7px;color:#1f2a44;border:2.5px solid #1f2a44;border-radius:10px;",
-        "box-shadow:3px 3px 0 #1f2a44;overflow:hidden;font:600 11px/1.2 'Segoe UI',Arial,sans-serif;",
+        "overflow:hidden;font:600 11px/1.2 'Segoe UI',Arial,sans-serif;",
         "background:url(\"" + doodle + "\") 0 0/210px 170px,radial-gradient(rgba(255,255,255,.55) 1.1px,transparent 1.6px) 0 0/8px 8px,linear-gradient(135deg,#ffe95c 0%,#f3ef5a 38%,#c9ec5b 70%,#a8e05a 100%)}",
         ".tip-widget .tp-head{display:flex;align-items:center;justify-content:space-between;gap:4px;margin-bottom:5px}",
         ".tip-widget .tp-title{margin:0;display:inline-flex;align-items:center;gap:4px;white-space:nowrap;font:400 17px/1 'Chewy','Comic Sans MS','Segoe UI',sans-serif;letter-spacing:.02em;color:#1f2a44;",
