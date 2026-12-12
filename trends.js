@@ -355,6 +355,11 @@
         switchTo(HOME); setOpen(true); openBy = "hover";
     });
     document.addEventListener("click", function (e) { if (!panel.hidden && !bar.contains(e.target)) setOpen(false); });
+    /* 2026-12-12 20:2x: PC — 펼친 1~10위에서 검색어(또는 N)를 눌러 검색 페이지가 새 탭으로 열리면 펼친 목록은 바로 닫힘 */
+    if (finePointer) panel.addEventListener("click", function (e) {
+        if (!e.target.closest || !e.target.closest("a.tr-q, a.tr-n")) return;
+        setTimeout(function () { if (!panel.hidden) setOpen(false); }, 0);
+    });
     document.addEventListener("keydown", function (e) { if (e.key === "Escape" && !panel.hidden) { setOpen(false); btnMore.focus(); } });
 
     if (finePointer) {
