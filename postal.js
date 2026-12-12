@@ -27,7 +27,19 @@ window.T = window.T || function (ko) { return ko; };   /* lang.js가 없어도 �
     }
 
     /* ---------- 화면 ---------- */
-    box.appendChild(el("h3", "pst-title", T("우편번호 검색", "Korean Address")));
+    /* 2026-12-12: 제목 옆에 "Kakao" 표시 (검색은 카카오 우편번호 서비스로 해요). 글자로만, 로고 그림은 안 씀 */
+    if (!document.getElementById("pst-by-css")) {
+        var css = document.createElement("style");
+        css.id = "pst-by-css";
+        css.textContent = ".pst-by{display:inline-block;margin-left:7px;padding:2px 8px 3px;border-radius:999px;background:#fee500;color:#191919;" +
+            "font-size:0.68rem;font-weight:800;line-height:1.3;letter-spacing:0.02em;vertical-align:3px}";
+        document.head.appendChild(css);
+    }
+    var ttl = el("h3", "pst-title", T("우편번호 검색", "Korean Address"));
+    var by = el("span", "pst-by", "Kakao");
+    by.title = T("카카오 우편번호 서비스로 검색해요", "Search powered by Kakao Postcode");
+    ttl.appendChild(by);
+    box.appendChild(ttl);
 
     var btn = el("button", "pst-btn", T("우편번호 찾기", "Find it in English"));
     btn.type = "button";
