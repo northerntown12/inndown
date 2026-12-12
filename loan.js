@@ -32,11 +32,12 @@ window.T = window.T || function (ko) { return ko; };   /* lang.js가 없어도 �
     [[F.rate, /[^\d.]/g], [F.term, /\D/g], [F.grace, /\D/g]].forEach(function (a) {
         a[0].addEventListener("input", function () { const c = a[0].value.replace(a[1], ""); if (c !== a[0].value) a[0].value = c; });
     });
-    try {
-        const s = JSON.parse(localStorage.getItem(KEY) || "null");
-        if (s) Object.keys(F).forEach(k => { if (s[k] != null && F[k]) F[k].value = s[k]; });
-    } catch (e) {}
-    function save() { try { const s = {}; Object.keys(F).forEach(k => s[k] = F[k].value); localStorage.setItem(KEY, JSON.stringify(s)); } catch (e) {} }
+    /* 2026-12-12 22:5x: 열 때마다 빈칸으로 시작 (지난번 값·예시 값을 채우지 않음). 예전에 기억해 둔 값도 지움 */
+    try { localStorage.removeItem(KEY); } catch (e) {}
+    /* 12-12 22:5x: 기간 단위·상환 방식도 "선택"으로 시작 */
+    [F.unit, F.method].forEach(s => { s.insertAdjacentHTML("afterbegin", `<option value="">${T("선택", "Choose")}</option>`); });
+    ["amount", "rate", "term", "grace", "unit", "method"].forEach(k => { F[k].value = ""; });
+    function save() {}
 
     /* 상환 표 만들기: [{k, pay, prin, int, left}] */
     function schedule(P, annual, months, grace, method) {
@@ -75,12 +76,14 @@ window.T = window.T || function (ko) { return ko; };   /* lang.js가 없어도 �
         const grace = graceIn;
         /* 2026-12-12: 잘못 넣은 값은 결과 대신 안내 (예전엔 이자율 글자 → 0%, 거치기간이 길면 몰래 줄여서 계산했음) */
         function stop(ko, en) { out.innerHTML = `<p class="tp-empty">${T(ko, en)}</p>`; cmp.innerHTML = ""; sched.innerHTML = ""; more.hidden = true; }
-        if (!P || !months) { stop("대출 금액과 기간을 넣어 주세요.", "Enter the loan amount and term."); return; }
+        if (!P || !termN) { stop("대출 금액과 기간을 넣어 주세요.", "Enter the loan amount and term."); return; }
+        if (!F.unit.value) { stop("대출 기간 옆에서 년/개월을 골라 주세요.", "Choose years or months next to the term."); return; }
         if (months > 600) { stop("기간은 50년(600개월)까지 넣을 수 있어요.", "The term can be up to 50 years (600 months)."); return; }
         if (rateTxt === "" || !isFinite(annual) || !/^\d*\.?\d*$/.test(rateTxt)) { stop("연 이자율을 숫자로 넣어 주세요. 예: 4.5", "Enter the annual rate as a number, e.g. 4.5"); return; }
         if (annual > 100) { stop("연 이자율은 100%까지 넣을 수 있어요. (법정 최고금리는 연 20%예요)", "The rate can be up to 100% a year."); return; }
         if (grace >= months) { stop(`거치기간(${graceIn}개월)은 대출 기간(${months}개월)보다 짧아야 해요.`, `The grace period (${graceIn} months) must be shorter than the term (${months} months).`); return; }
         const method = F.method.value;
+        if (!method) { stop("상환 방식을 골라 주세요.", "Choose a repayment method."); return; }
         const all = {};
         ["level", "principal", "bullet"].forEach(k => { all[k] = schedule(P, annual, months, grace, k); });
         const rows = all[method];

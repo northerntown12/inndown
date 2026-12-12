@@ -142,34 +142,32 @@ window.T = window.T || function (ko) { return ko; };   /* lang.js가 없어도 �
     bindMoney(F.pay, 11); bindMoney(F.nontax, 8);
 
     /* 가족 수·자녀 수 고르기 */
-    F.fam.innerHTML = Array.from({ length: 11 }, (_, i) => `<option value="${i + 1}">${EN ? (i === 0 ? "1 (just me)" : (i + 1) + " people") : (i === 0 ? "1명 (본인만)" : (i + 1) + "명")}</option>`).join("");
-    F.kids.innerHTML = Array.from({ length: 7 }, (_, i) => `<option value="${i}">${EN ? (i === 0 ? "None" : i + (i === 1 ? " child" : " children")) : (i === 0 ? "없음" : i + "명")}</option>`).join("");
+    /* 12-12 22:5x: 고르는 칸도 모두 "선택"으로 시작 (값을 미리 넣어 두지 않음) */
+    const CHOOSE = `<option value="">${T("선택", "Choose")}</option>`;
+    [F.unit, F.sev, F.ratio].forEach(s => { s.insertAdjacentHTML("afterbegin", CHOOSE); });
+    F.fam.innerHTML = CHOOSE + Array.from({ length: 11 }, (_, i) => `<option value="${i + 1}">${EN ? (i === 0 ? "1 (just me)" : (i + 1) + " people") : (i === 0 ? "1명 (본인만)" : (i + 1) + "명")}</option>`).join("");
+    F.kids.innerHTML = CHOOSE + Array.from({ length: 7 }, (_, i) => `<option value="${i}">${EN ? (i === 0 ? "None" : i + (i === 1 ? " child" : " children")) : (i === 0 ? "없음" : i + "명")}</option>`).join("");
 
     /* 빠른 버튼 */
     const pre = $("sl-presets");
     [30, 40, 50, 60, 80, 100].forEach(v => {
         const b = document.createElement("button");
         b.type = "button"; b.textContent = EN ? v + "M" : (v === 100 ? "1억" : (v * 100).toLocaleString("ko-KR") + "만");
-        b.addEventListener("click", function () { F.unit.value = "year"; F.pay.value = (v * 1000000).toLocaleString("en-US"); calc(); });
+        b.addEventListener("click", function () { F.unit.value = "year"; prevUnit = "year"; F.pay.value = (v * 1000000).toLocaleString("en-US"); calc(); });
         pre.appendChild(b);
     });
 
-    /* 기억해 둔 입력값 */
-    const DEF = { pay: "40,000,000", unit: "year", sev: "excl", nontax: "200,000", fam: "1", kids: "0", ratio: "100" };
-    try {
-        const s = JSON.parse(localStorage.getItem(KEY) || "null");
-        if (s) Object.keys(F).forEach(k => { if (s[k] != null && F[k]) F[k].value = s[k]; });
-    } catch (e) {}
-    Object.keys(DEF).forEach(k => { if (!F[k].value) F[k].value = DEF[k]; });
-    function save() {
-        try { const s = {}; Object.keys(F).forEach(k => { s[k] = F[k].value; }); localStorage.setItem(KEY, JSON.stringify(s)); } catch (e) {}
-    }
+    /* 2026-12-12 22:5x: 열 때마다 빈칸으로 시작 (지난번 값·예시 값을 채우지 않음). 예전에 기억해 둔 값도 지움 */
+    const DEF = { pay: "", unit: "", sev: "", nontax: "", fam: "", kids: "", ratio: "" };
+    try { localStorage.removeItem(KEY); } catch (e) {}
+    Object.keys(DEF).forEach(k => { F[k].value = DEF[k]; });
+    function save() {}
 
     function syncUnit() {
-        const y = F.unit.value === "year";
-        $("sl-pay-label").textContent = y ? T("연봉 (세전, 원)", "Annual salary (before tax, KRW)") : T("월급 (세전, 원)", "Monthly salary (before tax, KRW)");
-        F.pay.placeholder = y ? T("예: 40,000,000", "e.g. 40,000,000") : T("예: 3,000,000", "e.g. 3,000,000");
-        $("sl-sev-wrap").hidden = !y;
+        const y = F.unit.value === "year", mo = F.unit.value === "month";
+        $("sl-pay-label").textContent = y ? T("연봉 (세전, 원)", "Annual salary (before tax, KRW)") : mo ? T("월급 (세전, 원)", "Monthly salary (before tax, KRW)") : T("연봉 또는 월급 (세전, 원)", "Salary (before tax, KRW)");
+        F.pay.placeholder = mo ? T("예: 3,000,000", "e.g. 3,000,000") : T("예: 40,000,000", "e.g. 40,000,000");
+        $("sl-sev-wrap").hidden = mo;
     }
 
     function calc() {
@@ -177,6 +175,13 @@ window.T = window.T || function (ko) { return ko; };   /* lang.js가 없어도 �
         const pay = money(F.pay), fam = Number(F.fam.value) || 1;
         let kids = Number(F.kids.value) || 0;
         if (!pay) { out.innerHTML = `<p class="tp-empty">${T("연봉이나 월급을 넣어 주세요.", "Enter your annual or monthly salary.")}</p>`; return; }
+        const need = [];
+        if (!F.unit.value) need.push(T("연봉/월급", "annual/monthly"));
+        if (F.unit.value !== "month" && !F.sev.value) need.push(T("퇴직금", "severance"));
+        if (!F.fam.value) need.push(T("부양가족 수", "family members"));
+        if (!F.kids.value) need.push(T("자녀 수", "children"));
+        if (!F.ratio.value) need.push(T("원천징수 비율", "withholding rate"));
+        if (need.length) { out.innerHTML = `<p class="tp-empty">${T("아직 고르지 않은 칸이 있어요: ", "Please choose: ")}<b>${need.join(", ")}</b></p>`; return; }
         const isYear = F.unit.value === "year";
         const annual = isYear ? pay : pay * 12;
         const sevIncl = isYear && F.sev.value === "incl";
@@ -224,14 +229,17 @@ window.T = window.T || function (ko) { return ko; };   /* lang.js가 없어도 �
     }
 
     Object.keys(F).forEach(k => F[k].addEventListener(F[k].tagName === "SELECT" ? "change" : "input", calc));
+    let prevUnit = "";
     F.unit.addEventListener("change", function () {
-        /* 연봉 ↔ 월급 바꾸면 금액도 바꿔 줌 */
+        /* 연봉 ↔ 월급 바꾸면 금액도 바꿔 줌 (처음 고를 때는 그대로) */
+        const was = prevUnit; prevUnit = F.unit.value;
+        if (!was || !F.unit.value) return;
         const v = money(F.pay); if (!v) return;
         F.pay.value = Math.round(F.unit.value === "year" ? v * 12 : v / 12).toLocaleString("en-US"); calc();
     });
     $("sl-reset").addEventListener("click", function () {
-        try { localStorage.removeItem(KEY); } catch (e) {}
         Object.keys(DEF).forEach(k => { F[k].value = DEF[k]; });
+        prevUnit = "";
         calc();
     });
     calc();

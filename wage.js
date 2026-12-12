@@ -40,8 +40,8 @@ window.T = window.T || function (ko) { return ko; };   /* lang.js가 없어도 �
     bindMoney(F.wage);
 
     /* 연도 고르기 (최저시급 비교용) */
-    F.year.innerHTML = years.map(y => `<option value="${y}">${EN ? y + " minimum wage" : y + "년 최저시급"} · ${won(MIN_WAGE[y])}</option>`).join("");
-    F.year.value = String(curYear);
+    F.year.innerHTML = `<option value="">${T("선택 (고르면 최저시급과 비교해 줘요)", "Choose (to compare with the minimum wage)")}</option>` + years.map(y => `<option value="${y}">${EN ? y + " minimum wage" : y + "년 최저시급"} · ${won(MIN_WAGE[y])}</option>`).join("");
+    F.year.value = "";   // 12-12 22:5x: 처음엔 선택
     /* 빠른 버튼: 최저시급 넣기 */
     const pre = $("wg-presets");
     years.forEach(y => {
@@ -51,31 +51,15 @@ window.T = window.T || function (ko) { return ko; };   /* lang.js가 없어도 �
         pre.appendChild(b);
     });
 
-    /* 기억해 둔 입력값 */
-    try {
-        const s = JSON.parse(localStorage.getItem(KEY) || "null");
-        if (s) Object.keys(F).forEach(k => {
-            if (s[k] == null || !F[k]) return;
-            if (F[k].type === "checkbox") F[k].checked = !!s[k];
-            else if (k === "year") { if (MIN_WAGE[s[k]]) F[k].value = s[k]; }
-            else F[k].value = s[k];
-        });
-    } catch (e) {}
-    if (!F.wage.value) F.wage.value = MIN_WAGE[curYear].toLocaleString("en-US");
-    if (!F.hours.value) F.hours.value = "8";
-    if (!F.days.value) F.days.value = "5";
-    function save() {
-        try {
-            const s = {};
-            Object.keys(F).forEach(k => { s[k] = F[k].type === "checkbox" ? F[k].checked : F[k].value; });
-            localStorage.setItem(KEY, JSON.stringify(s));
-        } catch (e) {}
-    }
+    /* 2026-12-12 22:5x: 열 때마다 빈칸으로 시작 (지난번 값·예시 값을 채우지 않음). 예전에 기억해 둔 값도 지움 */
+    try { localStorage.removeItem(KEY); } catch (e) {}
+    F.wage.value = ""; F.hours.value = ""; F.days.value = ""; F.full.checked = false;
+    function save() {}
 
     function calc() {
         save();
         const wage = money(F.wage), h = dec(F.hours), d = Math.round(dec(F.days));
-        const minW = MIN_WAGE[F.year.value] || MIN_WAGE[curYear];
+        const minW = MIN_WAGE[F.year.value] || 0;   // 선택 안 했으면 비교 안 함
         if (!wage || !h || !d) { out.innerHTML = `<p class="tp-empty">${T("시급, 하루 근무시간, 일주일 근무일수를 넣어 주세요.", "Enter your hourly wage, hours per day and days per week.")}</p>`; return; }
         if (h > 24 || d > 7) { out.innerHTML = `<p class="tp-empty">${T("하루는 24시간, 일주일은 7일까지 넣을 수 있어요.", "Use up to 24 hours a day and 7 days a week.")}</p>`; return; }
 
@@ -118,8 +102,7 @@ window.T = window.T || function (ko) { return ko; };   /* lang.js가 없어도 �
 
     Object.keys(F).forEach(k => F[k].addEventListener(F[k].type === "checkbox" || F[k].tagName === "SELECT" ? "change" : "input", calc));
     $("wg-reset").addEventListener("click", function () {
-        try { localStorage.removeItem(KEY); } catch (e) {}
-        F.wage.value = MIN_WAGE[curYear].toLocaleString("en-US"); F.hours.value = "8"; F.days.value = "5"; F.full.checked = true; F.year.value = String(curYear);
+        F.wage.value = ""; F.hours.value = ""; F.days.value = ""; F.full.checked = false; F.year.value = "";   // 12-12 22:5x: 체크도 처음엔 해제
         calc();
     });
     calc();

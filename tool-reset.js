@@ -4,7 +4,8 @@ window.T = window.T || function (ko) { return ko; };   /* lang.js가 없어도 �
    결과를 확인한 뒤 누르면 입력칸을 처음 상태로 되돌리고, 맨 위 입력칸으로 올라가요.
    - 만 나이·D-day: 칸(①~④)마다 하나씩
    - 퇴직금·시급·연봉 실수령액: 결과 칸 아래 (원래 있던 "모두 지우기/처음으로"와 같은 일)
-   - 글자 수·대출 이자: 결과 칸 아래 (HTML에 적힌 처음 값으로)
+   - 글자 수·대출 이자: 결과 칸 아래 (HTML에 적힌 처음 값으로 = 12-12 22:5x부터 빈칸)
+   - 퍼센트: 결과 칸 아래 (원래 "처음으로" 단추는 숨김)
    각 도구 페이지에서 도구 js 다음에 <script src="tool-reset.js"></script> 한 줄. 되돌리려면 그 줄만 빼기
    ===================================================================== */
 (function () {
@@ -37,7 +38,9 @@ window.T = window.T || function (ko) { return ko; };   /* lang.js가 없어도 �
         });
     }
     function firstInput(scope) {
-        return scope.querySelector("input:not([type=checkbox]):not([type=radio]):not([type=hidden]):not(.de-native), textarea, select");   // .de-native = date-easy.js가 숨긴 날짜 칸
+        var list = scope.querySelectorAll("input:not([type=checkbox]):not([type=radio]):not([type=hidden]):not(.de-native), textarea, select");   // .de-native = date-easy.js가 숨긴 날짜 칸
+        for (var i = 0; i < list.length; i++) if (list[i].offsetParent !== null) return list[i];   // 숨겨진 칸(퍼센트 "구하는 것" 등)은 건너뜀
+        return null;
     }
     function addButton(card, focusScope, doReset, focusEl) {
         var row = document.createElement("div");
@@ -81,6 +84,7 @@ window.T = window.T || function (ko) { return ko; };   /* lang.js가 없어도 �
        화면이 그대로처럼 보였음 → 금액 칸을 비워서 처음 화면(빈칸 + "넣어 주세요")으로.
        원래 단추(모두 지우기/처음으로)는 같은 일을 하는 단추가 두 개라 숨김 */
     var TOOLS = [
+        ["pc-out", "pc-reset", null],       // 퍼센트 (12-12 22:5x 추가, 원래 단추가 이제 빈칸으로)
         ["sv-out", "sv-reset", null],       // 퇴직금 (원래 단추가 이미 다 비움)
         ["wg-out", "wg-reset", "wg-wage"],  // 시급·주휴수당
         ["sl-out", "sl-reset", "sl-pay"],   // 연봉 실수령액

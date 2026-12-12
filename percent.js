@@ -97,12 +97,14 @@ window.T = window.T || function (ko) { return ko; };   /* lang.js가 없어도 �
     /* ---------- 상태 ---------- */
     const A = $("pc-a"), B = $("pc-b"), DIR = $("pc-dir");
     bindNum(A); bindNum(B);
+    /* 2026-12-12 22:5x: 열 때마다 빈칸으로 시작 (예시 값·지난번 값 채우지 않음 — 사용자 요청). 예시는 칸 안 흐린 글씨로만 — 고른 계산 종류만 기억 */
     let state = { mode: "of", v: {} };
-    try { const s = JSON.parse(localStorage.getItem(KEY) || "null"); if (s && MODES[s.mode]) state = { mode: s.mode, v: s.v || {} }; } catch (e) {}
+    try { const s = JSON.parse(localStorage.getItem(KEY) || "null"); if (s && MODES[s.mode]) state = { mode: s.mode, v: {} }; } catch (e) {}
     const qm = (location.search.match(/[?&]m=(\w+)/) || [])[1];
     if (qm && MODES[qm]) state.mode = qm;
-    function vals(m) { return Object.assign({}, MODES[m].def, state.v[m] || {}); }
-    function save() { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) {} }
+    function vals(m) { return Object.assign({ a: "", b: "", dir: "" }, state.v[m] || {}); }   // 12-12 22:5x: "구하는 것"도 선택으로 시작
+    function save() { try { localStorage.setItem(KEY, JSON.stringify({ mode: state.mode })); } catch (e) {} }
+    function eg(x) { return T("예: ", "e.g. ") + show(x); }
 
     /* ---------- 알약 버튼 ---------- */
     const chips = $("pc-chips");
@@ -126,11 +128,12 @@ window.T = window.T || function (ko) { return ko; };   /* lang.js가 없어도 �
         chips.querySelectorAll("button").forEach(b => { const on = b.dataset.m === m; b.classList.toggle("on", on); b.setAttribute("aria-pressed", on ? "true" : "false"); });
         $("pc-q").textContent = M.q;
         if (M.dirs) {
-            DIR.innerHTML = M.dirs.map(d => `<option value="${d[0]}">${d[1]}</option>`).join("");
-            DIR.value = v.dir || M.dirs[0][0];
+            DIR.innerHTML = `<option value="">${T("선택", "Choose")}</option>` + M.dirs.map(d => `<option value="${d[0]}">${d[1]}</option>`).join("");
+            DIR.value = v.dir || "";
             $("pc-dir-box").hidden = false;
         } else $("pc-dir-box").hidden = true;
         A.value = show(v.a); B.value = show(v.b);
+        A.placeholder = eg(M.def.a); B.placeholder = eg(M.def.b);
         pre.hidden = !M.presets;
         try { history.replaceState(null, "", location.pathname + (m === "of" ? "" : "?m=" + m) + location.hash); } catch (e) {}
         calc();
@@ -163,6 +166,7 @@ window.T = window.T || function (ko) { return ko; };   /* lang.js가 없어도 �
         state.v[m] = { a: A.value.replace(/,/g, ""), b: B.value.replace(/,/g, "") };
         if (MODES[m].dirs) state.v[m].dir = d;
         save();
+        if (MODES[m].dirs && !d) return empty(T("먼저 \"구하는 것\"을 골라 주세요.", "First choose what you want to find."));
         if (!isFinite(a) || !isFinite(b)) return empty(T("두 칸에 숫자를 넣어 주세요.", "Enter a number in both boxes."));
         /* 2026-12-12: 가격·세금은 마이너스가 될 수 없어요 (예전엔 "-5원 아껴요"처럼 나왔음) */
         if ((m === "disc" || m === "vat") && (a < 0 || b < 0)) return empty(T("금액과 비율은 0 이상으로 넣어 주세요.", "Amounts and rates can't be negative."));
@@ -247,6 +251,6 @@ window.T = window.T || function (ko) { return ko; };   /* lang.js가 없어도 �
 
     A.addEventListener("input", calc); B.addEventListener("input", calc); DIR.addEventListener("change", calc);
     $("pc-swap").addEventListener("click", () => { const t = A.value; A.value = B.value; B.value = t; calc(); });
-    $("pc-reset").addEventListener("click", () => { delete state.v[state.mode]; setMode(state.mode); });
+    $("pc-reset").addEventListener("click", () => { delete state.v[state.mode]; setMode(state.mode); A.focus(); });
     setMode(state.mode);
 })();

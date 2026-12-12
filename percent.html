@@ -61,7 +61,7 @@
                 </div>
                 <div class="tp-presets pc-presets" id="pc-presets" aria-label="자주 쓰는 비율"></div>
                 <div class="tp-fields sv-btns"><button type="button" class="tp-btn" id="pc-swap">⇄ 두 칸 바꾸기</button><button type="button" class="tp-btn" id="pc-reset">처음으로</button></div>
-                <p class="tp-small">넣은 값은 다음에 편하도록 이 기기에만 기억되고, 어디로도 보내지 않아요.</p>
+                <p class="tp-small">넣은 값은 이 화면에서만 쓰이고, 어디로도 보내지 않아요.</p>
             </section>
 
             <section class="tp-card" aria-labelledby="pc-out-h">
@@ -100,8 +100,8 @@
             <h2>자주 묻는 질문</h2>
             <div class="tp-faq">
                 <details><summary>할인된 가격만 알 때 원래 가격은 어떻게 구하나요?</summary><p>할인가 ÷ (1 − 할인율)로 구해요. 30% 할인해서 35,000원이면 35,000 ÷ 0.7 = 50,000원이에요. 위 계산기에서 "할인"을 고르고 "원래 가격 찾기"를 고르면 돼요.</p></details>
-                <details><summary>부가세율은 몇 %인가요?</summary><p>우리나라 부가가치세는 10%예요. 다른 나라 세율로 계산하고 싶으면 "부가세"에서 세율 칸 숫자를 바꾸면 돼요.</p></details>
-                <details><summary>입력한 값이 저장되나요?</summary><p>계산 종류마다 마지막으로 넣은 값만 이 기기(브라우저)에 기억해요. 어디로도 보내지 않고, "처음으로"를 누르면 그 종류의 값이 처음 예시로 돌아가요.</p></details>
+                <details><summary>부가세율은 몇 %인가요?</summary><p>우리나라 부가가치세는 10%예요. "부가세"에서 세율 칸에 10을 넣으면 되고, 다른 나라 세율이면 그 숫자를 넣으면 돼요.</p></details>
+                <details><summary>입력한 값이 저장되나요?</summary><p>저장하지 않아요. 마지막에 고른 계산 종류만 기억하고, 숫자 칸은 다시 열면 빈칸으로 시작해요. 어디로도 보내지 않아요.</p></details>
             </div>
             <p class="tp-small">원 금액은 1원 단위로, 그 밖의 숫자는 소수 둘째 자리까지 반올림해서 보여 드려요. 세금 신고처럼 중요한 계산은 원 단위 끝수 처리 기준을 한 번 더 확인해 주세요.</p>
         </article>
@@ -123,5 +123,6 @@
     </footer>
 
     <script src="percent.js"></script>
+    <script src="tool-reset.js"></script>
 </body>
 </html>

@@ -71,22 +71,10 @@ window.T = window.T || function (ko) { return ko; };   /* lang.js가 없어도 �
     const out = $("sv-out"), splitBox = $("sv-split-box");
     [F.monthly, F.bonus, F.leave, F.ordinary, F.m1, F.m2, F.m3].forEach(bindMoney);
 
-    /* ---------- 기억해 둔 입력값 ---------- */
-    try {
-        const s = JSON.parse(localStorage.getItem(KEY) || "null");
-        if (s) Object.keys(F).forEach(k => {
-            if (s[k] == null || !F[k]) return;
-            if (F[k].type === "checkbox") F[k].checked = !!s[k]; else F[k].value = s[k];
-        });
-    } catch (e) {}
-    if (!F.last.value) F.last.value = iso(today());
-    function save() {
-        try {
-            const s = {};
-            Object.keys(F).forEach(k => { if (F[k]) s[k] = F[k].type === "checkbox" ? F[k].checked : F[k].value; });
-            localStorage.setItem(KEY, JSON.stringify(s));
-        } catch (e) {}
-    }
+    /* 2026-12-12 22:5x: 열 때마다 빈칸으로 시작 (지난번 값·예시 값을 채우지 않음). 예전에 기억해 둔 값도 지움 */
+    try { localStorage.removeItem(KEY); } catch (e) {}
+    function save() {}
+    F.hours.checked = false;
 
     /* ---------- 계산 ---------- */
     function calc() {
@@ -168,9 +156,7 @@ window.T = window.T || function (ko) { return ko; };   /* lang.js가 없어도 �
     Object.keys(F).forEach(k => F[k] && F[k].addEventListener(F[k].type === "checkbox" ? "change" : "input", calc));
     $("sv-today").addEventListener("click", function () { F.last.value = iso(today()); calc(); });
     $("sv-reset").addEventListener("click", function () {
-        Object.keys(F).forEach(k => { if (!F[k]) return; if (F[k].type === "checkbox") F[k].checked = k === "hours"; else F[k].value = ""; });
-        F.last.value = iso(today());
-        try { localStorage.removeItem(KEY); } catch (e) {}
+        Object.keys(F).forEach(k => { if (!F[k]) return; if (F[k].type === "checkbox") F[k].checked = false;   /* 12-12 22:5x: 체크도 처음엔 해제 */ else F[k].value = ""; });
         calc();
     });
     calc();
