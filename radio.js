@@ -246,16 +246,26 @@ window.T = window.T || function (ko) { return ko; };
         btn.title = T("듣는 중: ", "Now playing: ") + name(s);
         closeMenu();
         clearInterval(watch);
+        var goneAt = 0, openedAt = Date.now();
         watch = setInterval(function () {                       // 작은 창을 닫으면 졸라맨으로
             var gone = true;
             try { gone = !win || win.closed; } catch (e) { gone = true; }
-            if (gone) stop(true);
+            if (!gone) { goneAt = 0; return; }
+            /* 12-12 19:5x: 외국 방송 사이트(BBC·Global Player 등)는 동의 단추를 누르거나 페이지가 바뀌면 보안 설정(COOP) 때문에
+               창이 열려 있어도 "닫힘"으로 보일 때가 있음 → 창을 움직이거나 누르다 졸라맨으로 바뀌던 문제.
+               진짜로 닫으면 보통 이 페이지로 초점이 돌아오므로, "닫힘" + 이 페이지에 초점이 있을 때만 졸라맨으로.
+               초점이 2초 안에 안 돌아오면 연결이 끊긴 것으로 보고 ON AIR 그대로 둠 ([끄기]로 끌 수 있음) */
+            if (!goneAt) goneAt = Date.now();
+            if (document.hasFocus() && Date.now() - openedAt > 3000) { stop(true); return; }   // 열고 3초 안은 기다림
+            if (Date.now() - goneAt > 2000 && Date.now() - openedAt > 3000) { clearInterval(watch); watch = null; lost = true; }
         }, 800);
     }
+    var lost = false;   // 창과 연결이 끊김(열려 있지만 닫힌 것처럼 보임) — 이 페이지로 돌아와도 ON AIR 유지
 
     function stop(already) {
         clearInterval(watch);
         watch = null;
+        lost = false;
         if (!already && win) { try { win.close(); } catch (e) {} }
         win = null;
         var was = cur;
