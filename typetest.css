@@ -76,6 +76,9 @@ body {
 .tt-prev { font: inherit; font-weight: 700; font-size: 0.95rem; color: #36347a; background: none; border: 0; padding: 10px 0; cursor: pointer; }
 .tt-prev:disabled { opacity: 0.35; cursor: default; }
 .tt-note { margin: 0; font-size: 0.82rem; color: #6b6890; }
+/* 2026-12-12 질문 화면 아래 닫기 (시작 화면으로) */
+.tt-qclose { display: flex; justify-content: center; margin-top: 18px; }
+.tt-qclose .tt-btn { min-width: 160px; }
 
 /* 결과 */
 .tt-head { background: #1f8a70; color: #fff; border-radius: 18px; padding: 24px 28px; display: flex; align-items: center; gap: 28px; }

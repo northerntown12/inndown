@@ -66,6 +66,7 @@
 
     var elStart = $("ttStart"), elQ = $("ttQuestion"), elR = $("ttResult");
     var answers = [];   // ORDER 순서대로 "A" | "B"
+    var fromStart = false;   // 시작 화면 "다시 보기"로 연 결과면 닫기 → 시작 화면 (2026-12-12)
 
     function show(which) {
         elStart.hidden = which !== "start"; elQ.hidden = which !== "q"; elR.hidden = which !== "r";
@@ -84,7 +85,7 @@
             var b = document.createElement("b"); b.textContent = last.type + " " + TYPES[last.type][0]; el.appendChild(b);
             el.appendChild(document.createTextNode(" (" + (d.getMonth() + 1) + "월 " + d.getDate() + "일) · "));
             var l = document.createElement("button"); l.type = "button"; l.className = "tt-link"; l.textContent = "다시 보기";
-            l.addEventListener("click", function () { renderResult(last.type, last.score); });
+            l.addEventListener("click", function () { fromStart = true; renderResult(last.type, last.score); });
             el.appendChild(l);
             el.hidden = false;
         } else el.hidden = true;
@@ -128,6 +129,7 @@
         });
         var type = score.map(function (s, i) { return s[0] > s[1] ? AXES[i][0] : AXES[i][1]; }).join("");
         save({ type: type, score: score, at: Date.now() });
+        fromStart = false;
         renderResult(type, score);
     }
 
@@ -198,7 +200,8 @@
     $("ttPrev").addEventListener("click", prev);
     $("ttAgain").addEventListener("click", function () { answers = []; renderQ(); });
     $("ttCopy").addEventListener("click", copyResult);
-    $("ttClose").addEventListener("click", closeWin);
+    $("ttClose").addEventListener("click", function () { if (fromStart) { fromStart = false; showStart(); } else closeWin(); });
+    $("ttQClose").addEventListener("click", function () { answers = []; fromStart = false; showStart(); });
     $("ttHome").addEventListener("click", closeWin);
     document.addEventListener("keydown", function (e) {
         if (e.altKey || e.ctrlKey || e.metaKey || elQ.hidden) return;
