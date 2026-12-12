@@ -1,0 +1,205 @@
+/* =====================================================================
+   typetest.js — 16가지 성격 유형 테스트 (2026-12-11)
+   - 문항 20개(축마다 5개), A/B 고르기. 축마다 3개 이상 고른 쪽 글자.
+   - 문항·별명·설명은 이 사이트에서 새로 쓴 것 (MBTI®·Myers-Briggs®와 관계없음)
+   - 결과는 이 기기 브라우저에만 저장: typeTest.v1 = { type, score, at }
+   ===================================================================== */
+(function () {
+    "use strict";
+
+    /* 문항: a = A를 고르면 붙는 글자 (B는 같은 축의 반대 글자) */
+    var AXES = [["E", "I"], ["S", "N"], ["T", "F"], ["J", "P"]];
+    var QS = [
+        /* E / I */
+        { ax: 0, a: "E", q: "한 주를 마친 금요일 저녁, 더 끌리는 건?", A: "친구들과 만나 수다로 푼다", B: "집에서 혼자 조용히 쉰다" },
+        { ax: 0, a: "I", q: "처음 가 본 모임에서 나는?", A: "구석에서 아는 사람부터 찾는다", B: "먼저 말을 걸고 금방 어울린다" },
+        { ax: 0, a: "E", q: "고민이 생기면?", A: "누군가에게 털어놓으며 정리한다", B: "혼자 곰곰이 생각하며 정리한다" },
+        { ax: 0, a: "I", q: "전화와 문자 중에 편한 건?", A: "문자, 생각하고 답할 수 있어서", B: "전화, 바로 이야기할 수 있어서" },
+        { ax: 0, a: "E", q: "여행 중 낯선 사람과 이야기할 기회가 오면?", A: "반갑게 먼저 말을 건다", B: "대화는 좋지만 먼저 나서진 않는다" },
+        /* S / N */
+        { ax: 1, a: "S", q: "여행 계획을 세울 때 먼저 보는 것은?", A: "맛집 위치, 이동 시간, 가격", B: "그곳의 분위기와 하고 싶은 일" },
+        { ax: 1, a: "N", q: "새 가전제품을 샀을 때 나는?", A: "일단 이것저것 눌러 보며 감을 잡는다", B: "설명서를 보고 차근차근 따라 한다" },
+        { ax: 1, a: "S", q: "친구가 영화 이야기를 해 달라고 하면?", A: "줄거리를 순서대로 들려준다", B: "영화가 말하려던 것과 느낌을 말한다" },
+        { ax: 1, a: "N", q: "둘 중 더 재미있는 대화는?", A: "\"만약 ~라면?\" 같은 상상 이야기", B: "요즘 있었던 일, 실제 경험 이야기" },
+        { ax: 1, a: "S", q: "일을 배울 때 더 편한 방식은?", A: "예시와 순서를 하나씩 보며 따라 하기", B: "전체 원리를 먼저 듣고 나서 해 보기" },
+        /* T / F */
+        { ax: 2, a: "T", q: "친구가 고민을 털어놓으면?", A: "문제를 풀 방법부터 같이 찾는다", B: "먼저 마음을 들어 주고 공감한다" },
+        { ax: 2, a: "F", q: "팀에서 의견이 갈릴 때 내가 더 신경 쓰는 것은?", A: "다들 기분 상하지 않게 하는 것", B: "가장 맞는 답을 고르는 것" },
+        { ax: 2, a: "T", q: "식당을 고를 때 마지막에 정하는 기준은?", A: "평점과 가격이 가장 나은 곳", B: "함께 가는 사람이 좋아할 곳" },
+        { ax: 2, a: "F", q: "칭찬을 들을 때 더 기분 좋은 말은?", A: "\"네 덕분에 힘이 났어\"", B: "\"정말 잘했다, 실력이 좋네\"" },
+        { ax: 2, a: "T", q: "친구가 준비한 발표에 아쉬운 점이 보이면?", A: "고칠 점을 솔직하게 짚어 준다", B: "잘한 점을 먼저 말하고 살짝 덧붙인다" },
+        /* J / P */
+        { ax: 3, a: "J", q: "여행 짐은?", A: "며칠 전에 목록을 만들어 챙긴다", B: "떠나기 전날 생각나는 대로 넣는다" },
+        { ax: 3, a: "P", q: "주말 계획이 갑자기 바뀌면?", A: "오히려 새로운 일이 생겨 재미있다", B: "계획이 틀어져서 조금 불편하다" },
+        { ax: 3, a: "J", q: "해야 할 일이 있을 때 나는?", A: "미리 끝내 놓고 마음 편히 쉰다", B: "마감이 가까워야 집중이 잘 된다" },
+        { ax: 3, a: "P", q: "내 책상이나 방은?", A: "그때그때 쓰기 편한 대로 놓여 있다", B: "물건마다 자리가 정해져 있다" },
+        { ax: 3, a: "J", q: "식당에서 메뉴를 고를 때 나는?", A: "미리 정해 둔 것이나 늘 먹던 것을 고른다", B: "그날 끌리는 걸 보고 고른다" }
+    ];
+    /* 화면에 보이는 순서: 축을 섞어서 0,5,10,15,1,6,11,16,… */
+    var ORDER = [];
+    for (var i = 0; i < 5; i++) for (var a = 0; a < 4; a++) ORDER.push(a * 5 + i);
+
+    var TYPES = {
+        ISTJ: ["믿음직한 기록자", "한 번 맡은 일은 끝까지 해내고, 약속과 순서를 소중히 여겨요. 말보다 행동으로 보여 주는 편이에요.", "가계부 쓰기, 일정표대로 움직이는 여행"],
+        ISFJ: ["조용한 버팀목", "주변 사람의 작은 변화도 잘 알아채고 말없이 챙겨 줘요. 익숙한 것에서 편안함을 느껴요.", "요리, 가족과 단골 여행지 다시 가기"],
+        INFJ: ["깊이 보는 상담가", "겉으로 드러나지 않는 마음을 잘 읽고, 의미 있는 일에 끌려요. 조용하지만 자기 생각이 뚜렷해요.", "일기 쓰기, 독서 모임"],
+        INTJ: ["멀리 보는 계획가", "멀리 내다보고 계획을 세우며, 혼자 깊이 파고드는 걸 좋아해요. 효율 없는 일은 참기 힘들어요.", "전략 게임, 혼자 떠나는 계획 여행"],
+        ISTP: ["차분한 해결사", "어떻게 작동하는지 직접 만져 보며 알아내요. 위기 때 침착하고 말수가 적은 편이에요.", "조립·수리, 드라이브"],
+        ISFP: ["감각 있는 산책가", "지금 이 순간의 색깔, 소리, 분위기를 잘 느껴요. 남에게 강요하지 않고 자기 속도대로 가요.", "사진 찍기, 발길 닿는 대로 걷는 여행"],
+        INFP: ["마음을 쓰는 이야기꾼", "자기만의 가치와 상상의 세계가 풍부해요. 다른 사람의 아픔에 깊이 공감해요.", "글쓰기, 음악 들으며 산책"],
+        INTP: ["끝까지 묻는 탐구자", "\"왜?\"를 끝까지 파고드는 걸 좋아하고, 생각 속에서 오래 놀 수 있어요. 꼭 맞는 말을 찾는 편이에요.", "퍼즐, 박물관·과학관"],
+        ESTP: ["바로 움직이는 행동파", "생각보다 먼저 해 보고, 분위기를 살리는 데 강해요. 지루한 걸 가장 참기 힘들어요.", "스포츠, 즉흥 당일치기 여행"],
+        ESFP: ["분위기 메이커", "어디서나 사람들을 웃게 만들고, 지금을 즐기는 데 진심이에요. 새로운 경험을 두려워하지 않아요.", "노래방, 축제·공연"],
+        ENFP: ["아이디어 불꽃", "아이디어가 넘치고 사람에 대한 호기심이 커요. 시작은 빠르고 관심도 여기저기로 퍼져요.", "새로운 취미 도전, 여러 도시 돌아보기"],
+        ENTP: ["아이디어 발명가", "토론과 내기를 즐기고, 남들이 안 해 본 방법을 떠올려요. 반복되는 일에는 금방 싫증을 느껴요.", "보드게임, 토론 모임"],
+        ESTJ: ["든든한 운영자", "일의 순서를 정하고 사람들을 이끄는 데 강해요. 분명한 규칙과 결과를 중요하게 여겨요.", "모임 총무, 단체 여행 계획"],
+        ESFJ: ["다정한 챙김이", "모두가 편한지 살피고 모임을 따뜻하게 만들어요. 고맙다는 말에 힘이 나요.", "집들이·파티 준비, 가족 여행"],
+        ENFJ: ["힘을 주는 안내자", "사람들의 가능성을 알아보고 응원하는 걸 좋아해요. 말에 힘이 있어 사람들이 잘 따라와요.", "봉사활동, 강의·모임 이끌기"],
+        ENTJ: ["앞장서는 추진가", "목표를 정하면 길을 만들어 밀고 나가요. 결정이 빠르고 큰 일을 맡을수록 힘이 나요.", "자기계발, 출장 겸 여행"]
+    };
+    var GRID = ["ISTJ", "ISFJ", "INFJ", "INTJ", "ISTP", "ISFP", "INFP", "INTP", "ESTP", "ESFP", "ENFP", "ENTP", "ESTJ", "ESFJ", "ENFJ", "ENTJ"];
+    var KEY = "typeTest.v1";
+
+    function $(id) { return document.getElementById(id); }
+    function load() { try { return JSON.parse(localStorage.getItem(KEY)); } catch (e) { return null; } }
+    function save(v) { try { localStorage.setItem(KEY, JSON.stringify(v)); } catch (e) { /* 무시 */ } }
+
+    var elStart = $("ttStart"), elQ = $("ttQuestion"), elR = $("ttResult");
+    var answers = [];   // ORDER 순서대로 "A" | "B"
+
+    function show(which) {
+        elStart.hidden = which !== "start"; elQ.hidden = which !== "q"; elR.hidden = which !== "r";
+        var top = document.querySelector(".tt-main");
+        if (top && top.getBoundingClientRect().top < 0) top.scrollIntoView({ behavior: "smooth", block: "start" });
+    }
+
+    /* 시작 화면: 지난 결과 */
+    function showStart() {
+        var last = load();
+        var el = $("ttLast");
+        if (last && TYPES[last.type]) {
+            var d = new Date(last.at);
+            el.innerHTML = "";
+            el.appendChild(document.createTextNode("지난 결과: "));
+            var b = document.createElement("b"); b.textContent = last.type + " " + TYPES[last.type][0]; el.appendChild(b);
+            el.appendChild(document.createTextNode(" (" + (d.getMonth() + 1) + "월 " + d.getDate() + "일) · "));
+            var l = document.createElement("button"); l.type = "button"; l.className = "tt-link"; l.textContent = "다시 보기";
+            l.addEventListener("click", function () { renderResult(last.type, last.score); });
+            el.appendChild(l);
+            el.hidden = false;
+        } else el.hidden = true;
+        show("start");
+    }
+
+    /* 질문 화면 */
+    function renderQ() {
+        var n = answers.length;
+        if (n >= ORDER.length) return finish();
+        var q = QS[ORDER[n]];
+        $("ttNum").textContent = (n + 1) + " / " + ORDER.length;
+        var left = Math.max(1, Math.ceil((ORDER.length - n) * 8 / 60));
+        $("ttLeft").textContent = "약 " + left + "분 남음";
+        $("ttBar").style.width = (n / ORDER.length * 100) + "%";
+        $("ttQ").textContent = q.q;
+        $("ttA").textContent = q.A;
+        $("ttB").textContent = q.B;
+        $("ttPrev").disabled = n === 0;
+        show("q");
+        var card = $("ttCard");
+        card.classList.remove("tt-in"); void card.offsetWidth; card.classList.add("tt-in");
+    }
+    function pick(ab) {
+        if (elQ.hidden) return;
+        answers.push(ab);
+        renderQ();
+    }
+    function prev() {
+        if (!answers.length) return;
+        answers.pop();
+        renderQ();
+    }
+
+    function finish() {
+        var score = [[0, 0], [0, 0], [0, 0], [0, 0]];   // [왼쪽 글자 수, 오른쪽 글자 수]
+        answers.forEach(function (ab, i) {
+            var q = QS[ORDER[i]];
+            var letter = ab === "A" ? q.a : (AXES[q.ax][0] === q.a ? AXES[q.ax][1] : AXES[q.ax][0]);
+            score[q.ax][AXES[q.ax][0] === letter ? 0 : 1]++;
+        });
+        var type = score.map(function (s, i) { return s[0] > s[1] ? AXES[i][0] : AXES[i][1]; }).join("");
+        save({ type: type, score: score, at: Date.now() });
+        renderResult(type, score);
+    }
+
+    /* 결과 화면 */
+    function renderResult(type, score) {
+        var t = TYPES[type];
+        $("ttType").textContent = type;
+        $("ttNick").textContent = t[0];
+        $("ttDesc").textContent = t[1];
+        $("ttFit").textContent = "어울리는 것: " + t[2];
+        var g = $("ttGrid"); g.innerHTML = "";
+        GRID.forEach(function (k) {
+            var s = document.createElement("span");
+            s.textContent = k;
+            if (k === type) s.className = "on";
+            g.appendChild(s);
+        });
+        var bars = $("ttBars"); bars.innerHTML = "";
+        score.forEach(function (s, i) {
+            var win = s[0] > s[1] ? 0 : 1;
+            var row = document.createElement("div"); row.className = "tt-barrow";
+            var l = document.createElement("span"); l.className = "tt-bl"; l.textContent = AXES[i][win] + " " + s[win];
+            var tr = document.createElement("div"); tr.className = "tt-track";
+            var fill = document.createElement("i"); fill.style.width = (s[win] / 5 * 100) + "%"; tr.appendChild(fill);
+            var r = document.createElement("span"); r.className = "tt-br"; r.textContent = s[1 - win] + " " + AXES[i][1 - win];
+            row.appendChild(l); row.appendChild(tr); row.appendChild(r);
+            bars.appendChild(row);
+        });
+        $("ttCopyMsg").textContent = "";
+        show("r");
+    }
+
+    function copyResult() {
+        var last = load(); if (!last) return;
+        var text = "나의 성격 유형: " + last.type + " " + TYPES[last.type][0] + "\n16가지 성격 유형 테스트 · https://wowezbox.com/typetest.html";
+        var msg = $("ttCopyMsg");
+        function done() { msg.textContent = "복사했어요. 친구에게 붙여 넣어 보세요."; }
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(text).then(done, function () { msg.textContent = text; });
+        } else msg.textContent = text;
+    }
+    function closeWin() {
+        window.close();
+        setTimeout(function () { if (!window.closed) location.href = "index.html"; }, 250);
+    }
+
+    $("ttGo").addEventListener("click", function () { answers = []; renderQ(); });
+    $("ttAbtn").addEventListener("click", function () { this.blur(); pick("A"); });
+    $("ttBbtn").addEventListener("click", function () { this.blur(); pick("B"); });
+    $("ttPrev").addEventListener("click", prev);
+    $("ttAgain").addEventListener("click", function () { answers = []; renderQ(); });
+    $("ttCopy").addEventListener("click", copyResult);
+    $("ttClose").addEventListener("click", closeWin);
+    $("ttHome").addEventListener("click", closeWin);
+    document.addEventListener("keydown", function (e) {
+        if (e.altKey || e.ctrlKey || e.metaKey || elQ.hidden) return;
+        var k = e.key.toLowerCase();
+        if (k === "a" || k === "1") { e.preventDefault(); pick("A"); }
+        else if (k === "b" || k === "2") { e.preventDefault(); pick("B"); }
+        else if (k === "backspace" || k === "arrowleft") { e.preventDefault(); prev(); }
+    });
+
+    /* 아래 설명 글의 16가지 유형 표 */
+    var tb = $("ttTable");
+    if (tb) GRID.forEach(function (k) {
+        var tr = document.createElement("tr");
+        [k, TYPES[k][0], TYPES[k][1]].forEach(function (v, i) {
+            var td = document.createElement(i === 0 ? "th" : "td"); td.textContent = v; tr.appendChild(td);
+        });
+        tb.appendChild(tr);
+    });
+
+    showStart();
+    window.__tt = { QS: QS, ORDER: ORDER, TYPES: TYPES };
+})();

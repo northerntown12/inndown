@@ -1,0 +1,132 @@
+/* =========================================================
+   16가지 성격 유형 테스트 (typetest.html) — 2026-12-11
+   2048 페이지와 같은 연보라 위 막대 + 노랑 바탕
+   질문 = 크림 카드(주황 테두리), 결과 = 초록 칸 + 16칸 점판
+   ========================================================= */
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body {
+    background: linear-gradient(180deg, #fff3c4 0%, #fde9a6 100%) fixed;
+    color: #2c2418; font-family: "Noto Sans KR", system-ui, sans-serif;
+    -webkit-tap-highlight-color: transparent;
+}
+[hidden] { display: none !important; }
+
+.tt-top { background: linear-gradient(180deg, #e6e5ff, #DAD9FF); border-bottom: 3px solid #b3b1f2; }
+.tt-top-in { max-width: 760px; margin: 0 auto; padding: 14px 16px; display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+.tt-title { margin: 0; color: #36347a; font-size: 1.35rem; font-weight: 700; }
+.tt-brand { font-family: "Chewy", cursive; color: #5a57b5; font-size: 1.05rem; white-space: nowrap; }
+
+.tt-main { max-width: 760px; margin: 0 auto; padding: 24px 16px 10px; scroll-margin-top: 8px; }
+
+/* 공통 버튼 */
+.tt-btn {
+    font: inherit; font-size: 1rem; font-weight: 700; cursor: pointer;
+    border-radius: 999px; padding: 12px 22px; min-height: 46px;
+    background: #fff; color: #36347a; border: 1.5px solid #b3b1f2;
+}
+.tt-btn:hover { filter: brightness(0.97); }
+.tt-primary { background: #36347a; color: #fff3c4; border-color: #36347a; }
+.tt-soft { background: #DAD9FF; border-color: #DAD9FF; }
+.tt-link { font: inherit; background: none; border: 0; padding: 0; color: #36347a; font-weight: 700; text-decoration: underline; cursor: pointer; }
+
+/* 시작 */
+.tt-start { background: #36347a; color: #fff; border-radius: 18px; padding: 30px 28px; display: grid; gap: 18px; box-shadow: 0 6px 18px rgba(54, 52, 122, 0.22); }
+.tt-start h2 { margin: 0; font-size: 1.7rem; }
+.tt-start p { margin: 0; line-height: 1.7; color: #e4e3ff; }
+.tt-tiles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; max-width: 420px; }
+.tt-tiles span { height: 64px; border-radius: 12px; display: grid; place-items: center; font-weight: 900; font-size: 2rem; }
+.tt-tiles span:nth-child(1) { background: #ffd45c; color: #36347a; }
+.tt-tiles span:nth-child(2) { background: #8cc63f; color: #1f3a0c; }
+.tt-tiles span:nth-child(3) { background: #f39bb8; color: #5a1530; }
+.tt-tiles span:nth-child(4) { background: #7cc4f2; color: #0e3550; }
+.tt-start .tt-go { justify-self: start; background: #fff3c4; color: #36347a; border-color: #fff3c4; padding: 13px 30px; font-size: 1.05rem; }
+.tt-last { font-size: 0.9rem; color: #e4e3ff; }
+.tt-last b { color: #fff3c4; }
+.tt-last .tt-link { color: #fff3c4; }
+
+/* 질문 */
+.tt-prog { display: flex; justify-content: space-between; font-size: 0.9rem; font-weight: 700; color: #36347a; margin-bottom: 6px; }
+.tt-prog span:last-child { color: #6b6890; font-weight: 400; }
+.tt-track0 { height: 8px; border-radius: 999px; background: rgba(54, 52, 122, 0.14); overflow: hidden; margin-bottom: 20px; }
+.tt-track0 i { display: block; height: 100%; background: #36347a; border-radius: 999px; transition: width 0.25s; }
+.tt-card { background: #fff8e8; border: 2px solid #e8a24a; border-radius: 18px; padding: 30px 32px; display: grid; gap: 22px; box-shadow: 0 4px 0 #e8a24a; }
+.tt-card.tt-in { animation: ttIn 0.22s ease-out; }
+@keyframes ttIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+.tt-q { margin: 0; font-family: "Gaegu", "Noto Sans KR", sans-serif; font-weight: 700; font-size: 2.05rem; line-height: 1.2; color: #4a2a0e; text-wrap: balance; }
+.tt-ans { display: grid; gap: 12px; }
+.tt-ab {
+    font: inherit; font-size: 1.08rem; text-align: left; cursor: pointer; color: #4a2a0e;
+    display: flex; align-items: center; gap: 14px; min-height: 64px;
+    background: #fff; border: 2px solid #e8a24a; border-radius: 14px; padding: 12px 16px;
+    transition: transform 0.1s, background 0.15s;
+}
+.tt-ab:hover { background: #fff1d6; }
+.tt-ab:active { transform: translateY(2px); }
+.tt-ab b { flex: none; width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center; font-weight: 900; }
+.tt-ab.a b { background: #ffd45c; color: #6b4000; }
+.tt-ab.b b { background: #7cc4f2; color: #0e3550; }
+.tt-qfoot { display: flex; justify-content: space-between; align-items: center; margin-top: 14px; gap: 10px; }
+.tt-prev { font: inherit; font-weight: 700; font-size: 0.95rem; color: #36347a; background: none; border: 0; padding: 10px 0; cursor: pointer; }
+.tt-prev:disabled { opacity: 0.35; cursor: default; }
+.tt-note { margin: 0; font-size: 0.82rem; color: #6b6890; }
+
+/* 결과 */
+.tt-head { background: #1f8a70; color: #fff; border-radius: 18px; padding: 24px 28px; display: flex; align-items: center; gap: 28px; }
+.tt-head-txt { flex: 1; display: grid; gap: 6px; }
+.tt-head-txt small { font-size: 0.85rem; color: #d4f5ea; }
+.tt-type { margin: 0; font-size: 3.5rem; font-weight: 900; letter-spacing: 0.04em; line-height: 1; }
+.tt-nick { margin: 0; font-size: 1.4rem; font-weight: 700; }
+.tt-grid { flex: none; width: 230px; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+.tt-grid span { height: 44px; border-radius: 7px; display: grid; place-items: center; font-size: 0.75rem; font-weight: 700; background: rgba(255, 255, 255, 0.14); color: #cdeee3; }
+.tt-grid span.on { background: #fff3c4; color: #0f5a4a; font-weight: 900; box-shadow: 0 0 0 3px #ffd45c; }
+.tt-bars { background: #fff8e8; border-radius: 14px; padding: 18px 22px; display: grid; gap: 10px; margin-top: 18px; }
+.tt-barrow { display: grid; grid-template-columns: 64px minmax(0, 1fr) 64px; gap: 10px; align-items: center; font-size: 0.92rem; }
+.tt-bl { font-weight: 700; }
+.tt-br { text-align: right; color: #6b6458; }
+.tt-track { height: 10px; border-radius: 999px; background: #e4ded0; overflow: hidden; }
+.tt-track i { display: block; height: 100%; background: #1f8a70; }
+.tt-desc { margin: 18px 0 4px; font-size: 1.02rem; line-height: 1.7; }
+.tt-fit { margin: 0; font-size: 0.92rem; color: #6b6458; }
+.tt-rbtns { display: flex; gap: 8px; margin-top: 18px; }
+.tt-rbtns .tt-btn { flex: 1 1 0; min-width: 0; padding-inline: 8px; }
+.tt-copymsg { min-height: 1.2em; margin: 8px 0 0; font-size: 0.85rem; color: #1f8a70; text-align: center; white-space: pre-line; }
+.tt-disc { margin: 10px 0 0; font-size: 0.8rem; color: #6b6890; text-align: center; line-height: 1.6; }
+
+/* 설명 글 */
+.tt-guide { max-width: 760px; margin: 18px auto 0; padding: 0 16px; }
+.tt-guide-in { background: #fffdf6; border: 1px solid #e6d8bb; border-radius: 14px; padding: 22px 26px 18px; font-size: 0.95rem; line-height: 1.8; color: #3a3024; }
+.tt-guide h2 { margin: 0 0 8px; font-size: 1.22rem; color: #36347a; }
+.tt-guide h3 { margin: 22px 0 6px; padding-left: 10px; border-left: 4px solid #b3b1f2; font-size: 1.02rem; color: #36347a; }
+.tt-guide p { margin: 6px 0; }
+.tt-guide ul { margin: 6px 0; padding-left: 1.3em; }
+.tt-guide dt { margin-top: 10px; font-weight: 700; color: #36347a; }
+.tt-guide dd { margin: 2px 0 0; }
+.tt-types { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
+.tt-types th, .tt-types td { padding: 7px 8px; border-bottom: 1px solid #eadfc8; text-align: left; vertical-align: top; }
+.tt-types th { color: #36347a; white-space: nowrap; }
+.tt-types td:nth-child(2) { white-space: nowrap; font-weight: 700; }
+.tt-foot { text-align: center; font-size: 0.8rem; color: #7a6f5a; padding: 22px 0 28px; }
+
+@media (max-width: 640px) {
+    .tt-top-in { padding: 12px 14px; }
+    .tt-title { font-size: 1.12rem; }
+    .tt-main { padding: 16px 12px 8px; }
+    .tt-start { padding: 22px 18px; }
+    .tt-start h2 { font-size: 1.35rem; }
+    .tt-tiles span { height: 54px; font-size: 1.7rem; }
+    .tt-start .tt-go { justify-self: stretch; }
+    .tt-card { padding: 22px 16px; gap: 16px; }
+    .tt-q { font-size: 1.65rem; }
+    .tt-ab { font-size: 1rem; min-height: 60px; padding: 10px 12px; }
+    .tt-head { flex-direction: column; text-align: center; padding: 20px 16px; gap: 16px; }
+    .tt-type { font-size: 3rem; }
+    .tt-nick { font-size: 1.2rem; }
+    .tt-grid { width: 200px; gap: 5px; }
+    .tt-grid span { height: 40px; font-size: 0.7rem; }
+    .tt-bars { padding: 14px; }
+    .tt-guide { padding: 0 8px; }
+    .tt-guide-in { padding: 16px 14px 12px; font-size: 0.93rem; }
+    .tt-types td:nth-child(2) { white-space: normal; }
+}
+@media (prefers-reduced-motion: reduce) { .tt-card.tt-in { animation: none; } .tt-track0 i { transition: none; } }

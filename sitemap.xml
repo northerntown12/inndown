@@ -67,7 +67,7 @@
     <loc>https://wowezbox.com/tools.html</loc>
     <xhtml:link rel="alternate" hreflang="ko" href="https://wowezbox.com/tools.html"/>
     <xhtml:link rel="alternate" hreflang="en" href="https://wowezbox.com/tools-en.html"/>
-    <lastmod>2026-11-29</lastmod>
+    <lastmod>2026-12-11</lastmod>
   </url>
   <url>
     <loc>https://wowezbox.com/tools-en.html</loc>
@@ -301,6 +301,10 @@
     <loc>https://wowezbox.com/posts/2026-11-24-wonderful-world-en.html</loc>
     <xhtml:link rel="alternate" hreflang="ko" href="https://wowezbox.com/posts/2026-11-24-wonderful-world.html"/>
     <xhtml:link rel="alternate" hreflang="en" href="https://wowezbox.com/posts/2026-11-24-wonderful-world-en.html"/>
+    <lastmod>2026-12-11</lastmod>
+  </url>
+  <url>
+    <loc>https://wowezbox.com/typetest.html</loc>
     <lastmod>2026-12-11</lastmod>
   </url>
   <url>

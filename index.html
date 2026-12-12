@@ -38,6 +38,26 @@
     <link rel="preconnect" href="https://api.open-meteo.com" crossorigin>
     <link rel="preconnect" href="https://air-quality-api.open-meteo.com" crossorigin>
    <link href="https://fonts.googleapis.com/css2?family=Chewy&family=Gaegu:wght@400;700&family=Montserrat:wght@600;700;800&display=swap" rel="stylesheet">
+    <style>
+        /* 2026-12-11: 16가지 성격 유형 테스트 입구 칸 (예전 우편번호 칸 자리, 누르면 typetest.html 새 창) */
+        .ad-grid .tt-widget { flex: none; display: flex; flex-direction: column; gap: 8px; padding: 10px 10px 9px; border-radius: 3px; background: #36347a; border: 1px solid #2a2863; color: #fff; text-decoration: none; font-family: "Noto Sans KR", sans-serif; min-width: 0; }
+        .ad-grid .tt-widget:hover .ttw-go { background: #ffe9a0; }
+        .ttw-title { font-size: 0.9rem; font-weight: 700; text-align: center; line-height: 1.2; }
+        .ttw-tiles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 5px; }
+        .ttw-tiles i { font-style: normal; height: 30px; border-radius: 6px; display: grid; place-items: center; font-weight: 900; font-size: 1.05rem; }
+        .ttw-tiles i:nth-child(1) { background: #ffd45c; color: #36347a; }
+        .ttw-tiles i:nth-child(2) { background: #8cc63f; color: #1f3a0c; }
+        .ttw-tiles i:nth-child(3) { background: #f39bb8; color: #5a1530; }
+        .ttw-tiles i:nth-child(4) { background: #7cc4f2; color: #0e3550; }
+        .ttw-go { display: block; text-align: center; background: #fff3c4; color: #36347a; border-radius: 999px; font-size: 0.75rem; font-weight: 700; padding: 5px 0; white-space: nowrap; }
+        @media screen and (max-width: 768px), screen and (hover: none) and (pointer: coarse) and (max-width: 1000px) {
+            html body .ad-grid .tt-widget { padding: 16px 18px; gap: 14px; border-radius: 8px; }
+            .ttw-title { font-size: 1.15rem; }
+            .ttw-tiles { gap: 8px; }
+            .ttw-tiles i { height: 52px; font-size: 1.75rem; border-radius: 9px; }
+            .ttw-go { font-size: 0.95rem; padding: 11px 0; }
+        }
+    </style>
 </head>
     <body>
     <!-- 2026-12-04: 맨 위 고정 줄 (왼쪽 WowEzBox.com + W 아이콘, 오른쪽 언어 버튼). 스크롤해도 화면 위에 붙어 있음. 되돌리려면 이 묶음 통째로 지우기 -->
@@ -350,7 +370,12 @@
         </nav>
         <!-- 환율 위젯 아래 왼쪽: 전국 우편번호 검색 자리 -->
         <div class="pst-col">
-            <div class="ad-banner postal-widget" id="postal-widget" aria-label="전국 우편번호 검색"></div>
+            <!-- 2026-12-11: 우편번호 검색 자리 → 16가지 성격 유형 테스트 입구 (우편번호는 생활 도구 모음 tools.html#postal 로 옮김) -->
+            <a class="tt-widget" id="tt-widget" href="typetest.html" target="_blank" rel="noopener" data-game="typetest.html" aria-label="16가지 성격 유형 테스트 (새 창)">
+                <span class="ttw-title">나는 어떤 유형?</span>
+                <span class="ttw-tiles" aria-hidden="true"><i>E</i><i>N</i><i>F</i><i>P</i></span>
+                <span class="ttw-go">성격 유형 테스트 시작 ›</span>
+            </a>
             <!-- 후일 다른 용도로 쓸 빈 칸 (우편번호 칸 아래 남는 공간) -->
             <div class="ad-banner spare-widget" id="spare-widget" aria-hidden="true"></div>
         </div>
@@ -363,7 +388,7 @@
     <!-- 페이지 하단: 구분선 바로 아래에 저작권 문구, 개인정보처리방침, 이메일을 차례로 붙여서, 그다음 방문자 카운터 -->
     <footer class="site-footer">
         <!-- 2026-11-23: 사이트 소개 한 줄 (가로선 바로 위, 회색, 개인정보처리방침과 같은 13px) -->
-        <p class="footer-intro" style="margin:0 0 6px;text-align:center;font-size:13px;line-height:1.5;color:#8a8a8a">WowEzBox는 이동식 계산기, 실시간 환율, 날씨, 이동식 시계, 우편번호, 이동식 메모를 한 화면에 모은 무료 생활 도구예요~</p>
+        <p class="footer-intro" style="margin:0 0 6px;text-align:center;font-size:13px;line-height:1.5;color:#8a8a8a">WowEzBox는 이동식 계산기, 실시간 환율, 날씨, 이동식 시계, 성격 유형 테스트, 이동식 메모를 한 화면에 모은 무료 생활 도구예요~</p>
         <div class="footer-main-line" aria-hidden="true"></div>
         <div class="copyright-row">
             <span class="copyright-side-line" aria-hidden="true"></span>
@@ -384,7 +409,7 @@
     <script src="units.js?v=3"></script>
         
     <script src="stock.js?v=4"></script>
-    <script src="postal.js?v=2"></script>
+    <!-- 2026-12-11: 홈 우편번호 칸을 뺌 → postal.js는 tools.html에서 씀 -->
     <script src="spare.js?v=6"></script>
     <script src="radio.js?v=3"></script>   <!-- 2026-12-05: 빨간 칸 라디오. 되돌리려면 이 줄만 빼기 -->
     <script src="memo.js?v=2"></script>

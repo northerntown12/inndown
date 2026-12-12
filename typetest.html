@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <script src="lang.js?v=2"></script>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <title>16가지 성격 유형 테스트 · WowEzBox</title>
+    <meta name="description" content="질문 20개에 A/B로 답하면 16가지 성격 유형 중 나와 가까운 유형을 알려 주는 무료 테스트. 약 3분, 회원가입 없이 PC와 폰에서.">
+    <!-- 2026-12-11: 검색·공유용 정보 -->
+    <link rel="canonical" href="https://wowezbox.com/typetest.html">
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="WowEzBox">
+    <meta property="og:locale" content="ko_KR">
+    <meta property="og:title" content="16가지 성격 유형 테스트 · WowEzBox">
+    <meta property="og:description" content="질문 20개에 A/B로 답하면 16가지 성격 유형 중 나와 가까운 유형을 알려 주는 무료 테스트. 약 3분, 회원가입 없이 PC와 폰에서.">
+    <meta property="og:url" content="https://wowezbox.com/typetest.html">
+    <meta property="og:image" content="https://wowezbox.com/og-image.jpg">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta name="twitter:card" content="summary_large_image">
+    <script type="application/ld+json">{"@context": "https://schema.org", "@type": "WebApplication", "name": "16가지 성격 유형 테스트", "url": "https://wowezbox.com/typetest.html", "description": "질문 20개에 A/B로 답하면 16가지 성격 유형 중 나와 가까운 유형을 알려 주는 무료 테스트. 약 3분, 회원가입 없이 PC와 폰에서.", "applicationCategory": "EntertainmentApplication", "operatingSystem": "Any", "inLanguage": "ko", "browserRequirements": "Requires JavaScript", "offers": {"@type": "Offer", "price": "0", "priceCurrency": "KRW"}}</script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Chewy&family=Gaegu:wght@700&family=Noto+Sans+KR:wght@400;700;900&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="typetest.css?v=1">
+</head>
+<body>
+    <header class="tt-top">
+        <div class="tt-top-in">
+            <h1 class="tt-title">16가지 성격 유형 테스트</h1>
+            <span class="tt-brand">WowEzBox</span>
+        </div>
+    </header>
+
+    <main class="tt-main">
+        <!-- 시작 -->
+        <section class="tt-start" id="ttStart" aria-labelledby="ttStartTitle">
+            <h2 id="ttStartTitle">나는 어떤 유형일까?</h2>
+            <div class="tt-tiles" aria-hidden="true"><span>E</span><span>N</span><span>F</span><span>P</span></div>
+            <p>일상 장면 질문 20개에 A나 B로 답해 보세요. 약 3분이면 16가지 유형 중 나와 가까운 유형이 나와요.</p>
+            <button type="button" class="tt-btn tt-go" id="ttGo">테스트 시작 ›</button>
+            <p class="tt-last" id="ttLast" hidden></p>
+        </section>
+
+        <!-- 질문 -->
+        <section id="ttQuestion" hidden aria-live="polite">
+            <div class="tt-prog"><span id="ttNum">1 / 20</span><span id="ttLeft"></span></div>
+            <div class="tt-track0"><i id="ttBar"></i></div>
+            <div class="tt-card" id="ttCard">
+                <p class="tt-q" id="ttQ"></p>
+                <div class="tt-ans">
+                    <button type="button" class="tt-ab a" id="ttAbtn"><b>A</b><span id="ttA"></span></button>
+                    <button type="button" class="tt-ab b" id="ttBbtn"><b>B</b><span id="ttB"></span></button>
+                </div>
+            </div>
+            <div class="tt-qfoot">
+                <button type="button" class="tt-prev" id="ttPrev">‹ 이전 문항</button>
+                <p class="tt-note">재미로 보는 테스트예요</p>
+            </div>
+        </section>
+
+        <!-- 결과 -->
+        <section id="ttResult" hidden aria-live="polite">
+            <div class="tt-head">
+                <div class="tt-head-txt">
+                    <small>나의 유형</small>
+                    <p class="tt-type" id="ttType"></p>
+                    <p class="tt-nick" id="ttNick"></p>
+                </div>
+                <div class="tt-grid" id="ttGrid" aria-hidden="true"></div>
+            </div>
+            <div class="tt-bars" id="ttBars"></div>
+            <p class="tt-desc" id="ttDesc"></p>
+            <p class="tt-fit" id="ttFit"></p>
+            <div class="tt-rbtns">
+                <button type="button" class="tt-btn tt-primary" id="ttAgain">다시 하기</button>
+                <button type="button" class="tt-btn tt-soft" id="ttCopy">결과 복사</button>
+                <button type="button" class="tt-btn" id="ttClose">닫기</button>
+            </div>
+            <p class="tt-copymsg" id="ttCopyMsg" aria-live="polite"></p>
+            <p class="tt-disc">재미로 보는 테스트예요. 정식 심리검사가 아니에요.<br>MBTI®나 Myers-Briggs®와 관계없는, 이 사이트가 직접 만든 재미용 테스트예요.</p>
+        </section>
+    </main>
+
+    <!-- 설명 글 (검색엔진·처음 오신 분용) -->
+    <section class="tt-guide" aria-labelledby="ttGuideTitle">
+        <div class="tt-guide-in">
+            <h2 id="ttGuideTitle">16가지 성격 유형 테스트, 이렇게 봐요</h2>
+            <p>사람마다 힘을 얻는 방법, 세상을 보는 눈, 결정하는 방식, 하루를 꾸리는 스타일이 조금씩 달라요. 이 테스트는 그 네 가지를 각각 두 쪽 중 어디에 더 가까운지 물어서, 네 글자로 된 16가지 유형 중 하나를 알려 줘요.</p>
+
+            <h3>네 가지 기준</h3>
+            <ul>
+                <li><b>E / I</b> — 사람들과 어울릴 때 힘이 나면 E, 혼자 있을 때 힘이 차면 I</li>
+                <li><b>S / N</b> — 지금 보이는 사실과 경험을 먼저 보면 S, 가능성과 큰 그림을 먼저 보면 N</li>
+                <li><b>T / F</b> — 논리와 기준으로 정하면 T, 사람과 마음을 먼저 살피면 F</li>
+                <li><b>J / P</b> — 계획대로 움직이는 게 편하면 J, 그때그때 맞춰 가는 게 편하면 P</li>
+            </ul>
+            <p>기준마다 질문이 5개씩 있고, 3개 이상 고른 쪽 글자가 결과에 들어가요. 결과 화면의 막대는 각 기준에서 어느 쪽을 몇 번 골랐는지 보여 줘요.</p>
+
+            <h3>16가지 유형</h3>
+            <table class="tt-types">
+                <tbody>
+                    <tr><th>ISTJ</th><td>믿음직한 기록자</td><td>한 번 맡은 일은 끝까지 해내고, 약속과 순서를 소중히 여겨요. 말보다 행동으로 보여 주는 편이에요.</td></tr>
+                    <tr><th>ISFJ</th><td>조용한 버팀목</td><td>주변 사람의 작은 변화도 잘 알아채고 말없이 챙겨 줘요. 익숙한 것에서 편안함을 느껴요.</td></tr>
+                    <tr><th>INFJ</th><td>깊이 보는 상담가</td><td>겉으로 드러나지 않는 마음을 잘 읽고, 의미 있는 일에 끌려요. 조용하지만 자기 생각이 뚜렷해요.</td></tr>
+                    <tr><th>INTJ</th><td>멀리 보는 계획가</td><td>멀리 내다보고 계획을 세우며, 혼자 깊이 파고드는 걸 좋아해요. 효율 없는 일은 참기 힘들어요.</td></tr>
+                    <tr><th>ISTP</th><td>차분한 해결사</td><td>어떻게 작동하는지 직접 만져 보며 알아내요. 위기 때 침착하고 말수가 적은 편이에요.</td></tr>
+                    <tr><th>ISFP</th><td>감각 있는 산책가</td><td>지금 이 순간의 색깔, 소리, 분위기를 잘 느껴요. 남에게 강요하지 않고 자기 속도대로 가요.</td></tr>
+                    <tr><th>INFP</th><td>마음을 쓰는 이야기꾼</td><td>자기만의 가치와 상상의 세계가 풍부해요. 다른 사람의 아픔에 깊이 공감해요.</td></tr>
+                    <tr><th>INTP</th><td>끝까지 묻는 탐구자</td><td>&quot;왜?&quot;를 끝까지 파고드는 걸 좋아하고, 생각 속에서 오래 놀 수 있어요. 꼭 맞는 말을 찾는 편이에요.</td></tr>
+                    <tr><th>ESTP</th><td>바로 움직이는 행동파</td><td>생각보다 먼저 해 보고, 분위기를 살리는 데 강해요. 지루한 걸 가장 참기 힘들어요.</td></tr>
+                    <tr><th>ESFP</th><td>분위기 메이커</td><td>어디서나 사람들을 웃게 만들고, 지금을 즐기는 데 진심이에요. 새로운 경험을 두려워하지 않아요.</td></tr>
+                    <tr><th>ENFP</th><td>아이디어 불꽃</td><td>아이디어가 넘치고 사람에 대한 호기심이 커요. 시작은 빠르고 관심도 여기저기로 퍼져요.</td></tr>
+                    <tr><th>ENTP</th><td>아이디어 발명가</td><td>토론과 내기를 즐기고, 남들이 안 해 본 방법을 떠올려요. 반복되는 일에는 금방 싫증을 느껴요.</td></tr>
+                    <tr><th>ESTJ</th><td>든든한 운영자</td><td>일의 순서를 정하고 사람들을 이끄는 데 강해요. 분명한 규칙과 결과를 중요하게 여겨요.</td></tr>
+                    <tr><th>ESFJ</th><td>다정한 챙김이</td><td>모두가 편한지 살피고 모임을 따뜻하게 만들어요. 고맙다는 말에 힘이 나요.</td></tr>
+                    <tr><th>ENFJ</th><td>힘을 주는 안내자</td><td>사람들의 가능성을 알아보고 응원하는 걸 좋아해요. 말에 힘이 있어 사람들이 잘 따라와요.</td></tr>
+                    <tr><th>ENTJ</th><td>앞장서는 추진가</td><td>목표를 정하면 길을 만들어 밀고 나가요. 결정이 빠르고 큰 일을 맡을수록 힘이 나요.</td></tr>
+                </tbody>
+            </table>
+
+            <h3>자주 묻는 질문</h3>
+            <dl>
+                <dt>결과가 매번 같나요?</dt>
+                <dd>기분이나 상황에 따라 몇 문항의 답이 바뀌면 결과도 달라질 수 있어요. 특히 막대가 3 : 2로 비슷한 기준은 바뀌기 쉬워요.</dd>
+                <dt>결과는 어디에 남나요?</dt>
+                <dd>마지막 결과만 이 기기의 브라우저에 저장돼요. 서버로 보내지 않고, 다른 사람은 볼 수 없어요.</dd>
+                <dt>정식 심리검사인가요?</dt>
+                <dd>아니요. 재미로 보는 테스트예요. MBTI®나 Myers-Briggs®와 관계없이 이 사이트가 질문과 설명을 직접 만들었어요. 진로나 건강처럼 중요한 결정에는 전문가의 정식 검사를 받아 보세요.</dd>
+            </dl>
+        </div>
+    </section>
+
+    <footer class="tt-foot">Copyright © 2026 WowEzBox. All rights reserved. · <button type="button" class="tt-link" id="ttHome">홈으로</button></footer>
+
+    <script src="typetest.js?v=1"></script>
+</body>
+</html>
