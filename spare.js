@@ -348,7 +348,9 @@ window.T = window.T || function (ko) { return ko; };   /* lang.js가 없어도 �
             smile: 1, hold: 1, look: look, A: [28, 62] });
         var sip = 0;
         [0.8, 4.6, 13.6].forEach(function (s0) { sip += smooth((u - s0) / 0.5) * (1 - smooth((u - s0 - 1.5) / 0.5)); });
-        var up = Math.max(sip, 0.42 * look);      // 창밖 볼 땐 잔을 가슴 앞에 든 채로
+        /* 12-12 19:1x: 두 번째 모금 뒤 잔을 내려놓지 않고 가슴 앞에 든 채로 창밖 → 그대로 세 번째 모금 → 그 뒤에 내려놓고 잠듦 */
+        var hold = smooth((u - 5.6) / 0.5) * (1 - smooth((u - 13.6) / 0.5));
+        var up = Math.max(sip, 0.42 * hold);      // 들고 있는 동안은 가슴 앞 (예전: 창밖 볼 때만)
         var hc = headC(m);
         setArm(m, "B", lerp(MUG_REST[0], hc[0] + 1.5, up), lerp(MUG_REST[1], hc[1] + 3.5, up), "low");
         return { m: m, sip: sip };
