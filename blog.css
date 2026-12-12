@@ -123,13 +123,22 @@
 /* 2026-12-12: 막대 4개(한국어 홈, 오늘의 유튜브 추가)일 때만 — 114 → 126px(막대 하나 31px), 위·아래 여백 12→6, 8→6px
    → 블로그 칸은 4px만 줄어듦. 영문 홈(막대 3개)은 그대로 */
 .tree-panel:has(.ib-yt) { --ib-h: 126px; --ib-n: 4; --ib-gap-top: 6px; --ib-gap-bot: 6px; }
-/* 2026-12-12: 오늘의 유튜브 (준비 중) — 시급·주휴수당 하늘색(20:3x, 그 전 레드·연두·핑크·처음엔 복숭아·노랑·민트 그라데이션), 튀어나오는 막대 없음 */
+/* 2026-12-12: 오늘의 유튜브 (준비 중) — 주황(20:4x, 그 전 하늘·레드·연두·핑크·처음엔 복숭아·노랑·민트 그라데이션), 튀어나오는 막대 없음 */
 .info-bar .ib-yt {
     cursor: default;
-    /* 12-12 20:3x: 생활정보도구 펼침의 "시급·주휴수당" 막대 색(하늘)과 같게. 그 전: 유튜브 레드, 연두 #8cc63f, 핑크 #f39bb8 */
-    color: #1f4a72;
-    background: linear-gradient(90deg, #9cc8ee, #dcecfb);
+    /* 12-12 20:4x: 주황(사이트 W 아이콘 #f5891f 계열) + 위 3개 막대와 같은 효과(위쪽 흰 빛 + 비스듬한 그라데이션 + 그림자 글씨).
+       그 전: 시급·주휴수당 하늘 #9cc8ee→#dcecfb, 유튜브 레드, 연두 #8cc63f, 핑크 #f39bb8 */
+    color: #fff;
+    text-shadow: 0 1px 1px rgba(0, 0, 0, 0.22);
+    background:
+        linear-gradient(180deg, rgba(255, 255, 255, 0.22), rgba(255, 255, 255, 0) 55%),
+        linear-gradient(110deg, #b8480c 0%, #f5891f 55%, #ffb347 100%);
 }
+/* 주황 막대 위 TV 아이콘: 흰 TV + 주황 화면 + 흰 재생 */
+.info-bar .ib-yt .ib-ic path:first-child { stroke: #fff; }
+.info-bar .ib-yt .ib-ic rect:nth-of-type(1) { fill: #fff; }
+.info-bar .ib-yt .ib-ic rect:nth-of-type(2) { fill: #e0700f; }
+.info-bar .ib-yt .ib-ic path:last-child { fill: #fff; }
 .info-bar .ib-yt::after, .info-bar .ib-yt::before { content: none; }
 .info-bar .ib-yt .ib-ic { width: 18px; height: 18px; }
 .info-bar .ib-soon {
@@ -140,10 +149,10 @@
     line-height: 1;
     padding: 3px 7px 2px;
     border-radius: 999px;
-    color: #fff;
-    background: #1f4a72;
+    color: #c4520e;
+    background: #fff;
     text-shadow: none;
-    box-shadow: 0 1px 2px rgba(31, 74, 114, 0.3);
+    box-shadow: 0 1px 2px rgba(120, 50, 0, 0.3);
 }
 /* 홈피 소개는 튀어나오는 막대 없음 (2026-11-12) — 다시 쓰려면 이 줄 지우기 */
 .info-bar .ib-about::after, .info-bar .ib-about::before { content: none; }
