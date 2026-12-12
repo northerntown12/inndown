@@ -15,7 +15,10 @@ body {
 .tt-top { background: linear-gradient(180deg, #e6e5ff, #DAD9FF); border-bottom: 3px solid #b3b1f2; }
 .tt-top-in { max-width: 760px; margin: 0 auto; padding: 14px 16px; display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
 .tt-title { margin: 0; color: #36347a; font-size: 1.35rem; font-weight: 700; }
-.tt-brand { font-family: "Chewy", cursive; color: #5a57b5; font-size: 1.05rem; white-space: nowrap; }
+.tt-brand { font-family: "Chewy", cursive; color: #5a57b5; font-size: 1.05rem; white-space: nowrap; text-decoration: none; border-radius: 999px; padding: 4px 12px; background: rgba(255, 255, 255, 0.55); border: 1px solid #b3b1f2; }
+.tt-brand:hover { background: #fff; }
+.tt-brand { display: inline-flex; align-items: center; gap: 6px; align-self: center; }
+.tt-brand img { width: 22px; height: 22px; border-radius: 6px; display: block; }
 
 .tt-main { max-width: 760px; margin: 0 auto; padding: 24px 16px 10px; scroll-margin-top: 8px; }
 
