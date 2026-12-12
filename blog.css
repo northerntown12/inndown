@@ -123,14 +123,11 @@
 /* 2026-12-12: 막대 4개(한국어 홈, 오늘의 유튜브 추가)일 때만 — 114 → 126px(막대 하나 31px), 위·아래 여백 12→6, 8→6px
    → 블로그 칸은 4px만 줄어듦. 영문 홈(막대 3개)은 그대로 */
 .tree-panel:has(.ib-yt) { --ib-h: 126px; --ib-n: 4; --ib-gap-top: 6px; --ib-gap-bot: 6px; }
-/* 2026-12-12: 오늘의 유튜브 (준비 중) — 밝은 복숭아·노랑·민트 그라데이션, 튀어나오는 막대 없음 */
+/* 2026-12-12: 오늘의 유튜브 (준비 중) — 핑크 한 색(20:1x, 처음엔 복숭아·노랑·민트 그라데이션), 튀어나오는 막대 없음 */
 .info-bar .ib-yt {
     cursor: default;
-    color: #8a2a3a;
-    background:
-        linear-gradient(180deg, rgba(255, 255, 255, 0.45), rgba(255, 255, 255, 0) 60%),
-        linear-gradient(100deg, #ffd3de 0%, #ffe6c4 40%, #fff4b8 68%, #d4f3e3 100%);
-    border-top: 1px solid rgba(255, 255, 255, 0.7);
+    color: #5a1530;
+    background: #f39bb8;   /* 12-12 20:1x: 성격 유형 타일 핑크 한 색 (그라데이션 없음, 사용자 요청) */
 }
 .info-bar .ib-yt::after, .info-bar .ib-yt::before { content: none; }
 .info-bar .ib-yt .ib-ic { width: 18px; height: 18px; }
@@ -142,9 +139,9 @@
     line-height: 1;
     padding: 3px 7px 2px;
     border-radius: 999px;
-    color: #fff;
-    background: linear-gradient(90deg, #ff8fa3, #ffb36b);
-    box-shadow: 0 1px 2px rgba(194, 65, 12, 0.25);
+    color: #c2416f;
+    background: #fff;
+    box-shadow: 0 1px 2px rgba(90, 21, 48, 0.25);
 }
 /* 홈피 소개는 튀어나오는 막대 없음 (2026-11-12) — 다시 쓰려면 이 줄 지우기 */
 .info-bar .ib-about::after, .info-bar .ib-about::before { content: none; }
