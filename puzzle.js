@@ -147,11 +147,28 @@ window.T = window.T || function (ko) { return ko; };   /* lang.js가 없어도 �
         board.style.width = bw + "px"; board.style.height = bh + "px";
         drawGrid();
     }
+    /* 2026-12-13: 판의 안내선을 곧은 점선 → 실제 조각 모양(볼록·오목) 선으로, 그림을 가리지 않게 아주 흐리게 */
+    function svgEdge(x0, y0, x1, y1, sign, m) {
+        const f = v => v.toFixed(1);
+        if (!sign) return `M${f(x0)} ${f(y0)}L${f(x1)} ${f(y1)}`;
+        const len = Math.hypot(x1 - x0, y1 - y0), ux = (x1 - x0) / len, uy = (y1 - y0) / len, nx = uy, ny = -ux;
+        const P = (t, k) => f(x0 + ux * t * len + nx * k * sign * m) + " " + f(y0 + uy * t * len + ny * k * sign * m);
+        let d = `M${f(x0)} ${f(y0)}L${P(TAB[0][0], TAB[0][1])}`;
+        for (let i = 1; i < TAB.length; i++) { const q = TAB[i]; d += `C${P(q[0], q[1])} ${P(q[2], q[3])} ${P(q[4], q[5])}`; }
+        return d + `L${f(x1)} ${f(y1)}`;
+    }
     function drawGrid() {
-        const g = grid; let d = "";
-        for (let c = 1; c < game.cols; c++) d += `M${(c * 100 / game.cols).toFixed(3)} 0V100`;
-        for (let r = 1; r < game.rows; r++) d += `M0 ${(r * 100 / game.rows).toFixed(3)}H100`;
-        g.innerHTML = `<path d="${d}" stroke="#8a7d68" stroke-width="0.25" stroke-dasharray="1 1.2" fill="none" vector-effect="non-scaling-stroke"/>`;
+        const g = grid, { bw, bh, cw, ch } = L, m = Math.min(cw, ch);
+        let d = "";
+        if (game.hE && game.vE) {
+            for (let r = 1; r < game.rows; r++) for (let c = 0; c < game.cols; c++)      // 가로 이음매 = 아래 조각의 윗변과 같은 모양
+                d += svgEdge(c * cw, r * ch, (c + 1) * cw, r * ch, -game.hE[r][c], m);
+            for (let r = 0; r < game.rows; r++) for (let c = 1; c < game.cols; c++)      // 세로 이음매 = 오른쪽 조각의 왼변과 같은 모양
+                d += svgEdge(c * cw, (r + 1) * ch, c * cw, r * ch, -game.vE[r][c], m);
+        }
+        g.setAttribute("viewBox", `0 0 ${bw.toFixed(1)} ${bh.toFixed(1)}`);
+        g.innerHTML = `<path d="${d}" stroke="#fff" stroke-opacity="0.5" stroke-width="2.2" fill="none" stroke-linejoin="round"/>` +
+                      `<path d="${d}" stroke="#5a4630" stroke-opacity="0.55" stroke-width="0.9" fill="none" stroke-linejoin="round"/>`;
     }
 
     /* 흩을 자리 (칸 단위, 판 왼쪽 위가 0,0) — 판 밖 빈 곳에서 고름 */
