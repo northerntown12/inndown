@@ -172,7 +172,11 @@
     var URL_TT = "https://wowezbox.com/typetest.html";
     var cur = null;   // 지금 결과 화면에 보이는 { type, score }
     function copyText(text, msg) {
-        function ok() { msg.textContent = "복사했어요! 카톡 대화창에 붙여 넣어 주세요."; }
+        function ok() {
+            msg.textContent = /KAKAOTALK/i.test(navigator.userAgent)
+                ? "복사했어요! 이 화면을 닫고 카톡 대화창에 붙여 넣어 주세요."   // 카톡 안 브라우저는 공유 창이 없음
+                : "복사했어요! 카톡 대화창에 붙여 넣어 주세요.";
+        }
         function fallback() {   // 클립보드 API가 막힌 경우
             var ta = document.createElement("textarea");
             ta.value = text; ta.setAttribute("readonly", "");
@@ -250,7 +254,13 @@
         add("p", "tf-cta", "나는 어떤 유형일까? 아래에서 바로 해 보세요 👇");
         el.hidden = false;
     }
+    /* 닫기 (2026-12-12)
+       - 우리 홈에서 새 창으로 연 경우(opener 있음 / 창 이름 typetesthtmlGame): 창 닫기, 안 닫히면 홈
+       - 카톡 링크·검색 등으로 바로 들어온 경우: 우리 홈 첫 화면으로 이동 (카톡 안 브라우저가 통째로 닫히지 않게) */
     function closeWin() {
+        var popup = false;
+        try { popup = (!!window.opener && !window.opener.closed) || window.name === "typetesthtmlGame"; } catch (e) { popup = window.name === "typetesthtmlGame"; }
+        if (!popup) { location.href = "index.html"; return; }
         window.close();
         setTimeout(function () { if (!window.closed) location.href = "index.html"; }, 250);
     }
@@ -264,7 +274,7 @@
     $("ttAgain").addEventListener("click", function () { answers = []; renderQ(); });
     $("ttCopy").addEventListener("click", sendResult);
     $("ttClose").addEventListener("click", function () { if (fromStart) { fromStart = false; showStart(); } else closeWin(); });
-    $("ttQClose").addEventListener("click", function () { answers = []; fromStart = false; showStart(); });
+    $("ttQClose").addEventListener("click", function () { answers = []; fromStart = false; closeWin(); });   // 2026-12-12 18:1x: 테스트 중 닫기 → 홈 첫 화면(홈에서 연 창이면 창 닫기)
     $("ttHome").addEventListener("click", closeWin);
     document.addEventListener("keydown", function (e) {
         if (e.altKey || e.ctrlKey || e.metaKey || elQ.hidden) return;
