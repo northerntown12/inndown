@@ -278,8 +278,20 @@
     var cache = {};   // 나라별로 마지막에 받은 목록 { data, at }
     function show(c) { render(c.data); }
 
+    /* 2026-12-13: 한국 목록에 가끔 섞이는 다른 나라 말 검색어 빼기
+       (구글 트렌드 한국 자료에 한국에 사는 외국인 검색이 섞여요. 예: 인도네시아어 "cuaca besok"(내일 날씨),
+        "persija jakarta vs bali united"(인도네시아 축구). 밤처럼 검색량이 적을 때 잘 보여요)
+       한글이 들어 있으면 그대로 두고, 한글 없이 아래에 걸리는 것만 뺌 (BTS·NCT 같은 영어 검색어는 남음) */
+    var FOREIGN_SCRIPT = /[\u0E00-\u0E7F\u0400-\u04FF\u0600-\u06FF\u0900-\u097F]/;                 // 태국·러시아·아랍·힌디 글자
+    var VIET = /[ăđơưạảấầẩẫậắằẳẵặẹẻẽếềểễệỉịọỏốồổỗộớờởỡợụủứừửữựỳỵỷỹ]/i;                        // 베트남어 글자
+    var FOREIGN_WORDS = /(^|[^a-z])(cuaca|besok|hari ini|jadwal|timnas|berita|harga|emas|persija|persib|persebaya|arema|psis|bola|gempa|jakarta|siaran|langsung|hasil|sholat|libur|gaji|lowongan|ngayon|bukas|panahon|kết quả|thời tiết)([^a-z]|$)/i;
+    function foreignInKR(q) {
+        if (/[가-힣ㄱ-ㅎ]/.test(q)) return false;
+        return FOREIGN_SCRIPT.test(q) || VIET.test(q) || FOREIGN_WORDS.test(q);
+    }
     function render(data) {
-        items = (data && data.items || []).filter(function (it) { return it && it.q; }).slice(0, 10);
+        var dg = (data && data.geo) || geo;
+        items = (data && data.items || []).filter(function (it) { return it && it.q && !(dg === "KR" && foreignInKR(it.q)); }).slice(0, 10);
         if (!items.length) { bar.hidden = true; return; }
         var h = "";
         items.forEach(function (it, i) { h += rowHtml(it, i, "li"); });
