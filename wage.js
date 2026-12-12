@@ -56,6 +56,25 @@ window.T = window.T || function (ko) { return ko; };   /* lang.js가 없어도 �
     F.wage.value = ""; F.hours.value = ""; F.days.value = ""; F.full.checked = false;
     function save() {}
 
+    /* 12-12 24:0x: 최저시급 비교 상자 (시안 A) */
+    (function () {
+        const st = document.createElement("style");
+        st.textContent =
+            ".wgc{margin:14px 0;padding:14px 16px;border:1.5px solid #ef9f27;border-radius:12px;background:#fffaf0;color:#3a2a12}" +
+            ".wgc.wgc-off{border-style:dashed;background:#fffdf7}" +
+            ".wgc-h{margin:0 0 3px;font-size:1rem;font-weight:800;color:#8a4b0c}" +
+            ".wgc-s{margin:0 0 10px;font-size:0.78rem;color:#7a6a52;line-height:1.5}" +
+            ".wgc-t{width:100%;border-collapse:collapse;font-size:0.86rem;font-variant-numeric:tabular-nums}" +
+            ".wgc-t th{font-weight:600;font-size:0.74rem;color:#7a6a52;text-align:right;padding:0 0 5px;white-space:nowrap}" +
+            ".wgc-t td{padding:7px 0;border-top:1px solid #f0e0c4;text-align:right;white-space:nowrap}" +
+            ".wgc-t th:first-child,.wgc-t td:first-child{text-align:left;font-weight:700;color:#6b4a1c;padding-right:6px}" +
+            ".wgc-t td+td,.wgc-t th+th{padding-left:8px}" +
+            ".wgc-up{color:#1b7a3d;font-weight:800}.wgc-down{color:#c0352b;font-weight:800}" +
+            ".wgc-v{margin:10px 0 0;font-size:0.86rem}" +
+            "@media (max-width:420px){.wgc{padding:12px 10px}.wgc-t{font-size:0.78rem}.wgc-t td+td,.wgc-t th+th{padding-left:5px}}";
+        document.head.appendChild(st);
+    })();
+
     function calc() {
         save();
         const wage = money(F.wage), h = dec(F.hours), d = Math.round(dec(F.days));
@@ -92,29 +111,32 @@ window.T = window.T || function (ko) { return ko; };   /* lang.js가 없어도 �
             [T("주휴 포함 시급", "Hourly incl. holiday pay"), `${won(perHour)}`],
             [T("한 달 예상", "Monthly estimate"), `${won(month)}<small>${T("주급", "weekly pay")} × 4.345${T("주", " weeks")} (365 ÷ 7 ÷ 12)</small>`]
         ];
-        /* 12-12 23:2x: 최저시급 비교 줄 (기준을 골랐을 때 항상 보여 줌. 안 골랐으면 고르라는 안내) */
+        /* 12-12 24:0x: 최저시급 비교 = 시안 A (따로 묶은 상자 + 표: 내 돈 / 최저시급이면 / 차이) */
+        let cmpBox;
         if (minW) {
-            const gap = wage - minW, pctGap = gap / minW * 100;
-            const cmpTxt = gap > 0 ? T(`+${won(gap)} <small>${F.year.value}년 최저시급 ${won(minW)}보다 ${n(pctGap, 1)}% 많아요 ✅</small>`, `+${won(gap)} <small>${n(pctGap, 1)}% above the ${F.year.value} minimum (${won(minW)}) ✅</small>`)
-                       : gap === 0 ? T(`같아요 <small>${F.year.value}년 최저시급 ${won(minW)}과 같아요 ✅</small>`, `Equal <small>same as the ${F.year.value} minimum (${won(minW)}) ✅</small>`)
-                       : T(`−${won(-gap)} <small>${F.year.value}년 최저시급 ${won(minW)}보다 ${n(-pctGap, 1)}% 적어요 ⚠️</small>`, `−${won(-gap)} <small>${n(-pctGap, 1)}% below the ${F.year.value} minimum (${won(minW)}) ⚠️</small>`);
-            /* 12-12 23:4x: 주급·월급도 같은 근무시간·주휴 조건으로 최저시급일 때와 비교 */
             const minWeek = minW * (weekH + holH), minMonth = minWeek * WEEKS_PER_MONTH;
-            const vs = (mine, base, ko, en) => {
-                const g = mine - base;
-                const head = g > 0 ? `+${won(g)}` : g < 0 ? `−${won(-g)}` : T("같아요", "Equal");
-                return `${head} <small>${T(`${F.year.value}년 최저시급이면 ${ko} ${won(base)}`, `${en} at minimum wage: ${won(base)}`)} ${g >= 0 ? "✅" : "⚠️"}</small>`;
-            };
-            rows.splice(1, 0, [T("시급 비교", "Hourly vs. min."), cmpTxt],
-                              [T("주급 비교", "Weekly vs. min."), vs(week, minWeek, "주급", "Weekly")],
-                              [T("월급 비교", "Monthly vs. min."), vs(month, minMonth, "월급", "Monthly") +
-                                  (Math.abs(weekH - 40) < 1e-9 && eligible ? `<small>${T(`(월 209시간 기준 최저 월급 ${won(minW * 209)})`, `(209-hour basis: ${won(minW * 209)})`)}</small>` : "")]);
+            const tw = x => EN ? Math.round(x).toLocaleString("en-US") : won(x);   // 영문은 표가 좁아서 숫자만 (머리에 KRW)
+            const diff = g => g > 0 ? `<td class="wgc-up">+${tw(g)}</td>` : g < 0 ? `<td class="wgc-down">−${tw(-g)}</td>` : `<td class="wgc-up">${T("같음", "Same")}</td>`;
+            const line = (lb, mine, base) => `<tr><td>${lb}</td><td>${tw(mine)}</td><td>${tw(base)}</td>${diff(Math.round(mine) - Math.round(base))}</tr>`;
+            const gap = wage - minW, pctGap = Math.abs(gap) / minW * 100;
+            const cond = eligible ? T("같은 근무시간 · 주휴수당 포함으로 비교했어요", "Same hours · including weekly holiday pay")
+                                  : T(`같은 근무시간 · 주휴수당 없이 비교했어요 (${enough ? "개근 체크 안 함" : "주 15시간 미만"})`, `Same hours · without holiday pay (${enough ? "full attendance not ticked" : "under 15 h/week"})`);
+            const verdict = gap > 0 ? `<p class="wgc-v wgc-up">✅ ${T(`최저시급보다 ${n(pctGap, 1)}% 많이 받아요`, `${n(pctGap, 1)}% above the minimum wage`)}</p>`
+                          : gap === 0 ? `<p class="wgc-v wgc-up">✅ ${T("최저시급과 같아요", "Exactly the minimum wage")}</p>`
+                          : `<p class="wgc-v wgc-down">⚠️ ${T(`최저시급보다 ${n(pctGap, 1)}% 적게 받아요`, `${n(pctGap, 1)}% below the minimum wage`)}</p>`;
+            cmpBox = `<div class="wgc"><p class="wgc-h">⚖️ ${T(`${F.year.value}년 최저시급(${won(minW)})과 비교`, `vs. the ${F.year.value} minimum wage (${won(minW)})`)}</p>` +
+                `<p class="wgc-s">${cond}</p>` +
+                `<table class="wgc-t"><thead><tr><th></th><th>${T("내 돈", "You (KRW)")}</th><th>${T("최저시급이면", "At minimum")}</th><th>${T("차이", "Diff.")}</th></tr></thead><tbody>` +
+                line(T("시급", "Hourly"), wage, minW) + line(T("주급", "Weekly"), week, minWeek) + line(T("월급", "Monthly"), month, minMonth) +
+                `</tbody></table>` + verdict +
+                (Math.abs(weekH - 40) < 1e-9 && eligible ? `<p class="wgc-s" style="margin:6px 0 0">${T(`주 40시간이면 흔히 쓰는 월 209시간 기준 최저 월급은 ${won(minW * 209)}이에요.`, `On the usual 209-hour monthly basis, the minimum is ${won(minW * 209)}.`)}</p>` : "") +
+                `</div>`;
         } else {
-            rows.splice(1, 0, [T("최저시급과 비교", "vs. minimum wage"), `<small>${T("\"최저시급 비교 기준\"에서 연도를 고르면 비교해 줘요", "Pick a year in \"Compare with\" to see this")}</small>`]);
+            cmpBox = `<div class="wgc wgc-off"><p class="wgc-h">⚖️ ${T("최저시급과 비교", "Compare with the minimum wage")}</p><p class="wgc-s" style="margin:0">${T("\"최저시급 비교 기준\"에서 연도를 고르면 시급·주급·월급을 최저시급과 비교해 줘요.", "Pick a year in \"Compare with\" to compare your hourly, weekly and monthly pay with the minimum wage.")}</p></div>`;
         }
         if (Math.abs(weekH - 40) < 1e-9 && eligible) rows.push([T("월급 기준", "Monthly (209 h)"), `${won(wage * 209)}<small>${T("주 40시간 월 209시간으로 계산하는 방식", "the usual 209-hour monthly basis for 40 h/week")}</small>`]);
 
-        out.innerHTML = head + notes +
+        out.innerHTML = head + notes + cmpBox +
             `<dl class="sv-rows">${rows.map(r => `<div><dt>${r[0]}</dt><dd>${r[1]}</dd></div>`).join("")}</dl>` +
             `<p class="tp-small">${T("세금·4대 보험을 떼기 전 금액이에요. 야간(밤 10시~아침 6시)·휴일 가산수당은 넣지 않았어요.",
                                       "Before tax and social insurance. Night (10 pm–6 am) and holiday premiums are not included.")}</p>`;
