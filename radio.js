@@ -246,7 +246,7 @@ window.T = window.T || function (ko) { return ko; };
         btn.title = T("듣는 중: ", "Now playing: ") + name(s);
         closeMenu();
         clearInterval(watch);
-        var goneAt = 0, openedAt = Date.now();
+        var goneAt = 0, openedAt = Date.now(), severed = false;
         watch = setInterval(function () {                       // 작은 창을 닫으면 졸라맨으로
             var gone = true;
             try { gone = !win || win.closed; } catch (e) { gone = true; }
@@ -256,7 +256,12 @@ window.T = window.T || function (ko) { return ko; };
                "닫힘" + 이 페이지에 초점이 돌아오면(창을 닫으면 보통 이렇게 됨) 졸라맨으로 (PC는 채널 목록 10초 → 졸라맨).
                19:5x 2차: 예전엔 2초 뒤 감시를 멈춰서 KCRW 창을 닫아도 ON AIR가 남았음 → 감시를 멈추지 않음 */
             if (!goneAt) goneAt = Date.now();
-            if (document.hasFocus() && Date.now() - openedAt > 3000) stop(true);   // 열고 3초 안은 기다림
+            /* 12-13 15:0x: 사용자 "재생 중에는 채널 목록을 보다 X를 누르든 가만히 두든 이퀄라이저로 돌아와야" →
+               방송 창이 열려 있는 동안(초점이 그 창에 있을 때) "닫힘"으로 보이면 = 보안 설정(COOP)으로 연결만 끊긴 것(severed).
+               그 뒤로는 홈을 눌러도 졸라맨/목록으로 바꾸지 않고 ON AIR 그대로 → 목록을 열어도 X·5초 뒤 이퀄라이저.
+               끊긴 창은 닫아도 알 수 없으니 [끄기]로 끔. 연결이 안 끊긴 창(닫힘이 홈에 초점일 때 처음 보임)은 예전처럼 닫으면 졸라맨 */
+            if (!document.hasFocus()) { severed = true; return; }
+            if (!severed && Date.now() - openedAt > 3000) stop(true);   // 열고 3초 안은 기다림
         }, 800);
     }
 
