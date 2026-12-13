@@ -895,3 +895,32 @@ body.info-page.pg-contact { --accent: #f07a52; --accent-soft: #ffe3d8; }
 @media (max-width: 720px) {
     .info-page .bp-top-in { padding-left: 12px; padding-right: 12px; justify-content: flex-end; }
 }
+
+/* 2026-12-13: 게임 막대를 누르면(마우스 대면) 나오는 세부 막대 6칸 — 사이 3px 틈 없애고 모두 붙임
+   (오목·2048·스도쿠·지뢰찾기·장기·그림 퍼즐). 맨 위 칸만 위 모서리, 맨 아래 칸만 아래 모서리 둥글게.
+   틈이 없으니 틈 메우는 위쪽 투명 칸(::after)은 끔. 게임 막대와 첫 칸 사이 왼쪽 3px은 그대로 */
+.info-bar .ib-game .ib-pop  { border-radius: 0; clip-path: inset(0 100% 0 0); }
+.info-bar .ib-game .ib-pop2 { top: 100%; }
+.info-bar .ib-game .ib-pop3 { top: 200%; }
+.info-bar .ib-game .ib-pop4 { top: 300%; }
+.info-bar .ib-game .ib-pop5 { top: 400%; }
+.info-bar .ib-game .ib-pop6 { top: 500%; }
+.info-bar .ib-game .ib-pop::after { content: none; }
+.info-bar .ib-game a.ib-pop:first-of-type { border-radius: 5px 5px 0 0; }
+.info-bar .ib-game a.ib-pop:last-of-type  { border-radius: 0 0 5px 5px; }
+.info-bar .ib-game:hover .ib-pop,
+.info-bar .ib-game:is(:focus-visible, :has(:focus-visible)) .ib-pop { clip-path: inset(0 0 0 -4px); }
+
+/* 2026-12-13: 생활정보도구 막대 세부 칸 7개도 틈 없이 붙임 (단위 환산 … 전체 도구). 게임 막대와 같은 방식 */
+.info-bar .ib-tools .ib-pop  { border-radius: 0; clip-path: inset(0 100% 0 0); }
+.info-bar .ib-tools .ib-pop2 { top: 100%; }
+.info-bar .ib-tools .ib-pop3 { top: 200%; }
+.info-bar .ib-tools .ib-pop4 { top: 300%; }
+.info-bar .ib-tools .ib-pop5 { top: 400%; }
+.info-bar .ib-tools .ib-pop6 { top: 500%; }
+.info-bar .ib-tools .ib-pop7 { top: 600%; }
+.info-bar .ib-tools .ib-pop::after { content: none; }
+.info-bar .ib-tools a.ib-pop:first-of-type { border-radius: 5px 5px 0 0; }
+.info-bar .ib-tools a.ib-pop:last-of-type  { border-radius: 0 0 5px 5px; }
+.info-bar .ib-tools:hover .ib-pop,
+.info-bar .ib-tools:is(:focus-visible, :has(:focus-visible)) .ib-pop { clip-path: inset(0 0 0 -4px); }
