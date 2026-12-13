@@ -208,6 +208,7 @@ window.T = window.T || function (ko) { return ko; };
 
     /* ---------- 상태 ---------- */
     var win = null, cur = null, watch = null;
+    var severed = false;                          // 12-13: 방송 창과 연결이 끊김(COOP, 예: KCRW) → 홈에서 그 창을 못 닫음
     var backId = null, idleT = null;              // 폰: 방송사 페이지에서 '뒤로' 왔을 때 표시할 채널 · 10초 타이머
 
     function openMenu() {
@@ -246,7 +247,7 @@ window.T = window.T || function (ko) { return ko; };
         btn.title = T("듣는 중: ", "Now playing: ") + name(s);
         closeMenu();
         clearInterval(watch);
-        var goneAt = 0, openedAt = Date.now(), severed = false;
+        var goneAt = 0, openedAt = Date.now(); severed = false;
         watch = setInterval(function () {                       // 작은 창을 닫으면 졸라맨으로
             var gone = true;
             try { gone = !win || win.closed; } catch (e) { gone = true; }
@@ -272,6 +273,9 @@ window.T = window.T || function (ko) { return ko; };
         win = null;
         var was = cur;
         cur = null;
+        /* 12-13 16:0x: 연결이 끊긴 창(KCRW 등)은 브라우저가 닫기를 막음 → [끄기]를 누르면 직접 닫으라고 4초 안내 */
+        if (!already && severed && was) cutNote(was);
+        severed = false;
         clearNow();
         box.classList.remove("rd-playing");
         /* PC (12-05 21:0x): 플레이어가 닫히면(창을 닫거나 [끄기]) 채널 목록을 10초 보여 줌 → 다른 채널을 안 고르면 졸라맨 */
@@ -308,6 +312,16 @@ window.T = window.T || function (ko) { return ko; };
         showPlaying(s);
     }
 
+    function cutNote(s) {
+        var p = document.createElement("div");
+        p.className = "rd-panel";
+        p.style.display = "flex";
+        p.style.zIndex = "6";
+        p.innerHTML = '<div style="font-size:10.5px;line-height:1.4">' +
+            T("이 방송 창은 여기서 끌 수 없어요.<br>방송 창의 ✕를 눌러 닫아 주세요.", "This station's window can't be closed from here.<br>Please close it with its ✕.") + '</div>';
+        box.appendChild(p);
+        setTimeout(function () { p.remove(); }, 4000);
+    }
     function alertBlocked() {
         var p = document.createElement("div");
         p.className = "rd-panel";
