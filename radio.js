@@ -389,7 +389,10 @@ window.T = window.T || function (ko) { return ko; };
         openMenu();
         armIdle(IDLE_MS);
     }
-    ["touchstart", "pointerdown", "mousemove", "keydown", "wheel"].forEach(function (ev) {   // 칸 안에서 손가락·마우스·키 입력이 있으면 10초 다시 셈
+    /* 12-13 14:5x: 듣는 중 채널 목록을 열고 5초 동안 입력이 없으면 이퀄라이저(ON AIR) 화면으로 돌아감.
+       마우스를 칸 위에 올려 두고 살짝 움직이기만 해도 5초가 다시 세어져 목록이 안 닫히던 것 → mousemove는 입력으로 안 셈
+       (누르기·손가락·키·휠만). 종료 버튼 → 졸라맨은 예전과 같음 */
+    ["touchstart", "pointerdown", "keydown", "wheel"].forEach(function (ev) {   // 칸 안에서 누르기·손가락·키·휠 입력이 있으면 5초 다시 셈
         box.addEventListener(ev, function () { if (idleT) armIdle(); }, { passive: true });
     });
     window.addEventListener("pageshow", function (e) { if (e.persisted) checkBack(); });
