@@ -460,3 +460,9 @@ body.om-mode-online .om-result-exit { display: inline-block; }
 /* 폰(화면 아래 붙은 대화창)은 예전처럼 입력칸 + 보내기 한 줄 */
 .om-chat-dock .om-chat-form { flex-wrap: nowrap; }
 .om-chat-dock .om-chat-form input { flex: 1 1 auto; min-height: 0; }
+
+/* 2026-12-13: 컴퓨터 대결 결과 창 — 제목(승리! 🎉 / 패배 😭 / 무승부) + 난이도·수 + [판 보기] */
+.om-result-simple { padding: 18px 30px 18px; }
+.om-result-simple .om-result-sub { margin: 6px 0 14px; }
+.om-cry { font-size: 1.25em; vertical-align: -0.08em; }
+.om-result-sub[hidden], .om-look[hidden] { display: none; }

@@ -26,6 +26,7 @@ window.T = window.T || function (ko) { return ko; };   /* lang.js가 없어도 �
     var board, history, human, ai, level, over, thinking, winCells, forbid, hover, preview, aiTimer;
     var pendingSettings = false;
     var started = false;                       // 시작 버튼을 눌렀나
+    var everStarted = false;                   // 2026-12-13: 이 창에서 한 판이라도 시작했나 → 그 뒤로는 [한 번 더]
     var AI_LIMIT = 15, ONLINE_LIMIT = 20;      // 한 수 제한 시간(초): 컴퓨터와 둘 때 15초, 온라인 대결 20초 (2026-11-16, 온라인은 서버가 정한 값을 따라감)
     var TIME_LIMIT = AI_LIMIT;                 // 지금 쓰는 제한 시간. 넘기면 시간 초과 패배
     /* html에 적힌 "한 수 15초" 안내를 온라인 20초에 맞게 (html은 안 고침) */
@@ -307,9 +308,9 @@ window.T = window.T || function (ko) { return ko; };   /* lang.js가 없어도 �
         elResult.hidden = true;
         started = false;
         stopTimer(); timerShow("idle");
-        btnStart.textContent = T("시작", "Start");
+        btnStart.textContent = everStarted ? T("한 번 더", "Play again") : T("시작", "Start");
         syncButtons();
-        setStatus(T("시작 버튼을 누르세요 · ", "Press Start · ") + LEVEL_NAME[level] + T(" · 내 돌 ", " · You: ") + stoneTag(human));
+        setStatus((everStarted ? T("한 번 더 버튼을 누르세요 · ", "Press Play again · ") : T("시작 버튼을 누르세요 · ", "Press Start · ")) + LEVEL_NAME[level] + T(" · 내 돌 ", " · You: ") + stoneTag(human));
         updateUndo();
         draw();
     }
@@ -317,7 +318,7 @@ window.T = window.T || function (ko) { return ko; };   /* lang.js가 없어도 �
     /* 시작 버튼: 처음이면 시작, 두는 중이면 판을 비우고 다시 시작 */
     function startGame() {
         if (started) newGame();
-        started = true;
+        started = true; everStarted = true;
         btnStart.textContent = T("다시 시작", "Restart");
         /* 폰에서는 시작 버튼이 판 아래에 있어서, 판이 보이게 위로 올려 줌 */
         if (window.matchMedia && window.matchMedia("(max-width: 760px)").matches) {
@@ -430,7 +431,7 @@ window.T = window.T || function (ko) { return ko; };   /* lang.js가 없어도 �
         over = true; thinking = false; winCells = line; forbid = []; preview = null; hover = null;
         stopTimer(); timerShow("end");
         if (kind === "timeout") elTimerNum.textContent = "0";
-        btnStart.textContent = T("시작", "Start");
+        btnStart.textContent = T("한 번 더", "Play again");
         var r = record[level] || (record[level] = { w: 0, l: 0, d: 0 });
         if (kind === "win") { r.w++; setStatus(T("이겼어요! 🎉", "You win! 🎉"), "win"); sndWin(); }
         else if (kind === "lose") { r.l++; setStatus(T("컴퓨터가 이겼어요", "The computer wins"), "lose"); sndLose(); }
@@ -442,10 +443,25 @@ window.T = window.T || function (ko) { return ko; };   /* lang.js가 없어도 �
         draw();
         setTimeout(function () {
             if (!over) return;
-            elResultTitle.textContent = kind === "win" ? T("승리! 🎉", "Victory! 🎉") : kind === "lose" ? T("패배", "Defeat") : kind === "timeout" ? T("시간 초과 ⏰", "Time's up ⏰") : T("무승부", "Draw");
-            elResultSub.innerHTML = LEVEL_NAME[level] + " · " + stoneTag(human) + " · " + history.length + T("수", " moves");
+            /* 2026-12-13: 컴퓨터 대결 결과 창 = 제목 + 난이도·수 + [판 보기] (다음 판은 아래 [한 번 더])
+               이김 "승리! 🎉" / 짐·시간 초과 "패배 😭" / 비김 "무승부" */
+            resultLook(true);
+            elResultTitle.innerHTML = kind === "win" ? T("승리! 🎉", "Victory! 🎉")
+                : kind === "draw" || (kind !== "lose" && kind !== "timeout") ? T("무승부", "Draw")
+                : T("패배", "Defeat") + ' <span class="om-cry">😭</span>';
+            elResultSub.textContent = T("난이도 ", "Level: ") + LEVEL_NAME[level] + " · " + history.length + T("수", " moves");   // 장기처럼 난이도·수
+            elResultSub.hidden = false;
             elResult.hidden = false;
         }, 900);
+    }
+
+    /* 결과 창 모양: simple = 제목 + [판 보기]만 (컴퓨터 대결) / 아니면 제목·설명·버튼들 (온라인) */
+    function resultLook(simple) {
+        var card = elResult.querySelector(".om-result-card");
+        if (card) card.classList.toggle("om-result-simple", simple);
+        elResultSub.hidden = simple;
+        var look = $("omLook"); if (look) look.hidden = !simple;
+        if (mode !== "online") $("omAgain").hidden = simple;
     }
 
     function undo() {
@@ -850,6 +866,7 @@ window.T = window.T || function (ko) { return ko; };   /* lang.js가 없어도 �
             setTimeout(function () {
                 var st = ON && ON.state;
                 if (!ON || ON.gameKey !== key || ON.status !== "over" || (st && (st.oppLeft || st.oppDeclined || st.meDeclined))) return;
+                resultLook(false);
                 elResultTitle.textContent = title;
                 elResultSub.innerHTML = T("온라인", "Online") + " · " + stoneTag(human) + " · " + history.length + T("수", " moves");
                 $("omAgain").textContent = T("한 판 더", "Rematch");
@@ -1321,6 +1338,12 @@ window.T = window.T || function (ko) { return ko; };   /* lang.js가 없어도 �
     btnResultExit.textContent = T("종료", "Exit");
     btnResultExit.addEventListener("click", onlineExit);
     btnStop2.insertAdjacentElement("afterend", btnResultExit);
+    /* 2026-12-13: 결과 창 [판 보기] — 컴퓨터 대결 결과 창 (창을 닫고 판을 봄. 다음 판은 아래 [한 번 더]) */
+    var btnLook = document.createElement("button");
+    btnLook.type = "button"; btnLook.className = "om-btn om-look"; btnLook.id = "omLook"; btnLook.hidden = true;
+    btnLook.textContent = T("판 보기", "View board");
+    btnLook.addEventListener("click", function () { sndClick(); elResult.hidden = true; });
+    $("omAgain").insertAdjacentElement("beforebegin", btnLook);
     function syncSound() {
         btnSound.classList.toggle("muted", muted);
         btnSound.setAttribute("aria-label", muted ? T("소리 켜기", "Sound on") : T("소리 끄기", "Sound off"));
