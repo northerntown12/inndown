@@ -177,7 +177,7 @@
 
         /* 화면: 안 풀었으면 문제 → 답하면 결과(12초) → "오늘 퀴즈 완료" 화면(다시 와도 이 화면)
            완료 화면에서 [🎲 보너스 문제]: 아무 날의 문제를 하나 더 (기록·연속 정답에는 안 들어가요) */
-        var view = "", finTimer = null, bonusN = -1, bonusPick = null;
+        var view = "", finTimer = null, bonusTimer = null, bonusN = -1, bonusPick = null;
         function randomBonus() {
             var today = dayNo(kstNow()), k;
             do { k = Math.floor(Math.random() * DATA.length); } while (DATA.length > 1 && (k === ((today % DATA.length) + DATA.length) % DATA.length || k === bonusN));
@@ -201,6 +201,12 @@
             box.classList.add("qz-done");
             box.classList.toggle("qz-asking", bonusPick === null);
             box.classList.toggle("qz-bdone", bonusPick !== null);
+            /* 2026-12-14: 보너스 결과도 10초 뒤 완료 화면으로 (그 사이 [한 문제 더]·[그만할래요]를 누르면 바로) */
+            clearTimeout(bonusTimer);
+            if (bonusPick !== null) {
+                var shownN = bonusN;
+                bonusTimer = setTimeout(function () { if (view === "bonus" && bonusN === shownN && bonusPick !== null) { view = "fin"; renderBox(); } }, 10000);
+            }
         };
         var renderBox = function (pop) {
             var now = kstNow(), n = dayNo(now), today = dateKey(now), item = itemFor(n);
