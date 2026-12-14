@@ -110,7 +110,7 @@
         var css = [
             ".ad-grid .quiz-widget { grid-column: 2; grid-row: 1 / span 2; height: auto; display: flex; flex-direction: column; gap: 4px; padding: 7px 9px 6px; overflow: hidden; box-sizing: border-box;",
             "  background: radial-gradient(110% 60% at 100% 0%, rgba(255,255,255,.7), transparent 60%), linear-gradient(160deg, #fffbe8 0%, #fff3c2 50%, #ffe68f 100%);",
-            "  border: 1px solid #e8cf73; box-shadow: inset 0 0 0 1px rgba(255,255,255,.6); color: #4a3a12; font-size: .8rem; text-align: left; }",
+            "  border: 2px solid #8cc63f; box-shadow: inset 0 0 0 1px rgba(255,255,255,.6); color: #4a3a12;   /* 2026-12-14 테두리 연두 (예전 1px #e8cf73) */ font-size: .8rem; text-align: left; }",
             ".qz-head { display: flex; align-items: center; justify-content: space-between; gap: 6px; }",
             ".qz-title { margin: 0; font-size: .9rem; font-weight: 700; letter-spacing: .02em; color: #5a4300; white-space: nowrap; }",
             /* 크게 보기 (홈의 도구 창 스크립트가 a.uc-more를 도구 창으로 열어요) */
@@ -124,8 +124,9 @@
             ".qz-btn:hover { filter: brightness(1.08); } .qz-btn:active { transform: translateY(1px); box-shadow: none; }",
             ".qz-o { background: linear-gradient(#4a90e2, #2f6fc0); } .qz-x { background: linear-gradient(#ef6461, #cf3f3c); }",
             /* 푼 뒤 */
+            ".qz-done.qz-asking .qz-q { flex: 1 1 auto; font-size: .82rem; font-weight: 700; color: #3b2e0c; display: flex; -webkit-line-clamp: none; }",
             ".qz-done .qz-q { flex: none; font-size: .74rem; font-weight: 600; color: #5c4b1e; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }",
-            ".qz-res { flex: 1 1 auto; border-radius: 8px; padding: 4px 7px; background: #fffffb; border: 1px solid #ecd98f; color: #3b2e0c; min-height: 0; overflow: hidden; }",
+            ".qz-res { flex: 1 1 auto; border-radius: 8px; padding: 3px 7px; background: #fffffb; border: 1px solid #ecd98f; color: #3b2e0c; min-height: 0; overflow: hidden; }",
             ".qz-res b { display: block; font-size: .82rem; margin-bottom: 1px; }",
             ".qz-res.ok b { color: #1f6fc0; } .qz-res.ng b { color: #c63b38; }",
             ".qz-res span { font-size: .72rem; line-height: 1.35; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; word-break: keep-all; }",
@@ -143,6 +144,20 @@
             "@keyframes qzCheer { 0% { transform: scale(.6); opacity: 0; } 100% { transform: none; opacity: 1; } } @keyframes qzOut { to { opacity: 0; transform: scale(.96); } }",
             ".qz-streak.hot { animation: qzHot 1.2s ease-in-out infinite alternate; } @keyframes qzHot { to { transform: scale(1.12); } }",
             "@media (max-width: 768px), (hover: none) and (max-width: 1000px) { .qz-cheer b { font-size: 1.15rem !important; } .qz-cheer span { font-size: .95rem; } .qz-cheer small { font-size: .75rem; } }",
+            /* 2026-12-14: 푼 뒤 \"오늘 퀴즈 완료\" 화면 + 보너스 문제 */
+            ".qz-fin { flex: 1 1 auto; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; text-align: center; min-height: 0; }",
+            ".qz-fin b { font-size: .92rem; color: #5a4300; } .qz-fin span { font-size: .72rem; color: #6b5a2c; line-height: 1.35; word-break: keep-all; }",
+            ".qz-fin .qz-next { margin-top: 2px; }",
+            ".qz-acts { display: flex; gap: 6px; }",
+            ".qz-act { flex: 1; height: 26px; border-radius: 8px; border: 1px solid #cfae4a; background: rgba(255,255,255,.75); color: #5a4300; font: 700 .7rem/1 inherit; cursor: pointer; text-decoration: none; display: flex; align-items: center; justify-content: center; gap: 3px; white-space: nowrap; }",
+            ".qz-act:hover { background: #fff; border-color: #8cc63f; }",
+            ".qz-act.main { background: linear-gradient(#9fd356, #7cb63a); border-color: #6aa82c; color: #fff; text-shadow: 0 1px 1px rgba(0,0,0,.2); }",
+            ".qz-act.main:hover { filter: brightness(1.06); }",
+            ".qz-bonus-tag { color: #4f8a1c; font-weight: 700; }",
+            ".qz-bres { flex: 1 1 auto; }",
+            ".qz-bdone .qz-meta { display: none; } .qz-bdone .qz-q { -webkit-line-clamp: 1 !important; }",   /* PC 칸(160px)에 맞게 */
+            "@media (max-width: 768px), (hover: none) and (max-width: 1000px) { .qz-bdone .qz-meta { display: flex; } .qz-bdone .qz-q { -webkit-line-clamp: 2 !important; } }",
+            "@media (max-width: 768px), (hover: none) and (max-width: 1000px) { .qz-fin b { font-size: 1.15rem; } .qz-fin span { font-size: .92rem; } .qz-act { height: 40px; font-size: .92rem; border-radius: 10px; } .qz-fin { gap: 5px; padding: 6px 0; } }",
             ".qz-pop { animation: qzPop .35s ease-out; } @keyframes qzPop { 0% { transform: scale(.92); opacity: 0; } 100% { transform: none; opacity: 1; } }",
             /* 영문 홈: 영어 문장이 길어서 글씨 조금 작게 */
             "html[lang^='en'] .qz-q { font-size: .78rem; } html[lang^='en'] .qz-done .qz-q { font-size: .7rem; } html[lang^='en'] .qz-res span { font-size: .68rem; }",
@@ -160,9 +175,54 @@
         st.textContent = css;
         document.head.appendChild(st);
 
+        /* 화면: 안 풀었으면 문제 → 답하면 결과(12초) → "오늘 퀴즈 완료" 화면(다시 와도 이 화면)
+           완료 화면에서 [🎲 보너스 문제]: 아무 날의 문제를 하나 더 (기록·연속 정답에는 안 들어가요) */
+        var view = "", finTimer = null, bonusN = -1, bonusPick = null;
+        function randomBonus() {
+            var today = dayNo(kstNow()), k;
+            do { k = Math.floor(Math.random() * DATA.length); } while (DATA.length > 1 && (k === ((today % DATA.length) + DATA.length) % DATA.length || k === bonusN));
+            return k;
+        }
+        var renderBonus = function () {
+            var item = itemFor(bonusN);
+            var html =
+                '<div class="qz-head"><h3 class="qz-title">🎲 ' + T("보너스 문제", "Bonus Quiz") + '</h3>' +
+                '<a class="uc-more qz-more" href="' + PAGE + '" target="_blank" rel="noopener">' + T("크게 보기 ›", "More ›") + "</a></div>" +
+                '<div class="qz-meta"><span>' + (ICON[item.c] || "💡") + " " + esc(item.c) + '</span><span class="qz-bonus-tag">' + T("기록엔 안 들어가요", "Just for fun") + "</span></div>" +
+                '<div class="qz-q">' + esc(item.q) + "</div>";
+            if (bonusPick === null) {
+                html += '<div class="qz-btns"><button type="button" class="qz-btn qz-o" data-b="1">O</button><button type="button" class="qz-btn qz-x" data-b="0">X</button></div>';
+            } else {
+                var ok = bonusPick === item.a;
+                html += '<div class="qz-res qz-bres ' + (ok ? "ok" : "ng") + ' qz-pop" role="status"><b>' + (ok ? T("⭕ 정답!", "⭕ Correct!") : T("❌ 정답은 ", "❌ It's ") + (item.a ? "O" : "X")) + "</b><span>" + esc(item.s) + "</span></div>" +
+                        '<div class="qz-acts"><button type="button" class="qz-act main" data-go="bonus">🎲 ' + T("한 문제 더", "Another") + '</button><button type="button" class="qz-act" data-go="fin">' + T("그만할래요", "Done") + "</button></div>";
+            }
+            box.innerHTML = html;
+            box.classList.add("qz-done");
+            box.classList.toggle("qz-asking", bonusPick === null);
+            box.classList.toggle("qz-bdone", bonusPick !== null);
+        };
         var renderBox = function (pop) {
             var now = kstNow(), n = dayNo(now), today = dateKey(now), item = itemFor(n);
             var s = load(), done = s.date === today, streak = streakNow(s), praise = praiseFor(s, today);
+            if (!done) view = "";
+            if (done && pop) { view = "result"; clearTimeout(finTimer); finTimer = setTimeout(function () { if (view === "result") { view = "fin"; renderBox(); } }, 12000); }
+            else if (done && view !== "result" && view !== "bonus") view = "fin";
+            if (view === "bonus") { renderBonus(); return; }
+            box.classList.remove("qz-asking", "qz-bdone");
+            if (view === "fin") {
+                box.innerHTML =
+                    '<div class="qz-head"><h3 class="qz-title">💡 ' + T("오늘의 퀴즈", "Daily Quiz") + '</h3>' +
+                    '<a class="uc-more qz-more" href="' + PAGE + '" target="_blank" rel="noopener">' + T("크게 보기 ›", "More ›") + "</a></div>" +
+                    '<div class="qz-fin">' +
+                    (s.ok ? "<b>🎉 " + T("오늘의 퀴즈 완료!", "Today's quiz done!") + "</b><span>" + (streak ? "🔥 " + T(streak + "일 연속 정답 중이에요. 내일도 만나요!", streak + "-day streak! See you tomorrow!") : T("내일도 만나요!", "See you tomorrow!")) + "</span>"
+                          : "<b>💪 " + T("오늘의 퀴즈 완료!", "Today's quiz done!") + "</b><span>" + T("내일 새 문제로 다시 도전해요!", "A new question comes tomorrow. Try again!") + "</span>") +
+                    '<div class="qz-next">' + T("다음 문제까지 ", "Next quiz in ") + '<b class="qz-left">' + leftText() + "</b></div></div>" +
+                    '<div class="qz-acts"><button type="button" class="qz-act main" data-go="bonus">🎲 ' + T("보너스 문제", "Bonus quiz") + '</button>' +
+                    '<a class="qz-act uc-more" href="' + PAGE + '" target="_blank" rel="noopener">📖 ' + T("오늘 해설", "Answer") + "</a></div>";
+                box.classList.add("qz-done");
+                return;
+            }
             var html =
                 '<div class="qz-head"><h3 class="qz-title">💡 ' + T("오늘의 퀴즈", "Daily Quiz") + '</h3>' +
                 '<a class="uc-more qz-more" href="' + PAGE + '" target="_blank" rel="noopener" title="' + T("지난 문제·자세한 설명 보기", "Past questions and full answers") + '">' + T("크게 보기 ›", "More ›") + "</a></div>" +
@@ -191,6 +251,14 @@
             }
         };
         box.addEventListener("click", function (e) {
+            var go = e.target.closest && e.target.closest("button[data-go]");
+            if (go) {
+                if (go.getAttribute("data-go") === "bonus") { view = "bonus"; bonusN = randomBonus(); bonusPick = null; renderBonus(); }
+                else { view = "fin"; renderBox(); }
+                return;
+            }
+            var bb = e.target.closest && e.target.closest(".qz-btn[data-b]");
+            if (bb) { bonusPick = bb.getAttribute("data-b") === "1"; renderBonus(); return; }
             var b = e.target.closest && e.target.closest(".qz-btn");
             if (!b) return;
             if (answer(b.getAttribute("data-a") === "1")) refreshAll(true);
