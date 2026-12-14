@@ -292,8 +292,8 @@
             } else {
                 if (praise) html += '<div class="qp-cheer lv' + Math.min(6, (s.streak || 0) / 5) + (pop ? " qz-pop" : "") + '" role="alert"><b>' + esc(praise[0]) + "</b><span>" + esc(praise[1]) + "</span></div>";
                 html += '<div class="qp-res ' + (s.ok ? "ok" : "ng") + (pop ? " qz-pop" : "") + '" role="status">' +
-                        '<p class="qp-verdict">' + (s.ok ? T("⭕ 정답이에요!", "⭕ Correct!") : T("❌ 아쉬워요!", "❌ Not quite!")) +
-                        ' <span class="qp-ans">' + T("정답 ", "Answer: ") + "<b>" + (item.a ? "O" : "X") + "</b>" +
+                        '<p class="qp-verdict">' + (s.ok ? T("⭕ 정답이에요!", "⭕ Correct!") + " " : "") +   /* 2026-12-14: 틀렸을 때 "❌ 아쉬워요!"는 안 보여요 (사용자 요청) */
+                        '<span class="qp-ans"' + (s.ok ? "" : ' style="margin-left:0"') + '>' + T("정답 ", "Answer: ") + "<b>" + (item.a ? "O" : "X") + "</b>" +
                         (typeof s.pick === "boolean" ? " · " + T("내 답 ", "You picked ") + (s.pick ? "O" : "X") : "") + "</span></p>" +
                         '<p class="qp-exp">' + esc(item.e) + "</p></div>" +
                         '<p class="qp-next">' + T("다음 문제까지 ", "Next quiz in ") + '<b class="qz-left">' + leftText() + "</b></p>";
