@@ -201,15 +201,16 @@
             box.classList.add("qz-done");
             box.classList.toggle("qz-asking", bonusPick === null);
             box.classList.toggle("qz-bdone", bonusPick !== null);
-            /* 2026-12-14: 보너스 결과도 10초 뒤 완료 화면으로 (그 사이 [한 문제 더]·[그만할래요]를 누르면 바로) */
+            /* 2026-12-15: 보너스 결과도 12초 뒤 (오늘 문제와 같게). 2026-12-14: 보너스 결과도 10초 뒤 완료 화면으로 (그 사이 [한 문제 더]·[그만할래요]를 누르면 바로) */
             clearTimeout(bonusTimer);
             if (bonusPick !== null) {
                 var shownN = bonusN;
-                bonusTimer = setTimeout(function () { if (view === "bonus" && bonusN === shownN && bonusPick !== null) { view = "fin"; renderBox(); } }, 10000);
+                bonusTimer = setTimeout(function () { if (view === "bonus" && bonusN === shownN && bonusPick !== null) { view = "fin"; renderBox(); } }, 12000);
             }
         };
         var renderBox = function (pop) {
             var now = kstNow(), n = dayNo(now), today = dateKey(now), item = itemFor(n);
+            /* 2026-12-15: "1일 연속"은 말이 안 돼서 연속 표시는 2일부터 */
             var s = load(), done = s.date === today, streak = streakNow(s), praise = praiseFor(s, today);
             if (!done) view = "";
             if (done && pop) { view = "result"; clearTimeout(finTimer); finTimer = setTimeout(function () { if (view === "result") { view = "fin"; renderBox(); } }, 12000); }
@@ -221,7 +222,7 @@
                     '<div class="qz-head"><h3 class="qz-title">💡 ' + T("오늘의 퀴즈", "Daily Quiz") + '</h3>' +
                     '<a class="uc-more qz-more" href="' + PAGE + '" target="_blank" rel="noopener">' + T("크게 보기 ›", "More ›") + "</a></div>" +
                     '<div class="qz-fin">' +
-                    (s.ok ? "<b>🎉 " + T("오늘의 퀴즈 완료!", "Today's quiz done!") + "</b><span>" + (streak ? "🔥 " + T(streak + "일 연속 정답 중이에요. 내일도 만나요!", streak + "-day streak! See you tomorrow!") : T("내일도 만나요!", "See you tomorrow!")) + "</span>"
+                    (s.ok ? "<b>🎉 " + T("오늘의 퀴즈 완료!", "Today's quiz done!") + "</b><span>" + (streak >= 2 ? "🔥 " + T(streak + "일 연속 정답 중이에요. 내일도 만나요!", streak + "-day streak! See you tomorrow!") : T("내일도 만나요!", "See you tomorrow!")) + "</span>"
                           : "<b>💪 " + T("오늘의 퀴즈 완료!", "Today's quiz done!") + "</b><span>" + T("내일 새 문제로 다시 도전해요!", "A new question comes tomorrow. Try again!") + "</span>") +
                     '<div class="qz-next">' + T("다음 문제까지 ", "Next quiz in ") + '<b class="qz-left">' + leftText() + "</b></div></div>" +
                     '<div class="qz-acts"><button type="button" class="qz-act main" data-go="bonus">🎲 ' + T("보너스 문제", "Bonus quiz") + '</button>' +
@@ -232,7 +233,7 @@
             var html =
                 '<div class="qz-head"><h3 class="qz-title">💡 ' + T("오늘의 퀴즈", "Daily Quiz") + '</h3>' +
                 '<a class="uc-more qz-more" href="' + PAGE + '" target="_blank" rel="noopener" title="' + T("지난 문제·자세한 설명 보기", "Past questions and full answers") + '">' + T("크게 보기 ›", "More ›") + "</a></div>" +
-                '<div class="qz-meta"><span>' + dateText(now) + " · " + (ICON[item.c] || "💡") + " " + esc(item.c) + '</span><span class="qz-streak' + (praise ? " hot" : "") + '">' + (streak ? "🔥 " + T(streak + "일 연속", streak + "-day streak") : "") + "</span></div>" +
+                '<div class="qz-meta"><span>' + dateText(now) + " · " + (ICON[item.c] || "💡") + " " + esc(item.c) + '</span><span class="qz-streak' + (praise ? " hot" : "") + '">' + (streak >= 2 ? "🔥 " + T(streak + "일 연속", streak + "-day streak") : "") + "</span></div>" +
                 '<div class="qz-q">' + esc(item.q) + "</div>";
             if (!done) {
                 html += '<div class="qz-btns"><button type="button" class="qz-btn qz-o" data-a="1" aria-label="' + T("O, 맞다", "O, true") + '">O</button>' +
