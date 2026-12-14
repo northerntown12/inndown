@@ -19,6 +19,13 @@ window.T = window.T || function (ko) { return ko; };   /* lang.js가 없어도 �
     var NOTE_KO_FULL = "말이 많으면 허물을 면하기 어려우나 그 입술을 제어하는 자는 지혜가 있느니라 (잠언 10:19)";
     var NOTE_KO_PC = ["말이 많으면 허물을", "면하기 어려우나", "그 입술을 제어하는 자는", "지혜가 있느니라...", { ref: "잠언 10:19" }];
     var NOTE_KO_MOBILE = ["말이 많으면 허물을 면하기 어려우나", "그 입술을 제어하는 자는", "지혜가 있느니라...", { ref: "잠언 10:19" }];
+    /* 2026-12-14: 연말 문구 — 한국어·영문 홈 모두 같은 영어 필기체(Allura). 줄 끝 "..."은 펜으로 점 세 번 콕
+       예전으로 되돌리려면 NOTE_YE = false (한국어 홈은 잠언 10:19, 영문 홈은 Everything will be fine...) */
+    var NOTE_YE = true;
+    var NOTE_YE_FULL = "Grateful for this year, hopeful for the next...";
+    var NOTE_YE_PC = ["Grateful", "for this year,", "hopeful", "for the next..."];
+    var NOTE_YE_MOBILE = ["Grateful for this year,", "hopeful for the next..."];
+    if (NOTE_YE) { NOTE_KO = true; NOTE_KO_FULL = NOTE_YE_FULL; NOTE_KO_PC = NOTE_YE_PC; NOTE_KO_MOBILE = NOTE_YE_MOBILE; }
     var NOTE_HOLD = 5;                          // 다 쓴 뒤 다시 쓰기까지 기다리는 시간(초) - PC
     var NOTE_HOLD_MOBILE = 5;                   // 같은 시간 - 폰
 
@@ -83,6 +90,9 @@ window.T = window.T || function (ko) { return ko; };   /* lang.js가 없어도 �
         ".dc-note-text.dc-ko .dc-line { padding-bottom: 2px; }",
         ".dc-note-text.dc-ko .dc-ref { font-size: 0.8em; margin: 0.1em 0 0 0.6em; color: #4a2e16; }",
         ".dc-mobile .dc-note-text.dc-ko { font-size: min(18px, 7cqw); line-height: 1.12; padding: 8% 4px 0 10%; }",
+        /* 2026-12-14 연말 문구: 영어 필기체 Allura (PC 4줄, 폰 2줄) */
+        ".dc-note-text.dc-ye { font: 400 min(27px, 15cqw)/1.12 'Allura', 'Segoe Script', 'Brush Script MT', cursive; padding: 8% 4px 0 9%; }",
+        ".dc-mobile .dc-note-text.dc-ye { font-size: min(28px, 11cqw); line-height: 1.2; padding: 7% 4px 0 9%; }",
         ".dc-line { font: inherit; display: block; width: max-content; padding: 0 8px 4px 2px; margin-left: -2px; clip-path: inset(0 100% 0 0); }",
         ".dc-quill { position: absolute; left: 0; top: 0; width: 34px; height: 48px; pointer-events: none; opacity: 0;",
         "    transform-origin: 0 100%; filter: drop-shadow(1px 2px 1.5px rgba(0,0,0,.35)); transition: opacity .4s; }",
@@ -265,6 +275,7 @@ window.T = window.T || function (ko) { return ko; };   /* lang.js가 없어도 �
     noteText.className = "dc-note-text";
     noteText.setAttribute("aria-label", NOTE_KO ? NOTE_KO_FULL : NOTE_TEXT);
     if (NOTE_KO) noteText.classList.add("dc-ko");
+    if (NOTE_YE) noteText.classList.add("dc-ye");
     noteText.setAttribute("role", "img");
     note.appendChild(noteText);
     home.appendChild(note);
@@ -292,7 +303,7 @@ window.T = window.T || function (ko) { return ko; };   /* lang.js가 없어도 �
 
     /* ---------- 종이 칸 글씨: 깃털 펜으로 위에서부터 한 줄씩 ---------- */
     (function writeNote() {
-        var FONT_FAMILY = NOTE_KO ? "Nanum+Brush+Script" : "Great+Vibes";   // 2026-12-12: 한국어 홈은 붓글씨
+        var FONT_FAMILY = NOTE_YE ? "Allura" : NOTE_KO ? "Nanum+Brush+Script" : "Great+Vibes";   // 2026-12-12: 한국어 홈은 붓글씨, 12-14: 연말 영어 필기체
         if (!document.querySelector('link[href*="' + FONT_FAMILY + '"]')) {
             var fl = document.createElement("link");
             fl.rel = "stylesheet";
@@ -497,7 +508,7 @@ window.T = window.T || function (ko) { return ko; };   /* lang.js가 없어도 �
                 }, (window.matchMedia(MOBILE_QUERY).matches ? NOTE_HOLD_MOBILE : NOTE_HOLD) * 1000);
             }); });
         }
-        var ready = document.fonts && document.fonts.load ? document.fonts.load(NOTE_KO ? "20px 'Nanum Brush Script'" : "28px 'Great Vibes'").catch(function () {}) : Promise.resolve();
+        var ready = document.fonts && document.fonts.load ? document.fonts.load(NOTE_YE ? "27px 'Allura'" : NOTE_KO ? "20px 'Nanum Brush Script'" : "28px 'Great Vibes'").catch(function () {}) : Promise.resolve();
         Promise.race([ready, new Promise(function (r) { setTimeout(r, 2500); })]).then(function () { setTimeout(run, 400); });
     })();
 
