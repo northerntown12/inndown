@@ -311,7 +311,8 @@
             var s = load(), h = s.hist || {}, keys = Object.keys(h), right = 0;
             keys.forEach(function (k) { if (h[k]) right++; });
             recEl.innerHTML =
-                '<div><b>🔥 ' + streakNow(s) + "</b><span>" + T("연속 정답", "Streak") + "</span></div>" +
+                /* 2026-12-15: "1 연속"은 말이 안 돼서 2일 미만이면 "–" */
+                '<div><b>🔥 ' + (streakNow(s) >= 2 ? streakNow(s) : "–") + "</b><span>" + T("연속 정답", "Streak") + "</span></div>" +
                 '<div><b>🏆 ' + (s.best || 0) + "</b><span>" + T("최고 기록", "Best") + "</span></div>" +
                 '<div><b>✅ ' + right + " / " + keys.length + "</b><span>" + T("맞힌 문제", "Correct") + "</span></div>";
         };
