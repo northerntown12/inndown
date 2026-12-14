@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <script src="lang.js"></script>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <title>오늘의 상식 퀴즈 – 하루 한 문제 O/X 퀴즈 · WowEzBox</title>
+    <meta name="description" content="날마다 새로 나오는 O/X 상식 퀴즈. 과학·동물·우리말·역사·생활·몸 건강·세계 상식을 하루 한 문제씩 풀고, 정답과 설명, 연속 정답 기록, 지난 문제 모음까지. 설치 없이 무료.">
+    <!-- 2026-12-14: 검색·공유용 정보 -->
+    <link rel="canonical" href="https://wowezbox.com/quiz.html">
+    <link rel="alternate" hreflang="ko" href="https://wowezbox.com/quiz.html">
+    <link rel="alternate" hreflang="en" href="https://wowezbox.com/quiz-en.html">
+    <link rel="alternate" hreflang="x-default" href="https://wowezbox.com/quiz.html">
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="WowEzBox">
+    <meta property="og:locale" content="ko_KR">
+    <meta property="og:title" content="오늘의 상식 퀴즈 – 하루 한 문제 O/X 퀴즈 · WowEzBox">
+    <meta property="og:description" content="날마다 새로 나오는 O/X 상식 퀴즈. 정답과 설명, 연속 정답 기록, 지난 문제 모음까지 무료로.">
+    <meta property="og:url" content="https://wowezbox.com/quiz.html">
+    <meta property="og:image" content="https://wowezbox.com/og-image.jpg">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta name="twitter:card" content="summary_large_image">
+    <script type="application/ld+json">{"@context": "https://schema.org", "@type": "WebApplication", "name": "오늘의 상식 퀴즈", "url": "https://wowezbox.com/quiz.html", "description": "날마다 새로 나오는 O/X 상식 퀴즈. 과학·동물·우리말·역사·생활·몸 건강·세계 상식을 하루 한 문제씩, 정답과 설명, 연속 정답 기록, 지난 문제 모음.", "applicationCategory": "EducationalApplication", "operatingSystem": "Any", "inLanguage": "ko", "browserRequirements": "Requires JavaScript", "offers": {"@type": "Offer", "price": "0", "priceCurrency": "KRW"}}</script>
+    <link rel="icon" href="favicon.ico">
+    <link rel="apple-touch-icon" href="apple-touch-icon.png">
+    <style>
+        /* 2026-12-14 오늘의 상식 퀴즈 페이지 — 홈 퀴즈 칸과 같은 연한 노란색 */
+        * { box-sizing: border-box; }
+        body { margin: 0; background: #fbf7e9; color: #3b2e0c; font-family: "Noto Sans KR", "Malgun Gothic", "Apple SD Gothic Neo", "Segoe UI", sans-serif; }
+        .g-top { background: linear-gradient(160deg, #fff3c2, #ffe68f); border-bottom: 1px solid #e8cf73; }
+        .g-top-in { max-width: 1080px; margin: 0 auto; padding: 12px 16px; display: flex; align-items: center; gap: 10px; }
+        .g-title { margin: 0; font-size: 1.25rem; font-weight: 800; color: #5a4300; }
+        .g-title small { font-size: .78rem; font-weight: 600; color: #8a7440; margin-left: 6px; }
+        .g-home { margin-left: auto; flex: none; font-size: .85rem; font-weight: 700; color: #6a4d00; text-decoration: none; border: 1px solid #cfae4a; background: rgba(255,255,255,.6); border-radius: 999px; padding: 5px 12px; }
+        .g-home:hover { background: #6a4d00; color: #fff8dc; }
+        .g-brand { flex: none; font-weight: 800; color: #6a4d00; font-size: .95rem; }
+        .lang-switch.ls-inbar { margin-left: 0 !important; }
+
+        .qp-main { max-width: 1080px; margin: 18px auto 0; padding: 0 16px; display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 18px; align-items: start; }
+        .qp-card { background: radial-gradient(110% 60% at 100% 0%, rgba(255,255,255,.75), transparent 60%), linear-gradient(160deg, #fffbe8 0%, #fff3c2 50%, #ffe68f 100%);
+                   border: 1px solid #e8cf73; border-radius: 16px; padding: 22px 26px 20px; box-shadow: 0 6px 20px rgba(140,110,20,.12); }
+        .qp-meta { display: flex; flex-wrap: wrap; gap: 8px 14px; margin: 0 0 10px; font-size: .9rem; color: #8a7440; }
+        .qp-cat { font-weight: 700; color: #6a4d00; }
+        .qp-no { margin-left: auto; }
+        .qp-q { margin: 6px 0 20px; font-size: 1.65rem; line-height: 1.45; font-weight: 800; color: #3b2e0c; word-break: keep-all; min-height: 2.9em; }
+        .qp-btns { display: flex; gap: 14px; }
+        .qp-btn { flex: 1; height: 96px; border: 0; border-radius: 16px; cursor: pointer; color: #fff; font: 900 2.6rem/1 "Arial Rounded MT Bold", Arial, sans-serif; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; box-shadow: 0 4px 0 rgba(0,0,0,.22); transition: transform .08s, filter .15s; }
+        .qp-btn small { font: 700 .85rem/1 "Noto Sans KR", sans-serif; opacity: .9; }
+        .qp-btn:hover { filter: brightness(1.08); } .qp-btn:active { transform: translateY(2px); box-shadow: none; }
+        .qp-o { background: linear-gradient(#4a90e2, #2f6fc0); } .qp-x { background: linear-gradient(#ef6461, #cf3f3c); }
+        /* 연속 정답 칭찬 (5·10·15·20·25·30일) */
+        .qp-cheer { margin: 0 0 12px; padding: 14px 18px; border-radius: 12px; text-align: center; background: radial-gradient(circle at 50% 30%, #fffdf0 0%, #fff1b0 60%, #ffd75e 100%); border: 1px solid #f0c64a; box-shadow: 0 4px 14px rgba(200,140,10,.2); }
+        .qp-cheer b { display: block; font-size: 1.3rem; color: #a0430a; margin-bottom: 4px; }
+        .qp-cheer span { font-size: 1rem; color: #5a4300; line-height: 1.6; word-break: keep-all; }
+        .qp-cheer.lv3 b, .qp-cheer.lv4 b { font-size: 1.45rem; }
+        .qp-cheer.lv5 b, .qp-cheer.lv6 b { font-size: 1.6rem; color: #b8320a; }
+        .qp-cheer.lv6 { background: radial-gradient(circle at 50% 30%, #fffbe0 0%, #ffe27a 55%, #f5b52a 100%); }
+        .qp-tip { margin: 12px 0 0; font-size: .85rem; color: #8a7440; text-align: center; }
+        .qp-res { background: #fffffb; border: 1px solid #ecd98f; border-radius: 12px; padding: 14px 18px; }
+        .qp-verdict { margin: 0 0 6px; font-size: 1.25rem; font-weight: 800; }
+        .qp-res.ok .qp-verdict { color: #1f6fc0; } .qp-res.ng .qp-verdict { color: #c63b38; }
+        .qp-ans { font-size: .92rem; font-weight: 600; color: #6b5a2c; margin-left: 6px; }
+        .qp-exp { margin: 0; font-size: 1.02rem; line-height: 1.75; word-break: keep-all; }
+        .qp-next { margin: 12px 0 0; text-align: center; color: #8a7440; font-size: .92rem; }
+        .qz-pop { animation: qzPop .35s ease-out; } @keyframes qzPop { 0% { transform: scale(.95); opacity: 0; } 100% { transform: none; opacity: 1; } }
+
+        .qp-side { display: flex; flex-direction: column; gap: 14px; }
+        .qp-box { background: #fffdf6; border: 1px solid #ecdcae; border-radius: 14px; padding: 16px 18px; }
+        .qp-box h2 { margin: 0 0 10px; font-size: 1.02rem; color: #5a4300; }
+        .qp-record { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; text-align: center; }
+        .qp-record div { background: #fff6d6; border-radius: 10px; padding: 10px 4px; }
+        .qp-record b { display: block; font-size: 1.12rem; color: #3b2e0c; white-space: nowrap; }
+        .qp-record span { font-size: .76rem; color: #8a7440; }
+        .qp-rules { margin: 0; padding-left: 1.2em; font-size: .9rem; line-height: 1.7; }
+
+        .qp-past { max-width: 1080px; margin: 18px auto 0; padding: 0 16px; }
+        .qp-past-in { background: #fffdf6; border: 1px solid #ecdcae; border-radius: 14px; padding: 18px 22px; }
+        .qp-past h2 { margin: 0 0 10px; font-size: 1.15rem; color: #5a4300; }
+        .qp-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
+        .qp-chip { border: 1px solid #e2c766; background: #fff; color: #6a4d00; border-radius: 999px; padding: 5px 12px; font: 600 .85rem/1.2 inherit; cursor: pointer; }
+        .qp-chip.on { background: #6a4d00; border-color: #6a4d00; color: #fff8dc; }
+        .qp-list { list-style: none; margin: 0; padding: 0; }
+        .qp-item { border-top: 1px solid #f0e4bd; }
+        .qp-item summary { list-style: none; cursor: pointer; display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; padding: 11px 4px; }
+        .qp-item summary::-webkit-details-marker { display: none; }
+        .qp-item summary::after { content: "정답 보기 ▾"; margin-left: auto; font-size: .78rem; color: #a08a52; }
+        .qp-item details[open] summary::after { content: "접기 ▴"; }
+        .qp-d { font-size: .8rem; color: #8a7440; min-width: 4.6em; }
+        .qp-c { font-size: .78rem; color: #6a4d00; background: #fff3c2; border-radius: 6px; padding: 1px 7px; }
+        .qp-mine { font-size: .72rem; font-weight: 700; border-radius: 6px; padding: 1px 6px; }
+        .qp-mine.ok { background: #e3efff; color: #1f6fc0; } .qp-mine.ng { background: #fde6e5; color: #c63b38; }
+        .qp-iq { order: 2; flex-basis: 100%; font-weight: 700; font-size: 1rem; word-break: keep-all; }
+        .qp-ia { margin: 0 4px 12px; padding: 10px 12px; background: #fffbea; border-radius: 10px; line-height: 1.7; font-size: .93rem; word-break: keep-all; }
+        .qp-ia b { display: inline-block; min-width: 1.6em; text-align: center; border-radius: 6px; color: #fff; margin-right: 4px; }
+        .qp-ia b.o { background: #2f6fc0; } .qp-ia b.x { background: #cf3f3c; }
+        .qp-empty { padding: 14px 4px; color: #8a7440; font-size: .92rem; }
+
+        .g-guide { max-width: 1080px; margin: 18px auto 0; padding: 0 16px; }
+        .g-guide-in { background: #fffdf6; border: 1px solid #ecdcae; border-radius: 14px; padding: 22px 26px 18px; font-size: .95rem; line-height: 1.8; }
+        .g-guide h2 { margin: 0 0 8px; font-size: 1.22rem; color: #5a4300; }
+        .g-guide h3 { margin: 20px 0 6px; padding-left: 10px; border-left: 4px solid #e8cf73; font-size: 1.02rem; color: #5a4300; }
+        .g-guide p { margin: 6px 0; } .g-guide ul { margin: 6px 0; padding-left: 1.3em; }
+        .g-guide dt { margin-top: 10px; font-weight: 700; color: #5a4300; } .g-guide dd { margin: 2px 0 0; }
+        .g-foot { text-align: center; color: #8a7440; font-size: .8rem; padding: 26px 0 30px; }
+
+        @media (max-width: 860px) {
+            .qp-main { grid-template-columns: 1fr; }
+        }
+        @media (max-width: 640px) {
+            .g-top-in { padding: 10px 10px; gap: 6px; flex-wrap: wrap; }
+            .g-title { font-size: 1.08rem; } .g-title small { display: none; }
+            .qp-main, .qp-past, .g-guide { padding: 0 8px; }
+            .qp-card { padding: 16px 16px 16px; }
+            .qp-q { font-size: 1.3rem; }
+            .qp-btn { height: 80px; font-size: 2.2rem; }
+            .qp-past-in, .g-guide-in { padding: 16px 14px; }
+        }
+    </style>
+</head>
+<body class="tool-page quiz-page">
+    <header class="g-top">
+        <div class="g-top-in">
+            <h1 class="g-title">💡 오늘의 상식 퀴즈 <small>하루 한 문제 O/X</small></h1>
+            <a class="g-home" href="index.html">← 홈으로</a>
+            <span class="g-brand">WowEzBox</span>
+        </div>
+    </header>
+
+    <main class="qp-main" id="quizPage">
+        <section class="qp-card" id="qpToday" aria-live="polite">
+            <p class="qp-meta">불러오는 중...</p>
+        </section>
+        <aside class="qp-side">
+            <div class="qp-box">
+                <h2>내 기록</h2>
+                <div class="qp-record" id="qpRecord"></div>
+            </div>
+            <div class="qp-box">
+                <h2>어떻게 해요?</h2>
+                <ul class="qp-rules">
+                    <li>문장이 맞으면 <b>O</b>, 틀리면 <b>X</b>를 누르세요.</li>
+                    <li>문제는 <b>하루에 하나</b>, 날짜가 바뀌면 새 문제가 나와요. 그날은 누구에게나 같은 문제예요.</li>
+                    <li>하루에 <b>한 번만</b> 답할 수 있어요. 매일 맞히면 🔥 연속 정답이 쌓여요.</li>
+                    <li>홈 화면의 퀴즈 칸에서 풀어도 같은 기록이에요.</li>
+                </ul>
+            </div>
+        </aside>
+    </main>
+
+    <section class="qp-past" aria-labelledby="qpPastTitle">
+        <div class="qp-past-in">
+            <h2 id="qpPastTitle">📚 지난 문제 모음</h2>
+            <div class="qp-chips" id="qpChips"></div>
+            <ul class="qp-list" id="qpList"></ul>
+        </div>
+    </section>
+
+    <section class="g-guide" aria-labelledby="gGuideTitle">
+        <div class="g-guide-in">
+            <h2 id="gGuideTitle">하루 1분, 상식이 쌓이는 O/X 퀴즈</h2>
+            <p>WowEzBox의 <b>오늘의 상식 퀴즈</b>는 하루에 한 문제씩 나오는 O/X 퀴즈예요. 문장을 읽고 맞는지 틀린지만 고르면 돼서 1분이면 충분해요. 답을 고르면 바로 정답과 함께 <b>왜 그런지</b> 쉬운 설명이 나와요. 지나간 문제는 아래 <b>지난 문제 모음</b>에 쌓여서 언제든 다시 볼 수 있어요.</p>
+
+            <h3>어떤 문제가 나오나요?</h3>
+            <ul>
+                <li><b>🔬 과학</b> — 하늘·우주·물·빛처럼 생활 속에서 궁금했던 과학 이야기</li>
+                <li><b>🐾 동물</b> — 알고 나면 더 재미있는 동물들의 비밀</li>
+                <li><b>✏️ 우리말</b> — 자주 헷갈리는 맞춤법과 바른 표기</li>
+                <li><b>📜 역사</b> — 꼭 알아 두면 좋은 우리 역사 상식</li>
+                <li><b>🏠 생활</b> — 부엌·안전·보관처럼 바로 써먹는 생활 지식</li>
+                <li><b>💪 몸 건강</b> — 우리 몸에 대해 잘못 알려진 이야기 바로잡기</li>
+                <li><b>🌏 세계</b> — 나라·수도·지리 상식</li>
+            </ul>
+            <p>문제는 시간이 지나도 바뀌지 않는 사실로만 만들었어요. 흔히 잘못 알려진 이야기(예: 금붕어의 기억력은 3초?)를 바로잡는 문제도 자주 나와요.</p>
+
+            <h3>자주 묻는 질문</h3>
+            <dl>
+                <dt>문제는 언제 바뀌나요?</dt>
+                <dd>한국 시간으로 밤 12시에 날짜가 바뀌면 새 문제가 나와요. 남은 시간은 답을 고른 뒤 화면에 보여요.</dd>
+                <dt>틀리면 다시 풀 수 있나요?</dt>
+                <dd>오늘의 문제는 하루에 한 번만 답할 수 있어요. 대신 정답과 설명을 바로 보여 드려요.</dd>
+                <dt>연속 정답은 어떻게 세나요?</dt>
+                <dd>날마다 이어서 맞히면 하루씩 늘어나요. 틀리거나 하루를 건너뛰면 처음부터 다시 세요.</dd>
+                <dt>내 기록은 어디에 저장되나요?</dt>
+                <dd>지금 쓰는 기기의 브라우저에만 저장돼요. 서버로 보내지 않아서 로그인이 필요 없어요. 다른 기기에서는 기록이 따로 쌓여요.</dd>
+            </dl>
+        </div>
+    </section>
+
+    <footer class="g-foot">Copyright © 2026 WowEzBox<img src="apple-touch-icon.png" alt="" aria-hidden="true" width="15" height="15" style="width:15px;height:15px;margin-left:4px;vertical-align:-2px;border-radius:3px">. All rights reserved. · <a href="privacy.html" style="color:inherit">개인정보처리방침</a></footer>
+
+    <script src="quiz-data.js"></script>
+    <script src="quiz.js"></script>
+</body>
+</html>

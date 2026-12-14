@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <script src="lang.js"></script>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <title>Daily Trivia Quiz – One True-or-False Question a Day · WowEzBox</title>
+    <meta name="description" content="A new true-or-false trivia question every day: science, animals, Korea, history, everyday life, health and the world. Instant answers with explanations, streaks and an archive of past questions. Free, no sign-up.">
+    <!-- 2026-12-14: 검색·공유용 정보 -->
+    <link rel="canonical" href="https://wowezbox.com/quiz-en.html">
+    <link rel="alternate" hreflang="ko" href="https://wowezbox.com/quiz.html">
+    <link rel="alternate" hreflang="en" href="https://wowezbox.com/quiz-en.html">
+    <link rel="alternate" hreflang="x-default" href="https://wowezbox.com/quiz.html">
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="WowEzBox">
+    <meta property="og:locale" content="en_US">
+    <meta property="og:title" content="Daily Trivia Quiz – One True-or-False Question a Day · WowEzBox">
+    <meta property="og:description" content="A new true-or-false trivia question every day, with explanations, streaks and past questions. Free.">
+    <meta property="og:url" content="https://wowezbox.com/quiz-en.html">
+    <meta property="og:image" content="https://wowezbox.com/og-image.jpg">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta name="twitter:card" content="summary_large_image">
+    <script type="application/ld+json">{"@context": "https://schema.org", "@type": "WebApplication", "name": "Daily Trivia Quiz", "url": "https://wowezbox.com/quiz-en.html", "description": "A new true-or-false trivia question every day with answers, explanations, streaks and an archive of past questions.", "applicationCategory": "EducationalApplication", "operatingSystem": "Any", "inLanguage": "en", "browserRequirements": "Requires JavaScript", "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}}</script>
+    <link rel="icon" href="favicon.ico">
+    <link rel="apple-touch-icon" href="apple-touch-icon.png">
+    <style>
+        /* 2026-12-14 Daily Trivia Quiz page (same light yellow as the home quiz box) */
+        * { box-sizing: border-box; }
+        body { margin: 0; background: #fbf7e9; color: #3b2e0c; font-family: "Segoe UI", "Noto Sans KR", "Malgun Gothic", sans-serif; }
+        .g-top { background: linear-gradient(160deg, #fff3c2, #ffe68f); border-bottom: 1px solid #e8cf73; }
+        .g-top-in { max-width: 1080px; margin: 0 auto; padding: 12px 16px; display: flex; align-items: center; gap: 10px; }
+        .g-title { margin: 0; font-size: 1.25rem; font-weight: 800; color: #5a4300; }
+        .g-title small { font-size: .78rem; font-weight: 600; color: #8a7440; margin-left: 6px; }
+        .g-home { margin-left: auto; flex: none; font-size: .85rem; font-weight: 700; color: #6a4d00; text-decoration: none; border: 1px solid #cfae4a; background: rgba(255,255,255,.6); border-radius: 999px; padding: 5px 12px; }
+        .g-home:hover { background: #6a4d00; color: #fff8dc; }
+        .g-brand { flex: none; font-weight: 800; color: #6a4d00; font-size: .95rem; }
+        .lang-switch.ls-inbar { margin-left: 0 !important; }
+
+        .qp-main { max-width: 1080px; margin: 18px auto 0; padding: 0 16px; display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 18px; align-items: start; }
+        .qp-card { background: radial-gradient(110% 60% at 100% 0%, rgba(255,255,255,.75), transparent 60%), linear-gradient(160deg, #fffbe8 0%, #fff3c2 50%, #ffe68f 100%);
+                   border: 1px solid #e8cf73; border-radius: 16px; padding: 22px 26px 20px; box-shadow: 0 6px 20px rgba(140,110,20,.12); }
+        .qp-meta { display: flex; flex-wrap: wrap; gap: 8px 14px; margin: 0 0 10px; font-size: .9rem; color: #8a7440; }
+        .qp-cat { font-weight: 700; color: #6a4d00; }
+        .qp-no { margin-left: auto; }
+        .qp-q { margin: 6px 0 20px; font-size: 1.65rem; line-height: 1.45; font-weight: 800; color: #3b2e0c; word-break: keep-all; min-height: 2.9em; }
+        .qp-btns { display: flex; gap: 14px; }
+        .qp-btn { flex: 1; height: 96px; border: 0; border-radius: 16px; cursor: pointer; color: #fff; font: 900 2.6rem/1 "Arial Rounded MT Bold", Arial, sans-serif; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; box-shadow: 0 4px 0 rgba(0,0,0,.22); transition: transform .08s, filter .15s; }
+        .qp-btn small { font: 700 .85rem/1 "Noto Sans KR", sans-serif; opacity: .9; }
+        .qp-btn:hover { filter: brightness(1.08); } .qp-btn:active { transform: translateY(2px); box-shadow: none; }
+        .qp-o { background: linear-gradient(#4a90e2, #2f6fc0); } .qp-x { background: linear-gradient(#ef6461, #cf3f3c); }
+        /* 연속 정답 칭찬 (5·10·15·20·25·30일) */
+        .qp-cheer { margin: 0 0 12px; padding: 14px 18px; border-radius: 12px; text-align: center; background: radial-gradient(circle at 50% 30%, #fffdf0 0%, #fff1b0 60%, #ffd75e 100%); border: 1px solid #f0c64a; box-shadow: 0 4px 14px rgba(200,140,10,.2); }
+        .qp-cheer b { display: block; font-size: 1.3rem; color: #a0430a; margin-bottom: 4px; }
+        .qp-cheer span { font-size: 1rem; color: #5a4300; line-height: 1.6; word-break: keep-all; }
+        .qp-cheer.lv3 b, .qp-cheer.lv4 b { font-size: 1.45rem; }
+        .qp-cheer.lv5 b, .qp-cheer.lv6 b { font-size: 1.6rem; color: #b8320a; }
+        .qp-cheer.lv6 { background: radial-gradient(circle at 50% 30%, #fffbe0 0%, #ffe27a 55%, #f5b52a 100%); }
+        .qp-tip { margin: 12px 0 0; font-size: .85rem; color: #8a7440; text-align: center; }
+        .qp-res { background: #fffffb; border: 1px solid #ecd98f; border-radius: 12px; padding: 14px 18px; }
+        .qp-verdict { margin: 0 0 6px; font-size: 1.25rem; font-weight: 800; }
+        .qp-res.ok .qp-verdict { color: #1f6fc0; } .qp-res.ng .qp-verdict { color: #c63b38; }
+        .qp-ans { font-size: .92rem; font-weight: 600; color: #6b5a2c; margin-left: 6px; }
+        .qp-exp { margin: 0; font-size: 1.02rem; line-height: 1.75; word-break: keep-all; }
+        .qp-next { margin: 12px 0 0; text-align: center; color: #8a7440; font-size: .92rem; }
+        .qz-pop { animation: qzPop .35s ease-out; } @keyframes qzPop { 0% { transform: scale(.95); opacity: 0; } 100% { transform: none; opacity: 1; } }
+
+        .qp-side { display: flex; flex-direction: column; gap: 14px; }
+        .qp-box { background: #fffdf6; border: 1px solid #ecdcae; border-radius: 14px; padding: 16px 18px; }
+        .qp-box h2 { margin: 0 0 10px; font-size: 1.02rem; color: #5a4300; }
+        .qp-record { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; text-align: center; }
+        .qp-record div { background: #fff6d6; border-radius: 10px; padding: 10px 4px; }
+        .qp-record b { display: block; font-size: 1.12rem; color: #3b2e0c; white-space: nowrap; }
+        .qp-record span { font-size: .76rem; color: #8a7440; }
+        .qp-rules { margin: 0; padding-left: 1.2em; font-size: .9rem; line-height: 1.7; }
+
+        .qp-past { max-width: 1080px; margin: 18px auto 0; padding: 0 16px; }
+        .qp-past-in { background: #fffdf6; border: 1px solid #ecdcae; border-radius: 14px; padding: 18px 22px; }
+        .qp-past h2 { margin: 0 0 10px; font-size: 1.15rem; color: #5a4300; }
+        .qp-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
+        .qp-chip { border: 1px solid #e2c766; background: #fff; color: #6a4d00; border-radius: 999px; padding: 5px 12px; font: 600 .85rem/1.2 inherit; cursor: pointer; }
+        .qp-chip.on { background: #6a4d00; border-color: #6a4d00; color: #fff8dc; }
+        .qp-list { list-style: none; margin: 0; padding: 0; }
+        .qp-item { border-top: 1px solid #f0e4bd; }
+        .qp-item summary { list-style: none; cursor: pointer; display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; padding: 11px 4px; }
+        .qp-item summary::-webkit-details-marker { display: none; }
+        .qp-item summary::after { content: "Show answer ▾"; margin-left: auto; font-size: .78rem; color: #a08a52; }
+        .qp-item details[open] summary::after { content: "Hide ▴"; }
+        .qp-d { font-size: .8rem; color: #8a7440; min-width: 4.6em; }
+        .qp-c { font-size: .78rem; color: #6a4d00; background: #fff3c2; border-radius: 6px; padding: 1px 7px; }
+        .qp-mine { font-size: .72rem; font-weight: 700; border-radius: 6px; padding: 1px 6px; }
+        .qp-mine.ok { background: #e3efff; color: #1f6fc0; } .qp-mine.ng { background: #fde6e5; color: #c63b38; }
+        .qp-iq { order: 2; flex-basis: 100%; font-weight: 700; font-size: 1rem; word-break: keep-all; }
+        .qp-ia { margin: 0 4px 12px; padding: 10px 12px; background: #fffbea; border-radius: 10px; line-height: 1.7; font-size: .93rem; word-break: keep-all; }
+        .qp-ia b { display: inline-block; min-width: 1.6em; text-align: center; border-radius: 6px; color: #fff; margin-right: 4px; }
+        .qp-ia b.o { background: #2f6fc0; } .qp-ia b.x { background: #cf3f3c; }
+        .qp-empty { padding: 14px 4px; color: #8a7440; font-size: .92rem; }
+
+        .g-guide { max-width: 1080px; margin: 18px auto 0; padding: 0 16px; }
+        .g-guide-in { background: #fffdf6; border: 1px solid #ecdcae; border-radius: 14px; padding: 22px 26px 18px; font-size: .95rem; line-height: 1.8; }
+        .g-guide h2 { margin: 0 0 8px; font-size: 1.22rem; color: #5a4300; }
+        .g-guide h3 { margin: 20px 0 6px; padding-left: 10px; border-left: 4px solid #e8cf73; font-size: 1.02rem; color: #5a4300; }
+        .g-guide p { margin: 6px 0; } .g-guide ul { margin: 6px 0; padding-left: 1.3em; }
+        .g-guide dt { margin-top: 10px; font-weight: 700; color: #5a4300; } .g-guide dd { margin: 2px 0 0; }
+        .g-foot { text-align: center; color: #8a7440; font-size: .8rem; padding: 26px 0 30px; }
+
+        @media (max-width: 860px) {
+            .qp-main { grid-template-columns: 1fr; }
+        }
+        @media (max-width: 640px) {
+            .g-top-in { padding: 10px 10px; gap: 6px; flex-wrap: wrap; }
+            .g-title { font-size: 1.08rem; } .g-title small { display: none; }
+            .qp-main, .qp-past, .g-guide { padding: 0 8px; }
+            .qp-card { padding: 16px 16px 16px; }
+            .qp-q { font-size: 1.3rem; }
+            .qp-btn { height: 80px; font-size: 2.2rem; }
+            .qp-past-in, .g-guide-in { padding: 16px 14px; }
+        }
+    </style>
+</head>
+<body class="tool-page quiz-page">
+    <header class="g-top">
+        <div class="g-top-in">
+            <h1 class="g-title">💡 Daily Trivia Quiz <small>One true-or-false question a day</small></h1>
+            <a class="g-home" href="index-en.html">← Home</a>
+            <span class="g-brand">WowEzBox</span>
+        </div>
+    </header>
+
+    <main class="qp-main" id="quizPage">
+        <section class="qp-card" id="qpToday" aria-live="polite">
+            <p class="qp-meta">Loading...</p>
+        </section>
+        <aside class="qp-side">
+            <div class="qp-box">
+                <h2>My record</h2>
+                <div class="qp-record" id="qpRecord"></div>
+            </div>
+            <div class="qp-box">
+                <h2>How it works</h2>
+                <ul class="qp-rules">
+                    <li>Tap <b>O</b> if the statement is true, <b>X</b> if it's false.</li>
+                    <li>There's <b>one question a day</b>. A new one appears at midnight Korea time, and everyone gets the same question.</li>
+                    <li>You can answer <b>once</b> a day. Get it right every day to build your 🔥 streak.</li>
+                    <li>Answering in the quiz box on the home page counts too.</li>
+                </ul>
+            </div>
+        </aside>
+    </main>
+
+    <section class="qp-past" aria-labelledby="qpPastTitle">
+        <div class="qp-past-in">
+            <h2 id="qpPastTitle">📚 Past questions</h2>
+            <div class="qp-chips" id="qpChips"></div>
+            <ul class="qp-list" id="qpList"></ul>
+        </div>
+    </section>
+
+    <section class="g-guide" aria-labelledby="gGuideTitle">
+        <div class="g-guide-in">
+            <h2 id="gGuideTitle">One minute a day, one new fact</h2>
+            <p>WowEzBox's <b>Daily Trivia Quiz</b> serves up one true-or-false question every day. Read the statement, decide whether it's true or false, and you're done in about a minute. As soon as you answer, you'll see the correct answer and a short, easy explanation of <b>why</b>. Earlier questions stay in the <b>Past questions</b> list, so you can look back anytime.</p>
+
+            <h3>What kinds of questions?</h3>
+            <ul>
+                <li><b>🔬 Science</b> — the sky, space, water, light and other everyday wonders</li>
+                <li><b>🐾 Animals</b> — surprising facts about the animal world</li>
+                <li><b>🇰🇷 Korea</b> — Korean culture, food, language and places</li>
+                <li><b>📜 History</b> — key moments, mostly from Korean history</li>
+                <li><b>🏠 Life</b> — kitchen, safety and storage know-how you can use right away</li>
+                <li><b>💪 Health</b> — common myths about the human body, set straight</li>
+                <li><b>🌏 World</b> — countries, capitals and geography</li>
+            </ul>
+            <p>Every question is based on facts that don't go out of date, and many of them bust popular myths (does a goldfish really have a three-second memory?).</p>
+
+            <h3>FAQ</h3>
+            <dl>
+                <dt>When does the question change?</dt>
+                <dd>At midnight Korea time (UTC+9). After you answer, a countdown shows how long until the next one.</dd>
+                <dt>Can I try again if I get it wrong?</dt>
+                <dd>Each day's question can be answered once, but you'll see the answer and explanation right away.</dd>
+                <dt>How does the streak work?</dt>
+                <dd>It goes up by one each day you answer correctly. A wrong answer or a skipped day starts it over.</dd>
+                <dt>Where is my record saved?</dt>
+                <dd>Only in this browser on this device. Nothing is sent to a server, so no sign-up is needed. Other devices keep their own record.</dd>
+            </dl>
+        </div>
+    </section>
+
+    <footer class="g-foot">Copyright © 2026 WowEzBox<img src="apple-touch-icon.png" alt="" aria-hidden="true" width="15" height="15" style="width:15px;height:15px;margin-left:4px;vertical-align:-2px;border-radius:3px">. All rights reserved. · <a href="privacy-en.html" style="color:inherit">Privacy Policy</a></footer>
+
+    <script src="quiz-data.js"></script>
+    <script src="quiz.js"></script>
+</body>
+</html>

@@ -297,21 +297,9 @@
                 <a href="https://www.exchangerate-api.com" target="_blank" rel="noopener noreferrer">Rates By Exchange Rate API</a>
             </div>
         </div>
-        <!-- 오른쪽 위 2칸 합침: 단위 환산 (units.js, tools.css) -->
-        <div class="ad-banner unit-widget" id="unit-widget" aria-label="단위 환산">
-            <h3 class="uc-title">단위 환산</h3>
-            <select id="uc-pair" class="uc-select" aria-label="환산할 단위"></select>
-            <label class="uc-in">
-                <input type="text" id="uc-a" value="1" inputmode="decimal" autocomplete="off" aria-label="첫째 단위 값">
-                <span class="uc-unit" id="uc-a-unit">평(py)</span>
-            </label>
-            <div class="uc-link" aria-hidden="true"><svg viewBox="0 0 10 10" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"><path d="M3 1v8M1 3l2-2 2 2M7 9V1M5 7l2 2 2-2"/></svg></div>
-            <label class="uc-in">
-                <input type="text" id="uc-b" inputmode="decimal" autocomplete="off" aria-label="둘째 단위 값">
-                <span class="uc-unit" id="uc-b-unit">제곱미터(㎡)</span>
-            </label>
-            <div class="uc-hint" id="uc-hint"></div>
-        </div>
+        <!-- 2026-12-14: 오른쪽 위 2칸 합침: 오늘의 상식 퀴즈 (quiz.js, quiz-data.js). 예전 단위 환산 칸은 도구 모음·units.html로
+             되돌리려면 이 줄 대신 예전 단위 환산 칸을 넣고, 맨 아래 quiz 스크립트 두 줄을 units.js 줄로 -->
+        <div class="ad-banner quiz-widget" id="quiz-widget" aria-label="오늘의 상식 퀴즈"></div>
         <!-- 바로가기: 구글 · 네이버 · 유튜브 · 빙 (tools.css) -->
         <nav class="ad-banner quick-links" aria-label="바로가기">
             <h3 class="ql-title">바로가기</h3>
@@ -326,6 +314,7 @@
         <!-- 2026-11-15: 생활 도구 (폰에서만 보임, PC는 안내 박스의 "생활 도구" 막대) -->
         <nav class="ad-banner tools-widget" aria-label="생활정보도구">
             <h3 class="ql-title">생활정보도구</h3>   <!-- 2026-12-10: 생활 도구 → 생활정보도구 -->
+            <a class="gw-item tw-item" href="units.html" target="_blank" rel="noopener"><svg class="gw-board" viewBox="0 0 40 40" aria-hidden="true"><rect width="40" height="40" rx="7" fill="#1f5fae"/><rect x="5" y="14" width="30" height="12" rx="2.5" fill="#eaf5ff" transform="rotate(-20 20 20)"/><g stroke="#1f5fae" stroke-width="1.4" stroke-linecap="round" transform="rotate(-20 20 20)"><path d="M10 14v5M15 14v3M20 14v5M25 14v3M30 14v5"/></g></svg><span class="gw-text"><b>단위 환산</b><small>평·㎡, 인치·cm, 파운드·kg, 화씨·섭씨</small></span><span class="gw-go" aria-hidden="true">›</span></a>   <!-- 2026-12-14: 홈 단위 환산 칸이 퀴즈로 바뀌어 다시 넣음 -->
             <a class="gw-item tw-item" href="calc.html" target="_blank" rel="noopener"><svg class="gw-board" viewBox="0 0 40 40" aria-hidden="true"><rect width="40" height="40" rx="7" fill="#2e3440"/><rect x="8" y="5" width="24" height="30" rx="4" fill="#f7f3ea"/><rect x="11" y="8" width="18" height="7" rx="1.5" fill="#1c2027"/><text x="27.5" y="13.6" text-anchor="end" font-size="5.5" font-weight="800" fill="#ffc861" font-family="Arial,sans-serif">1,234</text><g fill="#5b6478"><rect x="11" y="18" width="5" height="4" rx="1"/><rect x="17.5" y="18" width="5" height="4" rx="1"/><rect x="11" y="24" width="5" height="4" rx="1"/><rect x="17.5" y="24" width="5" height="4" rx="1"/><rect x="11" y="30" width="5" height="3" rx="1"/><rect x="17.5" y="30" width="5" height="3" rx="1"/></g><rect x="24" y="18" width="5" height="15" rx="1" fill="#ffb938"/></svg><span class="gw-text"><b>계산기 · 공학용</b><small>계산 기록·천 단위 쉼표·한글 금액</small></span><span class="gw-go" aria-hidden="true">›</span></a>
             <a class="gw-item tw-item" href="age.html" target="_blank" rel="noopener"><svg class="gw-board" viewBox="0 0 40 40" aria-hidden="true"><rect width="40" height="40" rx="7" fill="#2c7a7a"/><rect x="7" y="8" width="26" height="25" rx="4" fill="#fffaf0"/><rect x="7" y="8" width="26" height="8" rx="4" fill="#f07a52"/><rect x="7" y="13" width="26" height="3" fill="#f07a52"/><path d="M13 5.5v5M27 5.5v5" stroke="#fffaf0" stroke-width="2.2" stroke-linecap="round"/><text x="20" y="29.5" text-anchor="middle" font-size="11" font-weight="800" fill="#1f5a5a" font-family="Arial,sans-serif">D</text></svg><span class="gw-text"><b>만 나이 · D-day</b><small>만 나이, D-day, 100일 계산</small></span><span class="gw-go" aria-hidden="true">›</span></a>
             <a class="gw-item tw-item" href="severance.html" target="_blank" rel="noopener"><svg class="gw-board" viewBox="0 0 40 40" aria-hidden="true"><rect width="40" height="40" rx="7" fill="#a8874b"/><path d="M15 12.5v-2.6a2.4 2.4 0 0 1 2.4-2.4h5.2a2.4 2.4 0 0 1 2.4 2.4v2.6" fill="none" stroke="#f6ecd2" stroke-width="2.2" stroke-linecap="round"/><rect x="6" y="12.5" width="28" height="19" rx="3.5" fill="#f6ecd2"/><path d="M6 20.5h28" stroke="#a8874b" stroke-width="1.6"/><rect x="17" y="17.6" width="6" height="5.6" rx="1.4" fill="#ffd166" stroke="#7a5a1c" stroke-width="1"/></svg><span class="gw-text"><b>퇴직금 계산기</b><small>입사일·근무일·월급으로 예상 퇴직금</small></span><span class="gw-go" aria-hidden="true">›</span></a>
@@ -409,7 +398,8 @@
     <script src="lotto-last.js?v=12"></script>
     <script src="weather.js?v=13"></script>
     <script src="fx.js?v=2"></script>
-    <script src="units.js?v=3"></script>
+    <script src="quiz-data.js"></script>   <!-- 2026-12-14 오늘의 상식 퀴즈 (예전 units.js?v=3 자리) -->
+    <script src="quiz.js"></script>
         
     <script src="stock.js?v=4"></script>
     <!-- 2026-12-11: 홈 우편번호 칸을 뺌 → postal.js는 tools.html에서 씀 -->
@@ -461,7 +451,7 @@
     <script>
     (function () {
         var EN = document.documentElement.lang === "en";
-        var TOOL_RE = /\/(tools|units|age|severance|charcount|loan|wage|salary|fx|percent|timer|calc|worldtime|memo)(-en)?\.html$/i;
+        var TOOL_RE = /\/(tools|units|age|severance|charcount|loan|wage|salary|fx|percent|timer|calc|worldtime|memo|quiz)(-en)?\.html$/i;
         var fromTool = false;
         try { var r = document.referrer ? new URL(document.referrer) : null; fromTool = !!(r && r.origin === location.origin && TOOL_RE.test(r.pathname)); } catch (e) {}
         if (!fromTool && window.name !== "toolsWin") return;
