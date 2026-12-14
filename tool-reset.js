@@ -6,6 +6,7 @@ window.T = window.T || function (ko) { return ko; };   /* lang.js가 없어도 �
    - 퇴직금·시급·연봉 실수령액: 결과 칸 아래 (원래 있던 "모두 지우기/처음으로"와 같은 일)
    - 글자 수·대출 이자: 결과 칸 아래 (HTML에 적힌 처음 값으로 = 12-12 22:5x부터 빈칸)
    - 퍼센트: 결과 칸 아래 (원래 "처음으로" 단추는 숨김)
+   - 단위 환산: 환산 칸 아래 (2026-12-14). 두 숫자 칸을 비우고 위 칸에 커서, 고른 단위는 그대로
    각 도구 페이지에서 도구 js 다음에 <script src="tool-reset.js"></script> 한 줄. 되돌리려면 그 줄만 빼기
    ===================================================================== */
 (function () {
@@ -61,6 +62,18 @@ window.T = window.T || function (ko) { return ko; };   /* lang.js가 없어도 �
         card.appendChild(row);
     }
     function sectionOf(id) { var el = $(id); return el ? el.closest("section") : null; }
+
+    /* 단위 환산 (2026-12-14): 두 숫자 칸 비우기 → 위 칸에 커서. 고른 단위는 그대로 */
+    if ($("uc-a") && $("uc-b") && $("unit-widget")) {
+        var uw = $("unit-widget"), ua = $("uc-a");
+        var note = uw.querySelector(".tp-note");
+        addButton(uw, uw, function () {
+            ua.value = ""; fire(ua);
+            $("uc-b").value = "";
+        }, ua);
+        if (note) uw.appendChild(note);          // 안내 글은 단추 아래로
+        return;
+    }
 
     /* 만 나이 · D-day: 칸마다 */
     if ($("age-birth")) {
