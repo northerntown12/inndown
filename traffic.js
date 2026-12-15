@@ -105,6 +105,16 @@
         "  .trf-zoom button { width: 40px; height: 40px; }",
         "  .trf-dlg-f { font-size: 10.5px; padding: 6px 12px calc(6px + env(safe-area-inset-bottom)); } .trf-dlg-f > * { white-space: nowrap; } .trf-long { display: none; }",
         "}",
+        /* 2026-12-15: 폰을 가로로 돌렸을 때도 화면 가득 (지도 왼쪽 · 범례 오른쪽, 닫기 버튼 항상 보이게) */
+        "@media (hover: none) and (pointer: coarse) and (max-height: 520px) {",
+        "  .trf-modal { padding: 0; height: 100vh; height: 100dvh; }",
+        "  .trf-dlg { width: 100%; height: 100%; border-radius: 0; box-shadow: none; }",
+        "  .trf-dlg-h { padding: 4px 10px 4px 14px; } .trf-dlg-h h3 { font-size: 15px; } .trf-x { width: 34px; height: 34px; }",
+        "  .trf-dlg-s { flex: 0 0 230px; font-size: 12px; gap: 6px; padding: 8px 10px; }",
+        "  .trf-dlg-f { font-size: 10px; padding: 3px 12px calc(3px + env(safe-area-inset-bottom)); } .trf-dlg-f > * { white-space: nowrap; } .trf-long { display: none; }",
+        "  .trf-zoom { top: 6px; } .trf-zoom button { width: 36px; height: 36px; }",
+        "}",
+        ".trf-zoom .trf-fit { white-space: nowrap; letter-spacing: -0.5px; }",
         /* 폰: 칸 위에 탭 자리 만들기 */
         "@media (max-width: 768px), (hover: none) and (max-width: 1000px) {",
         "  .trf-host { margin-top: 26px !important; }",
