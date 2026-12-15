@@ -1,6 +1,6 @@
 /* =====================================================================
    traffic.js — 홈 날씨 칸 위 [☀️ 날씨 | 🚗 고속도로] 탭 (2026-12-14, 한국어 홈만)
-   - 🚗 고속도로: 내비게이션처럼 — 상행·하행을 진행 방향 오른쪽 두 줄로, 흰 테두리 도로 + 소통 색
+   - 🚗 고속도로: 내비게이션처럼 — 상행·하행을 진행 방향 오른쪽 두 줄로, 흰 테두리 도로 + 교통 상황 색
      (🟢 원활 80km/h↑ · 🟡 서행 40~80 · 🔴 정체 40 미만 · 회색 정보 없음), 고속도로 번호 표지, 주요 도시 이름
    - 지도를 누르거나 [크게 ⤢] → 큰 지도 (＋/－·끌어서 이동·마우스 휠), 정체 구간 전체 목록
    - 데이터: 한국도로공사 고속도로 공공데이터 포털(data.ex.co.kr) → Cloudflare Worker(worker-traffic.js)가 5분마다 받아 둠
@@ -73,6 +73,8 @@
         ".trf-foot a { color: inherit; }",
         ".trf-msg { margin: auto; font-size: 12px; color: #6a7686; text-align: center; line-height: 1.5; }",
         /* 번호 표지 · 도시 이름 */
+        ".trf-head h3 { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .trf-head .trf-time, .trf-head .trf-big { flex: none; }",
+        ".trf-head .trf-time { display: none; } .trf-head h3 { margin-right: auto; }",   /* 2026-12-15: PC 작은 칸은 좁아서 시각은 아래 줄로 */
         ".trf-svg text { font-family: 'Noto Sans KR', 'Malgun Gothic', Arial, sans-serif; }",
         /* 큰 지도 */
         ".trf-modal { position: fixed; inset: 0; z-index: 2147482500; background: rgba(15, 23, 35, .55); display: flex; align-items: center; justify-content: center; padding: 12px; }",
@@ -119,6 +121,7 @@
         "@media (max-width: 768px), (hover: none) and (max-width: 1000px) {",
         "  .trf-host { margin-top: 26px !important; }",
         "  .wx-tab { font-size: 12.5px; height: 24px; padding: 5px 12px 6px; } .wx-tabs { top: -24px; left: 8px; }",
+        "  .trf-head .trf-time { display: inline; } .trf-head h3 { margin-right: 0; } .trf-ftime { display: none; }",
         "  .trf-head h3 { font-size: 15px; } .trf-time { font-size: 11px; } .trf-side { font-size: 12.5px; } .trf-foot { font-size: 10.5px; } .trf-big { font-size: 11.5px; padding: 4px 8px; }",
         "}"
     ].join("\n");
@@ -143,9 +146,9 @@
     panel.className = "trf-panel";
     panel.setAttribute("role", "tabpanel");
     panel.innerHTML =
-        '<div class="trf-head"><h3>🚗 전국 고속도로 소통</h3><span class="trf-time"></span><button type="button" class="trf-big" title="큰 지도로 보기">크게 ⤢</button></div>' +
+        '<div class="trf-head"><h3 title="전국 고속도로 교통 현황">🚗 고속도로 교통 현황</h3><span class="trf-time"></span><button type="button" class="trf-big" title="큰 지도로 보기">크게 ⤢</button></div>' +
         '<div class="trf-body"><p class="trf-msg">불러오는 중...</p></div>' +
-        '<div class="trf-foot"><span>5분마다 새로 고침</span><a href="https://data.ex.co.kr/" target="_blank" rel="noopener noreferrer">출처: 한국도로공사</a></div>';
+        '<div class="trf-foot"><span><span class="trf-ftime"></span>5분마다 새로 고침</span><a href="https://data.ex.co.kr/" target="_blank" rel="noopener noreferrer">출처: 한국도로공사</a></div>';
     square.appendChild(panel);
 
     var timer = null, lastData = null, lastAt = 0;
@@ -216,13 +219,14 @@
     function render(d) {
         var body = panel.querySelector(".trf-body");
         panel.querySelector(".trf-time").textContent = timeText(d);
+        var ft = panel.querySelector(".trf-ftime"); if (ft) ft.textContent = timeText(d) ? timeText(d) + " · " : "";
         var h = body.clientHeight || 200, w = Math.round(h * MAP.W / MAP.H), sc = h / MAP.H;
         var side = '<div class="trf-side">' + legendHTML(d);
         if (d.c && d.c.length) side += '<div class="trf-jam-t">🔴 정체 구간</div><ul class="trf-jams">' + d.c.slice(0, 5).map(jamItem).join("") + "</ul>";
         else side += '<div class="trf-ok">👍 지금 정체 구간이 없어요</div>';
         side += "</div>";
         body.innerHTML =
-            '<div class="trf-mapbox" style="width:' + w + 'px" title="눌러서 크게 보기"><svg class="trf-svg" viewBox="0 0 ' + MAP.W + " " + MAP.H + '" role="img" aria-label="전국 고속도로 소통 지도">' +
+            '<div class="trf-mapbox" style="width:' + w + 'px" title="눌러서 크게 보기"><svg class="trf-svg" viewBox="0 0 ' + MAP.W + " " + MAP.H + '" role="img" aria-label="전국 고속도로 교통 현황 지도">' +
             baseSVG() + roadsSVG(d, sc, false) + labelsSVG(d, sc, false) + "</svg></div>" + side;
         trimList();
     }
@@ -262,8 +266,8 @@
         modal = document.createElement("div");
         modal.className = "trf-modal";
         modal.innerHTML =
-            '<div class="trf-dlg" role="dialog" aria-modal="true" aria-label="전국 고속도로 소통 큰 지도">' +
-            '<div class="trf-dlg-h"><h3>🚗 전국 고속도로 소통</h3><span class="trf-time"></span><button type="button" class="trf-x" aria-label="닫기">✕</button></div>' +
+            '<div class="trf-dlg" role="dialog" aria-modal="true" aria-label="전국 고속도로 교통 현황 큰 지도">' +
+            '<div class="trf-dlg-h"><h3>🚗 전국 고속도로 교통 현황</h3><span class="trf-time"></span><button type="button" class="trf-x" aria-label="닫기">✕</button></div>' +
             '<div class="trf-dlg-b"><div class="trf-view"><svg class="trf-svg" preserveAspectRatio="xMidYMid meet"></svg>' +
             '<div class="trf-zoom"><button type="button" data-z="in" aria-label="확대">＋</button><button type="button" data-z="out" aria-label="축소">－</button><button type="button" class="trf-fit" data-z="fit" aria-label="전체 보기">전체</button></div>' +
             '<div class="trf-hint">' + (TOUCH ? "두 손가락으로 벌려 확대 · 끌어서 이동" : "끌어서 이동 · 휠/＋－로 확대") + '</div></div>' +
