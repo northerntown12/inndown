@@ -48,6 +48,8 @@
         "  height: 16px; padding: 0 7px; border-radius: 9px; cursor: pointer; white-space: nowrap; box-shadow: 0 1px 3px rgba(10,40,90,.25); letter-spacing: -0.2px; }",
         ".wx-tab:hover { background: #1d4f91; color: #fff; border-color: #1d4f91; }",
         ".trf-head .wx-tabs { position: static; flex: none; }",
+        /* 2026-12-16 (시안 B 채택): 오른쪽 위 모서리 작은 네모 탭 — "전국도로 / 교통상황" 4글자씩 두 줄 */
+        ".wx-tabs > .wx-tab:not(.on) { height: auto; padding: 3px 5px; border-radius: 6px; line-height: 1.2; text-align: center; white-space: nowrap; font-size: 9.5px; }",
         ".trf-host .trf-head h3 { font-size: 12.5px; letter-spacing: -0.3px; } .trf-host .trf-car, .trf-host .trf-bigt { display: none; } .trf-host .trf-head { gap: 4px; padding-right: 6px; }",   /* PC 작은 칸: 탭 자리 때문에 제목 조금 작게 */
         ".trf-head .wx-tab { height: auto; padding: 3px 6px; font-size: 10px; border-radius: 6px; background: #fff8e6; color: #8a5a00; border-color: #e6c27a; box-shadow: none; }",
         ".trf-head .wx-tab:hover { background: #f0a500; color: #fff; border-color: #f0a500; }",
@@ -74,6 +76,8 @@
         ".trf-more { color: #6a7686; font-size: .92em; }",
         ".trf-ok { color: #1e8a49; font-weight: 700; line-height: 1.35; }",
         ".trf-foot { display: flex; justify-content: space-between; gap: 6px; padding: 3px 10px 6px; font-size: 9.5px; color: #6a7686; }",
+        ".trf-side { overflow: hidden; } .trf-jam-t { cursor: pointer; }",   /* 2026-12-16: 넘친 글씨가 아래 줄과 겹치지 않게 */
+        ".trf-foot > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .trf-foot > a { flex: none; white-space: nowrap; }",
         ".trf-foot a { color: inherit; }",
         ".trf-warn { background: #fff5dc; border: 1px solid #f0c75e; color: #7a5200; border-radius: 6px; padding: 3px 6px; font-size: .92em; line-height: 1.35; word-break: keep-all; }",
         ".trf-warn b { color: #5c3d00; }",
@@ -126,7 +130,7 @@
         ".trf-zoom .trf-fit { white-space: nowrap; letter-spacing: -0.5px; }",
         /* 폰: 칸 위에 탭 자리 만들기 */
         "@media (max-width: 768px), (hover: none) and (max-width: 1000px) {",
-                "  .wx-tab { font-size: 11px; height: 19px; padding: 0 9px; border-radius: 10px; } .wx-tabs { top: 3px; right: 7px; } .trf-head .wx-tab { font-size: 11.5px; padding: 4px 8px; }",
+                "  .wx-tab { font-size: 11px; height: 19px; padding: 0 9px; border-radius: 10px; } .wx-tabs > .wx-tab:not(.on) { font-size: 11px; padding: 4px 7px; } .wx-tabs { top: 3px; right: 7px; } .trf-head .wx-tab { font-size: 11.5px; padding: 4px 8px; }",
         "  .trf-head .trf-time { display: inline; } .trf-head h3 { margin-right: 0; } .trf-ftime { display: none; }",
         "  .trf-host .trf-head h3 { font-size: 15px; letter-spacing: 0; } .trf-host .trf-car, .trf-host .trf-bigt { display: inline; } .trf-host .trf-head { gap: 6px; padding-right: 8px; } .trf-head h3 { font-size: 15px; } .trf-time { font-size: 11px; } .trf-side { font-size: 12.5px; } .trf-foot { font-size: 10.5px; } .trf-big { font-size: 11.5px; padding: 4px 8px; }",
         "}"
@@ -145,8 +149,8 @@
     tabs.setAttribute("role", "tablist");
     /* 2026-12-16: 왼쪽 [날씨|고속도로] 탭 두 개 → 날씨 칸 안 오른쪽 위 작은 탭 하나 "🚗 전국도로교통상황".
        누르면 교통상황, 교통상황에서는 머리줄 [크게] 왼쪽의 "☀️ 날씨"(누르면 날씨로) */
-    var TAB_TRF = "🚗 전국도로교통상황", TAB_WX = "☀️ 날씨";
-    tabs.innerHTML = '<button type="button" class="wx-tab" aria-pressed="false" data-t="trf" title="전국 고속도로 교통상황 보기">' + TAB_TRF + '</button>';
+    var TAB_TRF = "🚗 전국도로교통상황", TAB_WX = "☀️ 날씨", TAB_TRF_HTML = '전국도로<br>교통상황';
+    tabs.innerHTML = '<button type="button" class="wx-tab" aria-pressed="false" data-t="trf" title="전국 고속도로 교통상황 보기">' + TAB_TRF_HTML + '</button>';
     square.appendChild(tabs);
 
     var panel = document.createElement("div");
@@ -230,8 +234,14 @@
     }
     /* 2026-12-16: 도로공사 데이터가 비정상일 때 안내 (Worker가 stale·thin 표시를 붙여 보내요) */
     function warnHTML(d, big) {
-        if (d.stale) return '<div class="trf-warn">⚠️ 도로공사 데이터 점검 중이에요.' + (big ? "<br>" : " ") + '<b>' + esc(timeText(d).replace(" 기준", "")) + '</b> 마지막 정상 정보를 보여 드려요.</div>';
-        if (d.thin) return '<div class="trf-warn">⚠️ 도로공사 데이터 점검 중이에요.' + (big ? "<br>" : " ") + '지금은 일부 구간만 보여요. 잠시 뒤 다시 확인해 주세요.</div>';
+        var tm = esc(timeText(d).replace(" 기준", ""));
+        if (!big) {   /* 2026-12-16: 작은 칸은 짧게 (긴 문장이 범례를 밀어내던 것) */
+            if (d.stale) return '<div class="trf-warn" title="도로공사 데이터 점검 중이라 마지막 정상 정보를 보여 드려요">⚠️ 도로공사 점검 중 · <b>' + tm + '</b> 정보</div>';
+            if (d.thin) return '<div class="trf-warn" title="도로공사 데이터 점검 중이라 일부 구간만 보여요. 잠시 뒤 다시 확인해 주세요">⚠️ 도로공사 점검 중 · 일부만 보여요</div>';
+            return "";
+        }
+        if (d.stale) return '<div class="trf-warn">⚠️ 도로공사 데이터 점검 중이에요.<br><b>' + tm + '</b> 마지막 정상 정보를 보여 드려요.</div>';
+        if (d.thin) return '<div class="trf-warn">⚠️ 도로공사 데이터 점검 중이에요.<br>지금은 일부 구간만 보여요. 잠시 뒤 다시 확인해 주세요.</div>';
         return "";
     }
 
@@ -250,20 +260,28 @@
             baseSVG() + roadsSVG(d, sc, false) + labelsSVG(d, sc, false) + "</svg></div>" + side;
         trimList();
     }
-    /* 칸이 작으면(폰 등) 넘치는 정체 줄은 빼고 "외 n곳"으로 */
+    /* 칸이 작으면(폰 등) 넘치는 정체 줄은 빼고 "외 n곳"으로
+       2026-12-16: 실제 위치(아래 끝)로 재서 넘치는 줄을 빼요 — 예전엔 마지막 줄이 아래 출처 줄과 겹쳐 보였음 */
     function trimList() {
-        var sd = panel.querySelector(".trf-side"), ul = panel.querySelector(".trf-jams");
+        var sd = panel.querySelector(".trf-side"), ul = panel.querySelector(".trf-jams"), tt = panel.querySelector(".trf-jam-t");
         if (!sd || !ul) return;
-        var over = function () { return sd.scrollHeight > sd.clientHeight + 1 || ul.scrollHeight > ul.clientHeight + 1; };
-        var cut = 0;
-        while (ul.children.length > 1 && over()) { ul.removeChild(ul.lastElementChild); cut++; }
-        var total = (lastData && lastData.c ? lastData.c.length : 0) - ul.children.length;
-        if (cut || total > 0) {
+        var total = lastData && lastData.c ? lastData.c.length : ul.children.length;
+        var limit = function () { return sd.getBoundingClientRect().bottom + 0.5; };
+        var over = function (el) { return el.getBoundingClientRect().bottom > limit(); };
+        while (ul.children.length && over(ul.lastElementChild)) ul.removeChild(ul.lastElementChild);
+        var rest = total - ul.children.length;
+        if (rest > 0) {
             var li = document.createElement("li");
             li.className = "trf-more";
-            li.textContent = "외 " + total + "곳 · 크게 보기";
             ul.appendChild(li);
-            if (over() && ul.children.length > 2) { ul.removeChild(ul.children[ul.children.length - 2]); li.textContent = "외 " + (total + 1) + "곳 · 크게 보기"; }
+            var put = function () { li.textContent = (ul.children.length > 1 ? "외 " + rest + "곳" : "정체 " + rest + "곳") + " · 크게 보기"; };
+            put();
+            while (ul.children.length > 1 && over(li)) { ul.removeChild(ul.children[ul.children.length - 2]); rest++; put(); }
+            if (over(li)) {                     // 한 줄도 안 들어가면 제목 줄에 "정체 n곳 · 크게 보기"만
+                ul.removeChild(li);
+                if (tt) tt.textContent = "🔴 정체 " + total + "곳 · 크게 보기";
+                if (tt && over(tt)) tt.remove();
+            }
         }
     }
     function fail() {
@@ -412,7 +430,7 @@
         var tb = tabs.querySelector(".wx-tab");
         if (tb) {
             tb.setAttribute("data-t", trf ? "wx" : "trf");
-            tb.textContent = trf ? TAB_WX : TAB_TRF;
+            if (trf) tb.textContent = TAB_WX; else tb.innerHTML = TAB_TRF_HTML;
             tb.title = trf ? "날씨 정보로 돌아가기" : "전국 고속도로 교통상황 보기";
             tb.setAttribute("aria-pressed", trf ? "true" : "false");
             tb.classList.toggle("on", trf);
@@ -430,7 +448,7 @@
         if (b) show(b.getAttribute("data-t"));
     });
     panel.addEventListener("click", function (e) {
-        if (e.target.closest && (e.target.closest(".trf-big") || e.target.closest(".trf-mapbox") || e.target.closest(".trf-more"))) openBig();
+        if (e.target.closest && (e.target.closest(".trf-big") || e.target.closest(".trf-mapbox") || e.target.closest(".trf-more") || e.target.closest(".trf-jam-t"))) openBig();
     });
     window.addEventListener("resize", function () { if (lastData && square.classList.contains("trf-on")) render(lastData); });
     document.addEventListener("visibilitychange", function () { if (!document.hidden && square.classList.contains("trf-on")) load(); });
