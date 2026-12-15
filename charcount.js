@@ -94,9 +94,23 @@ window.T = window.T || function (ko) { return ko; };   /* lang.js가 없어도 �
             navigator.clipboard.writeText(box.value).then(done, function () { box.select(); try { document.execCommand("copy"); done(); } catch (e) {} });
         } else { box.select(); try { document.execCommand("copy"); done(); } catch (e) {} }
     });
+    /* 2026-12-15: 공백 정리를 더 넓게 — 전각 공백(　)·nbsp·탭 등 모든 빈칸 종류를 한 칸으로, 보이지 않는 공백(zero-width) 삭제,
+       윈도 줄바꿈(\r\n) 맞춤, 줄 앞뒤 빈칸 삭제, 빈 줄 3줄 이상 → 1줄. 바뀐 게 없으면 그렇다고 알려 줘요 (예전엔 늘 "정리했어요"라고만 해서 안 되는 것처럼 보였음) */
     $("cc-trim").addEventListener("click", function () {
-        box.value = box.value.replace(/[ \t ]+/g, " ").replace(/ *\n */g, "\n").replace(/\n{3,}/g, "\n\n").trim();
-        update(); say(T("겹친 공백과 빈 줄을 정리했어요", "Extra spaces and blank lines removed"));
+        const before = box.value;
+        if (!before) { say(T("먼저 글을 넣어 주세요", "Paste some text first")); box.focus(); return; }
+        const after = before
+            .replace(/\r\n?/g, "\n")
+            .replace(/[\u200B-\u200D\u2060\uFEFF\u00AD]/g, "")
+            .replace(/[^\S\n]+/g, " ")
+            .replace(/ *\n */g, "\n")
+            .replace(/\n{3,}/g, "\n\n")
+            .trim();
+        if (after === before) { say(T("정리할 공백이 없어요 (이미 깔끔해요)", "Nothing to tidy — already clean")); return; }
+        const cut = chars(before) - chars(after);
+        box.value = after;
+        update();
+        say(T(`공백 ${n(cut)}개를 정리했어요 ✓`, `Removed ${n(cut)} extra space${cut === 1 ? "" : "s"} ✓`));
     });
     $("cc-clear").addEventListener("click", function () {
         if (!box.value) return;
