@@ -84,7 +84,7 @@ window.T = window.T || function (ko) { return ko; };   /* lang.js가 없어도 �
         b.addEventListener("click", function () { goal.value = b.getAttribute("data-cc-goal"); update(); });
     });
 
-    /* 버튼: 붙여넣기 · 복사 · 공백 정리 · 지우기 */
+    /* 버튼: 붙여넣기 · 복사 · 공백 정리 · 되돌리기 · 지우기 */
     const msg = $("cc-msg");
     let msgTimer = null;
     function say(t) { msg.textContent = t; clearTimeout(msgTimer); msgTimer = setTimeout(function () { msg.textContent = ""; }, 2200); }
@@ -94,6 +94,24 @@ window.T = window.T || function (ko) { return ko; };   /* lang.js가 없어도 �
             navigator.clipboard.writeText(box.value).then(done, function () { box.select(); try { document.execCommand("copy"); done(); } catch (e) {} });
         } else { box.select(); try { document.execCommand("copy"); done(); } catch (e) {} }
     });
+    /* 2026-12-15 15:4x: [되돌리기] — 공백 정리 바로 전 글로 되돌려요. 공백 정리를 한 뒤에만 눌림 */
+    let undoText = null;
+    let undoBtn = $("cc-undo");
+    if (!undoBtn) {      // html이 예전 것이어도 버튼이 생기게
+        undoBtn = document.createElement("button");
+        undoBtn.type = "button"; undoBtn.className = "tp-btn"; undoBtn.id = "cc-undo"; undoBtn.textContent = T("되돌리기", "Undo");
+        $("cc-trim").parentNode.insertBefore(undoBtn, $("cc-trim").nextSibling);
+    }
+    undoBtn.disabled = true;
+    undoBtn.title = T("공백 정리하기 전 글로 되돌려요", "Bring back the text from before tidying");
+    (function () { const st = document.createElement("style"); st.textContent = "#cc-undo:disabled{opacity:.4;cursor:default}"; document.head.appendChild(st); })();
+    undoBtn.addEventListener("click", function () {
+        if (undoText === null) return;
+        box.value = undoText; undoText = null; undoBtn.disabled = true;
+        update(); box.focus();
+        say(T("공백 정리 전으로 되돌렸어요 ✓", "Restored the text before tidying ✓"));
+    });
+
     /* 2026-12-15 15:2x: 공백 정리 = 모든 줄바꿈·빈 줄을 없애 한 문단으로 이어 붙이고, 겹친 공백(전각·탭·nbsp 포함)은 한 칸, 보이지 않는 공백은 삭제
        (PDF·웹에서 복사해 줄이 끊긴 글을 정리하는 용도. 사용자 요청: "한문단처럼 붙여줘야 돼") */
     $("cc-trim").addEventListener("click", function () {
@@ -104,6 +122,7 @@ window.T = window.T || function (ko) { return ko; };   /* lang.js가 없어도 �
             .replace(/\s+/g, " ")
             .trim();
         if (after === before) { say(T("이미 한 문단이에요 (정리할 공백이 없어요)", "Already one tidy paragraph")); return; }
+        undoText = before; undoBtn.disabled = false;
         box.value = after;
         update();
         say(T("한 문단으로 붙이고 겹친 공백을 정리했어요 ✓", "Joined into one paragraph, extra spaces removed ✓"));

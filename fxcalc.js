@@ -54,7 +54,7 @@ window.T = window.T || function (ko) { return ko; };   /* lang.js가 없어도 �
         ] }
     ];
     const CUR = [].concat(...GROUPS.map(g => g.list));
-    let rates = null, cur = CUR[0], last = "amt";
+    let rates = null, cur = CUR[0], last = "won", rev = true;   /* 2026-12-15: rev = 위 칸이 원화(기본). 가운데 ⇅로 위아래 화폐 자리 바꿈 */
     const amt = $("fx-amt"), won = $("fx-won"), chips = $("fx-chips"), info = $("fx-info"),
           all = $("fx-all"), dateEl = $("fx-date"), codeEl = $("fx-code");
 
@@ -86,13 +86,25 @@ window.T = window.T || function (ko) { return ko; };   /* lang.js가 없어도 �
         const want = (m && m[1].toUpperCase()) || (s && s.c);
         const f = CUR.find(o => o.c === want);
         if (f) cur = f;
-        if (s && s.v && !m) amt.value = s.v;
+        if (s && s.ok2 && !m) {          // 2026-12-15 새 저장 방식만 불러옴 (예전 저장은 무시 → 위 원화로 시작)
+            rev = s.r !== false; amt.value = s.v || ""; won.value = s.w || ""; last = s.l === "amt" ? "amt" : "won";
+        }
     } catch (e) {}
-    if (!amt.value) amt.value = cur.d.toLocaleString("en-US");
-    function save() { try { localStorage.setItem(MY_KEY, JSON.stringify({ c: cur.c, v: amt.value })); } catch (e) {} }
+    amt.placeholder = "0"; won.placeholder = "0";      // 빈칸일 때 흐린 0
+    function save() { try { localStorage.setItem(MY_KEY, JSON.stringify({ ok2: 1, c: cur.c, v: amt.value, w: won.value, r: rev, l: last })); } catch (e) {} }
+    /* 위아래 화폐 자리: rev면 원화 칸이 위, 외화 칸이 아래 */
+    const amtRow = amt.closest("label"), wonRow = won.closest("label"), midRow = document.querySelector(".fx-conv .uc-link");
+    function setOrder() {
+        if (!amtRow || !wonRow || !midRow) return;
+        midRow.parentNode.insertBefore(rev ? wonRow : amtRow, midRow);
+        midRow.parentNode.insertBefore(rev ? amtRow : wonRow, midRow.nextSibling);
+    }
+    setOrder();
 
     function pick(o) {
-        cur = o; amt.value = o.d.toLocaleString("en-US"); last = "amt";
+        cur = o;
+        if (rev) { if (!isNaN(parseNum(won))) last = "won"; }      // 위가 원화면 원화 금액 그대로 새 통화로
+        else { amt.value = o.d.toLocaleString("en-US"); last = "amt"; }
         paintAll();
     }
     function paintChips() {
@@ -123,7 +135,8 @@ window.T = window.T || function (ko) { return ko; };   /* lang.js가 없어도 �
             amt.value = isNaN(v) ? "" : fmtCur(v / p);
         }
         const unitTxt = `${fmt(cur.u, 0)} ${cur.c}`;
-        info.innerHTML = `${unitTxt} = <b>${fmt(p * cur.u, 2)}${EN ? " KRW" : "원"}</b> · ${EN ? "10,000 KRW" : "1만 원"} = <b>${fmtCur(10000 / p)} ${cur.c}</b>`;
+        const ia = `${unitTxt} = <b>${fmt(p * cur.u, 2)}${EN ? " KRW" : "원"}</b>`, ib = `${EN ? "10,000 KRW" : "1만 원"} = <b>${fmtCur(10000 / p)} ${cur.c}</b>`;
+        info.innerHTML = rev ? ib + " · " + ia : ia + " · " + ib;
         save();
     }
     /* 오른쪽 표: 26개 통화 한눈에 (지역별). 줄을 누르면 그 통화로 바뀜 */
@@ -181,12 +194,43 @@ window.T = window.T || function (ko) { return ko; };   /* lang.js가 없어도 �
         document.head.appendChild(st);
         const b = document.createElement("button");
         b.type = "button"; b.className = "fx-mid";
-        b.title = T("금액 바꿔 넣기", "Swap amounts");
+        b.title = T("위아래 화폐 바꾸기", "Swap currencies");
         b.setAttribute("aria-label", b.title);
         mid.removeAttribute("aria-hidden");
         mid.replaceChild(b, svg);
         b.appendChild(svg);
-        b.addEventListener("click", doSwap);
+        b.addEventListener("click", flipCur);
+    })();
+    /* 가운데 ⇅ = 위아래 화폐 자리 바꾸기. 위 칸 숫자는 그대로 두고 새 위 화폐로 계산
+       (예: 위 10,000원 · 아래 6.8 USD → 위 10,000 USD · 아래 14,700,000원) */
+    function flipCur() {
+        const v = parseNum(rev ? won : amt);
+        rev = !rev;
+        setOrder();
+        if (rev) { won.value = isNaN(v) ? "" : fmtWon(v); last = "won"; }
+        else { amt.value = isNaN(v) ? "" : v.toLocaleString("en-US", { maximumFractionDigits: 4 }); last = "amt"; }
+        compute();
+        (rev ? won : amt).focus();
+    }
+    /* ↺ 처음부터 다시 계산: 위 원화 · 아래 USD, 두 칸 빈칸, 위 칸에 커서 */
+    (function () {
+        if (!document.getElementById("tp-reset-style")) {
+            const st = document.createElement("style"); st.id = "tp-reset-style";
+            st.textContent = ".tp-reset-row{display:flex;justify-content:center;margin-top:14px}.tp-btn.tp-reset{font-weight:700;padding-left:18px;padding-right:18px}";
+            document.head.appendChild(st);
+        }
+        const row = document.createElement("div"); row.className = "tp-reset-row";
+        const r = document.createElement("button"); r.type = "button"; r.className = "tp-btn tp-reset"; r.id = "fx-reset";
+        r.textContent = "↺ " + T("처음부터 다시 계산", "Start over");
+        r.title = T("입력한 금액을 지우고 처음 상태(위 원화 · 아래 달러)로 돌아가요", "Clear the amounts and go back to KRW on top, USD below");
+        row.appendChild(r);
+        const anchor = $("fx-swap").closest(".fx-row");
+        anchor.parentNode.insertBefore(row, anchor.nextSibling);
+        r.addEventListener("click", function () {
+            rev = true; cur = CUR[0]; amt.value = ""; won.value = ""; last = "won";
+            setOrder(); paintAll();
+            won.focus();
+        });
     })();
 
     /* ---------- 환율 받기 (홈 fx.js와 같은 저장 칸) ---------- */
