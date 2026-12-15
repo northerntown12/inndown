@@ -51,6 +51,7 @@
                 <h2 id="cc-h"><span class="tp-num-badge">1</span>글 붙여 넣기</h2>
                 <textarea id="cc-text" class="cc-text" rows="14" placeholder="여기에 글을 쓰거나 붙여 넣으세요." spellcheck="false"></textarea>
                 <div class="cc-tools">
+                    <button type="button" class="tp-btn" id="cc-paste">붙여넣기</button>
                     <button type="button" class="tp-btn solid" id="cc-copy">복사</button>
                     <button type="button" class="tp-btn" id="cc-trim">공백 정리</button>
                     <button type="button" class="tp-btn" id="cc-clear">지우기</button>
@@ -123,7 +124,7 @@
                 </details>
                 <details>
                     <summary>"공백 정리"는 무엇을 하나요?</summary>
-                    <p>두 칸 이상 겹친 띄어쓰기를 한 칸으로, 세 줄 이상 비운 곳을 한 줄로 줄이고, 글 앞뒤·줄 앞뒤의 빈칸을 없애요. 전각 공백(　), 탭, 눈에 안 보이는 공백도 함께 정리해요. 붙여 넣은 글이 지저분할 때 쓰면 좋아요.</p>
+                    <p>두 칸 이상 겹친 띄어쓰기(전각 공백·탭·눈에 안 보이는 공백 포함)는 한 칸으로 줄이고, 줄바꿈과 빈 줄을 모두 없애 모든 문장을 한 문단으로 이어 붙여요. PDF나 웹에서 복사해 줄이 중간중간 끊긴 글을 정리할 때 좋아요.</p>
                 </details>
             </div>
         </article>
@@ -144,7 +145,7 @@
         <div>Copyright © 2026 WowEzBox<img src="apple-touch-icon.png" alt="" aria-hidden="true" width="15" height="15" style="width:15px;height:15px;margin-left:4px;vertical-align:-2px;border-radius:3px">. All rights reserved.</div>
     </footer>
 
-    <script src="charcount.js?v=2"></script>
+    <script src="charcount.js?v=3"></script>
     <script src="tool-reset.js"></script>   <!-- 2026-12-12: 처음부터 다시 계산 단추. 되돌리려면 이 줄만 빼기 -->
 </body>
 </html>

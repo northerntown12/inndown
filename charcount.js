@@ -84,7 +84,7 @@ window.T = window.T || function (ko) { return ko; };   /* lang.js가 없어도 �
         b.addEventListener("click", function () { goal.value = b.getAttribute("data-cc-goal"); update(); });
     });
 
-    /* 버튼: 복사 · 공백 정리 · 지우기 */
+    /* 버튼: 붙여넣기 · 복사 · 공백 정리 · 지우기 */
     const msg = $("cc-msg");
     let msgTimer = null;
     function say(t) { msg.textContent = t; clearTimeout(msgTimer); msgTimer = setTimeout(function () { msg.textContent = ""; }, 2200); }
@@ -94,24 +94,49 @@ window.T = window.T || function (ko) { return ko; };   /* lang.js가 없어도 �
             navigator.clipboard.writeText(box.value).then(done, function () { box.select(); try { document.execCommand("copy"); done(); } catch (e) {} });
         } else { box.select(); try { document.execCommand("copy"); done(); } catch (e) {} }
     });
-    /* 2026-12-15: 공백 정리를 더 넓게 — 전각 공백(　)·nbsp·탭 등 모든 빈칸 종류를 한 칸으로, 보이지 않는 공백(zero-width) 삭제,
-       윈도 줄바꿈(\r\n) 맞춤, 줄 앞뒤 빈칸 삭제, 빈 줄 3줄 이상 → 1줄. 바뀐 게 없으면 그렇다고 알려 줘요 (예전엔 늘 "정리했어요"라고만 해서 안 되는 것처럼 보였음) */
+    /* 2026-12-15 15:2x: 공백 정리 = 모든 줄바꿈·빈 줄을 없애 한 문단으로 이어 붙이고, 겹친 공백(전각·탭·nbsp 포함)은 한 칸, 보이지 않는 공백은 삭제
+       (PDF·웹에서 복사해 줄이 끊긴 글을 정리하는 용도. 사용자 요청: "한문단처럼 붙여줘야 돼") */
     $("cc-trim").addEventListener("click", function () {
         const before = box.value;
         if (!before) { say(T("먼저 글을 넣어 주세요", "Paste some text first")); box.focus(); return; }
         const after = before
-            .replace(/\r\n?/g, "\n")
             .replace(/[\u200B-\u200D\u2060\uFEFF\u00AD]/g, "")
-            .replace(/[^\S\n]+/g, " ")
-            .replace(/ *\n */g, "\n")
-            .replace(/\n{3,}/g, "\n\n")
+            .replace(/\s+/g, " ")
             .trim();
-        if (after === before) { say(T("정리할 공백이 없어요 (이미 깔끔해요)", "Nothing to tidy — already clean")); return; }
-        const cut = chars(before) - chars(after);
+        if (after === before) { say(T("이미 한 문단이에요 (정리할 공백이 없어요)", "Already one tidy paragraph")); return; }
         box.value = after;
         update();
-        say(T(`공백 ${n(cut)}개를 정리했어요 ✓`, `Removed ${n(cut)} extra space${cut === 1 ? "" : "s"} ✓`));
+        say(T("한 문단으로 붙이고 겹친 공백을 정리했어요 ✓", "Joined into one paragraph, extra spaces removed ✓"));
     });
+    /* 2026-12-15: 붙여넣기 — 클립보드 글을 커서 자리에 넣어요 (전체 선택돼 있거나 비어 있으면 바꿔 넣기).
+       브라우저가 클립보드 읽기를 막으면 Ctrl+V 안내 */
+    (function () {
+        let pb = $("cc-paste");
+        if (!pb) {      // html이 예전 것이어도 버튼이 생기게
+            pb = document.createElement("button");
+            pb.type = "button"; pb.className = "tp-btn"; pb.id = "cc-paste"; pb.textContent = T("붙여넣기", "Paste");
+            $("cc-copy").parentNode.insertBefore(pb, $("cc-copy"));
+        }
+        function fallback() {
+            box.focus();
+            say(T("Ctrl+V(폰은 칸을 길게 눌러 붙여넣기)로 넣어 주세요", "Press Ctrl+V (or long-press on a phone) to paste"));
+        }
+        pb.addEventListener("click", function () {
+            if (!(navigator.clipboard && navigator.clipboard.readText)) { fallback(); return; }
+            const a = box.selectionStart, b = box.selectionEnd, v = box.value;
+            navigator.clipboard.readText().then(function (t) {
+                if (!t) { say(T("복사해 둔 글이 없어요", "Clipboard is empty")); return; }
+                const whole = !v || (a === 0 && b === v.length);
+                const s0 = whole ? 0 : a, s1 = whole ? v.length : b;
+                box.value = v.slice(0, s0) + t + v.slice(s1);
+                const at = s0 + t.length;
+                box.focus();
+                try { box.setSelectionRange(at, at); } catch (e) {}
+                update();
+                say(T("붙여 넣었어요 ✓", "Pasted ✓"));
+            }, fallback);
+        });
+    })();
     $("cc-clear").addEventListener("click", function () {
         if (!box.value) return;
         box.value = ""; update(); box.focus(); say(T("지웠어요", "Cleared"));

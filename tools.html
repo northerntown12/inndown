@@ -150,17 +150,5 @@
         <div>Copyright © 2026 WowEzBox<img src="apple-touch-icon.png" alt="" aria-hidden="true" width="15" height="15" style="width:15px;height:15px;margin-left:4px;vertical-align:-2px;border-radius:3px">. All rights reserved.</div>
     </footer>
     <script src="postal.js?v=3"></script>   <!-- 2026-12-11: 우편번호 검색 (홈에서 옮김) -->
-    <!-- 2026-12-15: 도구 창("toolsWin")으로 열린 도구 모음은 항상 화면 가득(최대 크기)으로 -->
-    <script>
-    (function () {
-        try {
-            if (window.name !== "toolsWin" || !window.opener) return;
-            var s = window.screen, w = s.availWidth, h = s.availHeight;
-            if (window.outerWidth >= w - 8 && window.outerHeight >= h - 8) return;
-            window.moveTo(s.availLeft || 0, s.availTop || 0);
-            window.resizeTo(w, h);
-        } catch (e) {}
-    })();
-    </script>
 </body>
 </html>

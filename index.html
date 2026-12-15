@@ -442,11 +442,7 @@
         e.preventDefault();
         var w = Math.min(1000, screen.availWidth - 40), h = Math.min(900, screen.availHeight - 60);
         var x = Math.max(0, (screen.availWidth - w) / 2), y = Math.max(0, (screen.availHeight - h) / 2);
-        /* 2026-12-15: 도구 모음(tools.html)은 항상 화면 가득(최대 크기)으로 */
-        var hub = /^tools(-en)?\.html/i.test(url);
-        if (hub) { w = screen.availWidth; h = screen.availHeight; x = screen.availLeft || 0; y = screen.availTop || 0; }
         var win = window.open(url, "toolsWin", "width=" + w + ",height=" + h + ",left=" + x + ",top=" + y + ",resizable=yes,scrollbars=yes");
-        if (win && hub) { try { win.moveTo(x, y); win.resizeTo(w, h); } catch (err) {} }   // 이미 작게 열려 있던 도구 창도 크게
         if (win) win.focus(); else window.open(url, "_blank");
     });
     </script>
