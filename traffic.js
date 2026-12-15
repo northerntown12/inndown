@@ -98,8 +98,12 @@
         ".trf-dlg-f { padding: 6px 14px; border-top: 1px solid #e3e8ee; font-size: 11px; color: #6a7686; display: flex; justify-content: space-between; gap: 8px; }",
         ".trf-dlg-f a { color: inherit; }",
         "@media (max-width: 760px) {",
-        "  .trf-dlg { height: 100%; border-radius: 12px; } .trf-dlg-b { flex-direction: column; }",
-        "  .trf-dlg-s { flex: 0 0 auto; max-height: 34%; border-left: 0; border-top: 1px solid #e3e8ee; font-size: 12.5px; }",
+        "  .trf-modal { padding: 0; height: 100vh; height: 100dvh; }",   /* 2026-12-15: 폰에서는 큰 지도를 화면 가득 */
+        "  .trf-dlg { width: 100%; height: 100%; border-radius: 0; box-shadow: none; } .trf-dlg-b { flex-direction: column; }",
+        "  .trf-dlg-h { padding: 8px 10px 8px 14px; } .trf-dlg-h h3 { font-size: 16px; }",
+        "  .trf-dlg-s { flex: 0 0 auto; max-height: 30%; border-left: 0; border-top: 1px solid #e3e8ee; font-size: 12.5px; }",
+        "  .trf-zoom button { width: 40px; height: 40px; }",
+        "  .trf-dlg-f { font-size: 10.5px; padding: 6px 12px calc(6px + env(safe-area-inset-bottom)); } .trf-dlg-f > * { white-space: nowrap; } .trf-long { display: none; }",
         "}",
         /* 폰: 칸 위에 탭 자리 만들기 */
         "@media (max-width: 768px), (hover: none) and (max-width: 1000px) {",
@@ -241,7 +245,8 @@
     }
 
     /* ---------- 큰 지도 (＋/－, 끌기, 휠) ---------- */
-    var modal = null, vb = null, view = null;
+    var modal = null, vb = null, view = null, bodyOverflow = "";
+    var TOUCH = !!(window.matchMedia && window.matchMedia("(hover: none) and (pointer: coarse)").matches);
     function openBig() {
         if (!lastData || modal) return;
         modal = document.createElement("div");
@@ -251,10 +256,11 @@
             '<div class="trf-dlg-h"><h3>🚗 전국 고속도로 소통</h3><span class="trf-time"></span><button type="button" class="trf-x" aria-label="닫기">✕</button></div>' +
             '<div class="trf-dlg-b"><div class="trf-view"><svg class="trf-svg" preserveAspectRatio="xMidYMid meet"></svg>' +
             '<div class="trf-zoom"><button type="button" data-z="in" aria-label="확대">＋</button><button type="button" data-z="out" aria-label="축소">－</button><button type="button" class="trf-fit" data-z="fit" aria-label="전체 보기">전체</button></div>' +
-            '<div class="trf-hint">끌어서 이동 · 휠/＋－로 확대</div></div>' +
+            '<div class="trf-hint">' + (TOUCH ? "두 손가락으로 벌려 확대 · 끌어서 이동" : "끌어서 이동 · 휠/＋－로 확대") + '</div></div>' +
             '<div class="trf-dlg-s"></div></div>' +
-            '<div class="trf-dlg-f"><span>5분마다 새로 고침 · 구간마다 평균 속도</span><a href="https://data.ex.co.kr/" target="_blank" rel="noopener noreferrer">출처: 한국도로공사 고속도로 공공데이터</a></div></div>';
+            '<div class="trf-dlg-f"><span>5분마다 새로 고침 · 구간마다 평균 속도</span><a href="https://data.ex.co.kr/" target="_blank" rel="noopener noreferrer">출처: 한국도로공사<span class="trf-long"> 고속도로 공공데이터</span></a></div></div>';
         document.body.appendChild(modal);
+        bodyOverflow = document.body.style.overflow; document.body.style.overflow = "hidden";   // 뒤 페이지가 같이 움직이지 않게
         view = modal.querySelector(".trf-view");
         vb = { x: 0, y: 0, w: MAP.W, h: MAP.H };
         drawBig();
@@ -268,20 +274,50 @@
             }
         });
         document.addEventListener("keydown", onKey);
-        // 끌어서 이동
-        var drag = null;
+        // 끌어서 이동 + 폰 두 손가락 확대·축소 (2026-12-15)
+        var pts = {}, drag = null, pinch = null;
+        function count() { return Object.keys(pts).length; }
+        function two() { var k = Object.keys(pts); return [pts[k[0]], pts[k[1]]]; }
+        function startDrag() { var k = Object.keys(pts)[0]; drag = k ? { x: pts[k].x, y: pts[k].y, vx: vb.x, vy: vb.y } : null; }
+        function startPinch() {
+            var p = two(), r = view.getBoundingClientRect();
+            var mx = (p[0].x + p[1].x) / 2, my = (p[0].y + p[1].y) / 2;
+            pinch = { d: Math.hypot(p[0].x - p[1].x, p[0].y - p[1].y) || 1, w0: vb.w, h0: vb.h, W: toWorld(mx, my, r) };
+            drag = null;
+        }
         view.addEventListener("pointerdown", function (e) {
             if (e.target.closest(".trf-zoom")) return;
-            drag = { x: e.clientX, y: e.clientY, vx: vb.x, vy: vb.y };
-            view.setPointerCapture(e.pointerId); view.classList.add("drag");
+            pts[e.pointerId] = { x: e.clientX, y: e.clientY };
+            try { view.setPointerCapture(e.pointerId); } catch (err) {}
+            view.classList.add("drag");
+            if (count() >= 2) startPinch(); else startDrag();
         });
         view.addEventListener("pointermove", function (e) {
-            if (!drag) return;
-            var r = view.getBoundingClientRect(), s = viewScale(r);
-            vb.x = drag.vx - (e.clientX - drag.x) / s; vb.y = drag.vy - (e.clientY - drag.y) / s;
-            setVB();
+            if (!pts[e.pointerId]) return;
+            pts[e.pointerId] = { x: e.clientX, y: e.clientY };
+            var r = view.getBoundingClientRect();
+            if (pinch && count() >= 2) {
+                var p = two(), d = Math.hypot(p[0].x - p[1].x, p[0].y - p[1].y) || 1;
+                var nw = Math.min(MAP.W * 1.2, Math.max(MAP.W / 14, pinch.w0 * pinch.d / d)), nh = pinch.h0 * nw / pinch.w0;
+                var s1 = Math.min(r.width / nw, r.height / nh), ox = (r.width - nw * s1) / 2, oy = (r.height - nh * s1) / 2;
+                var mx = (p[0].x + p[1].x) / 2, my = (p[0].y + p[1].y) / 2;
+                vb.w = nw; vb.h = nh;
+                vb.x = pinch.W.x - (mx - r.left - ox) / s1;
+                vb.y = pinch.W.y - (my - r.top - oy) / s1;
+                setVB();
+            } else if (drag) {
+                var s = viewScale(r);
+                vb.x = drag.vx - (e.clientX - drag.x) / s; vb.y = drag.vy - (e.clientY - drag.y) / s;
+                setVB();
+            }
         });
-        var end = function () { if (drag) { drag = null; view.classList.remove("drag"); drawBig(); } };
+        var end = function (e) {
+            if (!pts[e.pointerId]) return;
+            delete pts[e.pointerId];
+            if (count() >= 2) startPinch();
+            else if (count() === 1) { pinch = null; startDrag(); drawBig(); }   // 한 손가락 남으면 그대로 끌기
+            else { pinch = null; drag = null; view.classList.remove("drag"); drawBig(); }
+        };
         view.addEventListener("pointerup", end); view.addEventListener("pointercancel", end);
         view.addEventListener("wheel", function (e) {
             e.preventDefault();
@@ -294,10 +330,15 @@
     function closeBig() {
         if (!modal) return;
         modal.remove(); modal = null;
+        document.body.style.overflow = bodyOverflow;
         document.removeEventListener("keydown", onKey);
         window.removeEventListener("resize", drawBig);
     }
     function viewScale(r) { return Math.min(r.width / vb.w, r.height / vb.h); }
+    function toWorld(cx, cy, r) {      // 화면 좌표 → 지도 좌표 (가운데 맞춤 여백 포함)
+        var s = viewScale(r), ox = (r.width - vb.w * s) / 2, oy = (r.height - vb.h * s) / 2;
+        return { x: vb.x + (cx - r.left - ox) / s, y: vb.y + (cy - r.top - oy) / s };
+    }
     function setVB() { modal.querySelector("svg").setAttribute("viewBox", vb.x.toFixed(2) + " " + vb.y.toFixed(2) + " " + vb.w.toFixed(2) + " " + vb.h.toFixed(2)); }
     function zoomAt(f, fx, fy) {
         var nw = Math.min(MAP.W * 1.2, Math.max(MAP.W / 14, vb.w * f)), k = nw / vb.w, nh = vb.h * k;
