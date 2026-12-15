@@ -42,11 +42,15 @@
     var COLOR = { 0: "#a9b0b8", 1: "#20b356", 2: "#ffae00", 3: "#f2362f" };
 
     var css = [
-        ".wx-tabs { position: absolute; left: 6px; top: -21px; z-index: 6; display: flex; gap: 3px; }",
-        ".wx-tab { border: 1px solid #cfd8e3; border-bottom: 0; background: #eef3f8; color: #51627a; font: 700 11px/1 'Noto Sans KR', 'Malgun Gothic', sans-serif;",
-        "  padding: 4px 9px 5px; border-radius: 8px 8px 0 0; cursor: pointer; height: 21px; box-sizing: border-box; white-space: nowrap; }",
-        ".wx-tab:hover { background: #fff; color: #23344d; }",
-        ".wx-tab.on { background: #fff; color: #1d4f91; border-color: #9fb7d6; box-shadow: 0 -2px 0 #3b82c4 inset; }",
+        /* 2026-12-16: 탭은 날씨 칸 안 오른쪽 위 모서리 (제목 "날씨 정보" 위 빈 줄). 교통상황일 때는 머리줄 [크게] 왼쪽으로 옮겨요 */
+        ".wx-tabs { position: absolute; right: 5px; top: 3px; z-index: 6; display: flex; }",
+        ".wx-tab { border: 1px solid rgba(255,255,255,.95); background: rgba(255,255,255,.92); color: #1d4f91; font: 800 9.5px/1 'Noto Sans KR', 'Malgun Gothic', sans-serif;",
+        "  height: 16px; padding: 0 7px; border-radius: 9px; cursor: pointer; white-space: nowrap; box-shadow: 0 1px 3px rgba(10,40,90,.25); letter-spacing: -0.2px; }",
+        ".wx-tab:hover { background: #1d4f91; color: #fff; border-color: #1d4f91; }",
+        ".trf-head .wx-tabs { position: static; flex: none; }",
+        ".trf-host .trf-head h3 { font-size: 12.5px; letter-spacing: -0.3px; } .trf-host .trf-car, .trf-host .trf-bigt { display: none; } .trf-host .trf-head { gap: 4px; padding-right: 6px; }",   /* PC 작은 칸: 탭 자리 때문에 제목 조금 작게 */
+        ".trf-head .wx-tab { height: auto; padding: 3px 6px; font-size: 10px; border-radius: 6px; background: #fff8e6; color: #8a5a00; border-color: #e6c27a; box-shadow: none; }",
+        ".trf-head .wx-tab:hover { background: #f0a500; color: #fff; border-color: #f0a500; }",
         ".trf-panel { position: absolute; inset: 2px; z-index: 5; display: none; flex-direction: column; border-radius: 10px; overflow: hidden;",
         "  background: #fff; border: 1px solid #c3cfdc; color: #22303f; font-family: 'Noto Sans KR', 'Malgun Gothic', sans-serif; }",
         ".trf-on .trf-panel { display: flex; }",
@@ -71,6 +75,9 @@
         ".trf-ok { color: #1e8a49; font-weight: 700; line-height: 1.35; }",
         ".trf-foot { display: flex; justify-content: space-between; gap: 6px; padding: 3px 10px 6px; font-size: 9.5px; color: #6a7686; }",
         ".trf-foot a { color: inherit; }",
+        ".trf-warn { background: #fff5dc; border: 1px solid #f0c75e; color: #7a5200; border-radius: 6px; padding: 3px 6px; font-size: .92em; line-height: 1.35; word-break: keep-all; }",
+        ".trf-warn b { color: #5c3d00; }",
+        ".trf-dlg-s .trf-warn { padding: 7px 9px; font-size: 12.5px; }",
         ".trf-msg { margin: auto; font-size: 12px; color: #6a7686; text-align: center; line-height: 1.5; }",
         /* 번호 표지 · 도시 이름 */
         ".trf-head h3 { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .trf-head .trf-time, .trf-head .trf-big { flex: none; }",
@@ -119,10 +126,9 @@
         ".trf-zoom .trf-fit { white-space: nowrap; letter-spacing: -0.5px; }",
         /* 폰: 칸 위에 탭 자리 만들기 */
         "@media (max-width: 768px), (hover: none) and (max-width: 1000px) {",
-        "  .trf-host { margin-top: 26px !important; }",
-        "  .wx-tab { font-size: 12.5px; height: 24px; padding: 5px 12px 6px; } .wx-tabs { top: -24px; left: 8px; }",
+                "  .wx-tab { font-size: 11px; height: 19px; padding: 0 9px; border-radius: 10px; } .wx-tabs { top: 3px; right: 7px; } .trf-head .wx-tab { font-size: 11.5px; padding: 4px 8px; }",
         "  .trf-head .trf-time { display: inline; } .trf-head h3 { margin-right: 0; } .trf-ftime { display: none; }",
-        "  .trf-head h3 { font-size: 15px; } .trf-time { font-size: 11px; } .trf-side { font-size: 12.5px; } .trf-foot { font-size: 10.5px; } .trf-big { font-size: 11.5px; padding: 4px 8px; }",
+        "  .trf-host .trf-head h3 { font-size: 15px; letter-spacing: 0; } .trf-host .trf-car, .trf-host .trf-bigt { display: inline; } .trf-host .trf-head { gap: 6px; padding-right: 8px; } .trf-head h3 { font-size: 15px; } .trf-time { font-size: 11px; } .trf-side { font-size: 12.5px; } .trf-foot { font-size: 10.5px; } .trf-big { font-size: 11.5px; padding: 4px 8px; }",
         "}"
     ].join("\n");
     var st = document.createElement("style");
@@ -137,16 +143,17 @@
     var tabs = document.createElement("div");
     tabs.className = "wx-tabs";
     tabs.setAttribute("role", "tablist");
-    tabs.innerHTML =
-        '<button type="button" class="wx-tab on" role="tab" aria-selected="true" data-t="wx">☀️ 날씨</button>' +
-        '<button type="button" class="wx-tab" role="tab" aria-selected="false" data-t="trf">🚗 고속도로</button>';
+    /* 2026-12-16: 왼쪽 [날씨|고속도로] 탭 두 개 → 날씨 칸 안 오른쪽 위 작은 탭 하나 "🚗 전국도로교통상황".
+       누르면 교통상황, 교통상황에서는 머리줄 [크게] 왼쪽의 "☀️ 날씨"(누르면 날씨로) */
+    var TAB_TRF = "🚗 전국도로교통상황", TAB_WX = "☀️ 날씨";
+    tabs.innerHTML = '<button type="button" class="wx-tab" aria-pressed="false" data-t="trf" title="전국 고속도로 교통상황 보기">' + TAB_TRF + '</button>';
     square.appendChild(tabs);
 
     var panel = document.createElement("div");
     panel.className = "trf-panel";
     panel.setAttribute("role", "tabpanel");
     panel.innerHTML =
-        '<div class="trf-head"><h3 title="전국 고속도로 교통 현황">🚗 고속도로 교통 현황</h3><span class="trf-time"></span><button type="button" class="trf-big" title="큰 지도로 보기">크게 ⤢</button></div>' +
+        '<div class="trf-head"><h3 title="전국 고속도로 교통상황"><span class="trf-car">🚗 </span>고속도로 교통상황</h3><span class="trf-time"></span><button type="button" class="trf-big" title="큰 지도로 보기"><span class="trf-bigt">크게 </span>⤢</button></div>' +
         '<div class="trf-body"><p class="trf-msg">불러오는 중...</p></div>' +
         '<div class="trf-foot"><span><span class="trf-ftime"></span>5분마다 새로 고침</span><a href="https://data.ex.co.kr/" target="_blank" rel="noopener noreferrer">출처: 한국도로공사</a></div>';
     square.appendChild(panel);
@@ -214,19 +221,32 @@
         var no = ROUTE_NO[c[3]];
         return "<li><b>" + (no ? no + "번 " : "") + esc(c[0]) + "</b> " + esc(c[1]) + " <em>" + c[2] + "km/h</em></li>";
     }
-    function timeText(d) { return d && d.t && d.t.length >= 12 ? d.t.slice(8, 10) + ":" + d.t.slice(10, 12) + " 기준" : ""; }
+    /* 2026-12-16: 오늘이 아닌 데이터면 날짜도 (예: 12/15 19:10 기준) */
+    function timeText(d) {
+        if (!(d && d.t && d.t.length >= 12)) return "";
+        var now = new Date(), today = String(now.getFullYear()) + ("0" + (now.getMonth() + 1)).slice(-2) + ("0" + now.getDate()).slice(-2);
+        var day = d.t.slice(0, 8) === today ? "" : (+d.t.slice(4, 6)) + "/" + (+d.t.slice(6, 8)) + " ";
+        return day + d.t.slice(8, 10) + ":" + d.t.slice(10, 12) + " 기준";
+    }
+    /* 2026-12-16: 도로공사 데이터가 비정상일 때 안내 (Worker가 stale·thin 표시를 붙여 보내요) */
+    function warnHTML(d, big) {
+        if (d.stale) return '<div class="trf-warn">⚠️ 도로공사 데이터 점검 중이에요.' + (big ? "<br>" : " ") + '<b>' + esc(timeText(d).replace(" 기준", "")) + '</b> 마지막 정상 정보를 보여 드려요.</div>';
+        if (d.thin) return '<div class="trf-warn">⚠️ 도로공사 데이터 점검 중이에요.' + (big ? "<br>" : " ") + '지금은 일부 구간만 보여요. 잠시 뒤 다시 확인해 주세요.</div>';
+        return "";
+    }
 
     function render(d) {
         var body = panel.querySelector(".trf-body");
         panel.querySelector(".trf-time").textContent = timeText(d);
         var ft = panel.querySelector(".trf-ftime"); if (ft) ft.textContent = timeText(d) ? timeText(d) + " · " : "";
         var h = body.clientHeight || 200, w = Math.round(h * MAP.W / MAP.H), sc = h / MAP.H;
-        var side = '<div class="trf-side">' + legendHTML(d);
-        if (d.c && d.c.length) side += '<div class="trf-jam-t">🔴 정체 구간</div><ul class="trf-jams">' + d.c.slice(0, 5).map(jamItem).join("") + "</ul>";
+        var side = '<div class="trf-side">' + warnHTML(d, false) + legendHTML(d);
+        if (d.thin) { /* 일부만 와서 정체 목록·"정체 없어요"는 안 보여요 */ }
+        else if (d.c && d.c.length) side += '<div class="trf-jam-t">🔴 정체 구간</div><ul class="trf-jams">' + d.c.slice(0, 5).map(jamItem).join("") + "</ul>";
         else side += '<div class="trf-ok">👍 지금 정체 구간이 없어요</div>';
         side += "</div>";
         body.innerHTML =
-            '<div class="trf-mapbox" style="width:' + w + 'px" title="눌러서 크게 보기"><svg class="trf-svg" viewBox="0 0 ' + MAP.W + " " + MAP.H + '" role="img" aria-label="전국 고속도로 교통 현황 지도">' +
+            '<div class="trf-mapbox" style="width:' + w + 'px" title="눌러서 크게 보기"><svg class="trf-svg" viewBox="0 0 ' + MAP.W + " " + MAP.H + '" role="img" aria-label="전국 고속도로 교통상황 지도">' +
             baseSVG() + roadsSVG(d, sc, false) + labelsSVG(d, sc, false) + "</svg></div>" + side;
         trimList();
     }
@@ -266,8 +286,8 @@
         modal = document.createElement("div");
         modal.className = "trf-modal";
         modal.innerHTML =
-            '<div class="trf-dlg" role="dialog" aria-modal="true" aria-label="전국 고속도로 교통 현황 큰 지도">' +
-            '<div class="trf-dlg-h"><h3>🚗 전국 고속도로 교통 현황</h3><span class="trf-time"></span><button type="button" class="trf-x" aria-label="닫기">✕</button></div>' +
+            '<div class="trf-dlg" role="dialog" aria-modal="true" aria-label="전국 고속도로 교통상황 큰 지도">' +
+            '<div class="trf-dlg-h"><h3>🚗 전국 고속도로 교통상황</h3><span class="trf-time"></span><button type="button" class="trf-x" aria-label="닫기">✕</button></div>' +
             '<div class="trf-dlg-b"><div class="trf-view"><svg class="trf-svg" preserveAspectRatio="xMidYMid meet"></svg>' +
             '<div class="trf-zoom"><button type="button" data-z="in" aria-label="확대">＋</button><button type="button" data-z="out" aria-label="축소">－</button><button type="button" class="trf-fit" data-z="fit" aria-label="전체 보기">전체</button></div>' +
             '<div class="trf-hint">' + (TOUCH ? "두 손가락으로 벌려 확대 · 끌어서 이동" : "끌어서 이동 · 휠/＋－로 확대") + '</div></div>' +
@@ -367,9 +387,10 @@
         modal.querySelector(".trf-time").textContent = timeText(d);
         setVB();
         modal.querySelector("svg").innerHTML = '<rect x="-400" y="-400" width="1200" height="1300" fill="#cfe5f6"/>' + baseSVG() + roadsSVG(d, s, true) + labelsSVG(d, s, true);
-        var side = legendHTML(d) +
+        var side = warnHTML(d, true) + legendHTML(d) +
             '<div class="trf-dir">🧭 도로마다 선이 두 줄이에요. <b>진행 방향의 오른쪽 줄</b>이 그 방향 차로예요 (우리나라는 우측통행).</div>';
-        if (d.c && d.c.length) side += '<div class="trf-jam-t">🔴 정체 구간 ' + d.c.length + "곳</div><ul class=\"trf-jams\">" + d.c.map(jamItem).join("") + "</ul>";
+        if (d.thin) { /* 일부만 와서 정체 목록·"정체 없어요"는 안 보여요 */ }
+        else if (d.c && d.c.length) side += '<div class="trf-jam-t">🔴 정체 구간 ' + d.c.length + "곳</div><ul class=\"trf-jams\">" + d.c.map(jamItem).join("") + "</ul>";
         else side += '<div class="trf-ok">👍 지금 정체 구간이 없어요</div>';
         modal.querySelector(".trf-dlg-s").innerHTML = side;
     }
@@ -388,11 +409,17 @@
     function show(which) {
         var trf = which === "trf";
         square.classList.toggle("trf-on", trf);
-        tabs.querySelectorAll(".wx-tab").forEach(function (b) {
-            var on = b.getAttribute("data-t") === which;
-            b.classList.toggle("on", on);
-            b.setAttribute("aria-selected", on ? "true" : "false");
-        });
+        var tb = tabs.querySelector(".wx-tab");
+        if (tb) {
+            tb.setAttribute("data-t", trf ? "wx" : "trf");
+            tb.textContent = trf ? TAB_WX : TAB_TRF;
+            tb.title = trf ? "날씨 정보로 돌아가기" : "전국 고속도로 교통상황 보기";
+            tb.setAttribute("aria-pressed", trf ? "true" : "false");
+            tb.classList.toggle("on", trf);
+        }
+        var head = panel.querySelector(".trf-head");
+        if (trf && head) head.insertBefore(tabs, head.querySelector(".trf-big"));
+        else if (tabs.parentNode !== square) square.appendChild(tabs);
         clearInterval(timer);
         if (trf) { load(); timer = setInterval(function () { if (!document.hidden) load(true); }, REFRESH); }
         try { sessionStorage.setItem("wxTab.v1", which); } catch (e) {}
