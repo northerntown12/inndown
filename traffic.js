@@ -274,6 +274,7 @@
             '<div class="trf-dlg-s"></div></div>' +
             '<div class="trf-dlg-f"><span>5분마다 새로 고침 · 구간마다 평균 속도</span><a href="https://data.ex.co.kr/" target="_blank" rel="noopener noreferrer">출처: 한국도로공사<span class="trf-long"> 고속도로 공공데이터</span></a></div></div>';
         document.body.appendChild(modal);
+        clearTimeout(idleT);                                   // 큰 지도 보는 동안은 날씨로 안 돌아감
         bodyOverflow = document.body.style.overflow; document.body.style.overflow = "hidden";   // 뒤 페이지가 같이 움직이지 않게
         view = modal.querySelector(".trf-view");
         vb = { x: 0, y: 0, w: MAP.W, h: MAP.H };
@@ -345,6 +346,7 @@
         if (!modal) return;
         modal.remove(); modal = null;
         document.body.style.overflow = bodyOverflow;
+        armIdle();                                             // 닫으면 다시 10초
         document.removeEventListener("keydown", onKey);
         window.removeEventListener("resize", drawBig);
     }
@@ -372,6 +374,17 @@
         modal.querySelector(".trf-dlg-s").innerHTML = side;
     }
 
+    /* 2026-12-15: 고속도로 탭을 보다가 10초 동안 아무 입력(마우스 움직임·누르기·휠·키·터치)이 없으면 날씨로 돌아가요.
+       큰 지도를 열어 둔 동안은 돌아가지 않고, 큰 지도를 닫으면 다시 10초를 셉니다 */
+    var IDLE_MS = 10000, idleT = null;
+    function armIdle() {
+        clearTimeout(idleT);
+        if (!square.classList.contains("trf-on") || modal) return;
+        idleT = setTimeout(function () { if (!modal && square.classList.contains("trf-on")) show("wx"); }, IDLE_MS);
+    }
+    ["pointermove", "pointerdown", "wheel", "keydown", "focusin", "touchstart"].forEach(function (ev) {
+        square.addEventListener(ev, function () { if (square.classList.contains("trf-on")) armIdle(); }, { passive: true });
+    });
     function show(which) {
         var trf = which === "trf";
         square.classList.toggle("trf-on", trf);
@@ -383,6 +396,7 @@
         clearInterval(timer);
         if (trf) { load(); timer = setInterval(function () { if (!document.hidden) load(true); }, REFRESH); }
         try { sessionStorage.setItem("wxTab.v1", which); } catch (e) {}
+        if (trf) armIdle(); else clearTimeout(idleT);
     }
     tabs.addEventListener("click", function (e) {
         var b = e.target.closest && e.target.closest(".wx-tab");
@@ -397,5 +411,5 @@
     try { saved = sessionStorage.getItem("wxTab.v1") || "wx"; } catch (e) {}
     if (saved === "trf") show("trf");
 
-    window.__traffic = { render: render, show: show, openBig: openBig, setData: function (d) { lastData = d; lastAt = Date.now(); render(d); } };   // 시험용
+    window.__traffic = { render: render, show: show, openBig: openBig, closeBig: closeBig, setData: function (d) { lastData = d; lastAt = Date.now(); render(d); } };   // 시험용
 })();
