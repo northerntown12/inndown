@@ -1,0 +1,346 @@
+/* =====================================================================
+   traffic.js — 홈 날씨 칸 위 [☀️ 날씨 | 🚗 고속도로] 탭 (2026-12-14, 한국어 홈만)
+   - 🚗 고속도로: 내비게이션처럼 — 상행·하행을 진행 방향 오른쪽 두 줄로, 흰 테두리 도로 + 소통 색
+     (🟢 원활 80km/h↑ · 🟡 서행 40~80 · 🔴 정체 40 미만 · 회색 정보 없음), 고속도로 번호 표지, 주요 도시 이름
+   - 지도를 누르거나 [크게 ⤢] → 큰 지도 (＋/－·끌어서 이동·마우스 휠), 정체 구간 전체 목록
+   - 데이터: 한국도로공사 고속도로 공공데이터 포털(data.ex.co.kr) → Cloudflare Worker(worker-traffic.js)가 5분마다 받아 둠
+     (인증키는 Worker 비밀 변수에만. 이 파일·사이트에는 없음)
+   - 지도 바탕: Natural Earth (퍼블릭 도메인, 상업적 이용·수정 허용)
+   - 영문 홈에서는 아무것도 하지 않아요 (2026-12-14 사용자 요청)
+   - 되돌리려면 index.html의 traffic.js 줄만 빼기
+   ===================================================================== */
+(function () {
+    "use strict";
+    if ((document.documentElement.getAttribute("lang") || "").toLowerCase().indexOf("en") === 0) return;   // 영문 홈 제외
+    var WORKER = "https://steep-frog-46b3.sumerboy.workers.dev/";   // Cloudflare에 만든 Worker 주소 (2026-12-14 사용자가 만듦)
+    var REFRESH = 5 * 60 * 1000;
+
+    var wx = document.getElementById("weather-widget");
+    if (!wx) return;
+    var square = wx.closest(".square") || wx.parentNode;
+
+    /* ---------- 지도 바탕 (Natural Earth) ---------- */
+    var MAP = { W: 297.8, H: 440.0, LON0: 125.95, LAT1: 38.65, K: 100.0, C: 0.80489 };
+    var KOR = "M194,3 216,51 239,85 251,97 251,104 254,105 257,114 272,137 276,152 280,158 279,163 284,192 280,203 281,224 277,233 276,245 280,255 276,261 282,266 290,257 293,263 289,271 286,290 281,301 283,305 282,314 279,318 276,312 277,317 274,320 275,330 267,333 266,340 261,349 255,350 256,354 254,356 251,353 247,359 245,357 246,360 242,360 242,351 239,357 237,353 236,357 229,357 228,354 226,357 224,355 221,355 221,351 220,353 215,351 213,344 212,347 215,358 217,359 203,355 204,357 196,360 195,364 204,360 205,365 199,367 201,369 200,376 203,376 200,381 196,381 198,379 192,378 191,375 194,374 192,370 189,374 183,371 182,376 176,376 174,373 169,372 171,357 165,362 166,366 161,367 159,363 156,370 144,369 142,366 142,371 138,374 136,375 132,370 131,374 133,379 137,384 141,381 147,380 144,392 137,392 135,395 136,403 130,399 132,390 128,384 126,376 123,381 114,383 119,385 113,389 116,389 117,395 122,399 124,401 121,401 124,403 125,406 113,406 113,410 120,411 111,418 112,420 110,421 103,410 98,412 99,414 95,411 102,401 100,408 104,407 106,402 104,398 107,394 110,400 113,395 111,391 108,393 104,388 101,396 95,396 85,404 84,411 80,415 80,420 76,420 76,423 69,420 69,408 67,406 65,409 66,413 63,414 65,417 61,420 63,422 60,421 55,425 53,435 46,436 46,431 43,430 46,424 42,422 43,418 42,418 43,414 48,414 45,412 47,409 35,412 32,407 30,408 28,406 30,404 26,401 27,390 30,390 33,395 32,397 34,404 41,407 42,405 39,404 38,400 35,401 34,394 40,394 40,398 47,403 46,400 53,402 54,402 45,393 33,390 41,387 47,390 48,385 55,386 58,384 50,383 51,377 50,375 48,377 48,380 45,387 43,386 43,384 34,386 38,376 36,370 39,367 34,368 33,372 29,371 30,371 28,368 32,368 34,363 30,357 28,356 29,358 27,360 24,353 27,351 29,353 32,349 32,355 37,359 38,363 40,355 34,348 33,341 29,342 34,340 33,339 37,328 41,330 38,326 44,312 56,308 60,312 58,306 45,307 41,305 42,301 52,294 57,286 63,286 67,289 68,286 61,280 68,279 71,276 69,274 63,276 53,276 53,272 46,271 46,268 64,266 74,259 60,265 55,257 56,257 51,252 47,250 44,252 44,249 47,248 53,248 47,243 51,236 45,233 51,230 46,228 44,223 54,218 44,220 43,215 45,212 42,211 41,205 45,205 46,202 43,200 45,198 42,196 42,193 44,193 43,190 39,193 40,201 38,204 34,202 34,195 32,191 30,195 28,195 32,204 28,207 26,193 18,198 17,195 21,192 17,189 15,195 14,189 17,183 19,187 21,187 19,184 23,183 20,183 21,179 19,176 23,175 23,178 26,178 27,169 29,168 30,177 27,185 33,186 30,180 33,181 37,179 34,177 38,173 33,169 34,168 31,166 32,165 40,165 39,169 43,171 42,178 43,181 46,170 51,175 44,165 50,167 45,163 44,160 54,165 55,174 59,166 68,169 67,176 71,174 72,186 71,187 73,190 74,182 77,183 73,178 84,173 84,168 88,166 83,167 82,172 77,172 70,165 77,164 76,155 72,161 65,160 66,153 74,150 74,147 71,149 69,146 59,152 61,149 58,147 62,144 59,143 57,140 66,140 67,143 70,138 74,138 60,132 62,127 58,126 56,129 54,127 55,124 52,121 52,118 56,115 52,114 47,88 57,89 57,98 65,101 59,96 60,82 58,82 58,71 65,67 78,52 82,43 92,36 115,33 123,35 145,32 149,36 168,35 179,29 185,22 188,17 188,7 194,3ZM35,216 39,224 33,224 34,220 32,221 33,218 30,218 29,207 31,205 34,206 35,213 37,216 35,216ZM101,416 104,419 103,422 98,423 94,421 95,418 101,416ZM35,417 32,424 29,423 29,425 21,429 16,429 16,426 12,425 22,412 26,413 24,408 30,412 32,410 35,417ZM149,394 150,403 148,407 144,402 146,398 146,394 149,394ZM171,385 170,395 163,395 160,388 156,394 154,392 151,378 155,373 158,371 160,374 157,378 159,381 162,384 167,383 171,385ZM225,379 223,381 225,386 220,384 218,388 221,391 212,394 215,392 214,388 211,390 210,387 213,386 214,381 208,384 204,378 211,374 217,376 214,370 221,366 220,365 222,362 223,363 224,371 223,377 225,376 225,379ZM45,112 51,116 40,123 33,121 33,118 44,114 45,112ZM44,105 37,105 34,102 38,100 34,92 34,85 37,83 46,88 48,102 44,105ZM66,435 59,435 60,433 56,431 56,426 61,426 66,435Z";
+    var PRK = "M190,5 183,25 168,35 149,36 145,32 123,35 115,33 92,36 82,43 65,67 58,71 58,82 52,88 36,76 18,81 16,83 17,92 13,91 9,85 9,78 5,80 1,74 3,83 -2,81 -12,70 -12,66 -24,62 -24,-30 159,-30 182,-8 188,-11 194,-3 194,3 190,5Z";
+    function px(lon) { return (lon - MAP.LON0) * MAP.C * MAP.K; }
+    function py(lat) { return (MAP.LAT1 - lat) * MAP.K; }
+
+    /* 고속도로 번호 (도로공사 노선코드 → 국가 고속도로 번호). 번호가 확실한 노선만 — 여기 없는 노선은 표지 없이 선만 */
+    var ROUTE_NO = { "0010": 1, "0100": 10, "0101": 10, "0120": 12, "0121": 12, "0140": 14, "0141": 14, "0150": 15, "0160": 16,
+        "0200": 20, "0201": 20, "0202": 20, "0251": 25, "0252": 25, "0270": 27, "0290": 29, "0300": 30, "0301": 30, "0351": 35, "0352": 35,
+        "0370": 37, "0400": 40, "0450": 45, "0500": 50, "0520": 52, "0550": 55, "0552": 55, "0600": 60, "0650": 65, "0651": 65, "0652": 65,
+        "0653": 65, "0700": 700, "1000": 100, "1100": 110, "1200": 120, "1510": 151, "2510": 251, "3000": 300, "4002": 400, "4005": 400,
+        "4510": 451, "5510": 551, "6000": 600 };
+    /* 작은 지도에서 표지를 붙일 큰 노선 */
+    var MAIN = { "0010": 1, "0100": 1, "0150": 1, "0251": 1, "0352": 1, "0351": 1, "0450": 1, "0500": 1, "0550": 1, "0600": 1, "0120": 1, "0300": 1, "0400": 1, "1000": 1 };
+    var CITIES = [["서울", 126.978, 37.566, 1], ["인천", 126.705, 37.456, 0], ["춘천", 127.730, 37.881, 0], ["강릉", 128.876, 37.752, 1],
+        ["원주", 127.920, 37.342, 0], ["청주", 127.489, 36.642, 0], ["대전", 127.385, 36.351, 1], ["천안", 127.152, 36.815, 0],
+        ["전주", 127.148, 35.824, 0], ["광주", 126.852, 35.160, 1], ["목포", 126.392, 34.812, 0], ["대구", 128.601, 35.871, 1],
+        ["포항", 129.343, 36.019, 0], ["울산", 129.311, 35.539, 0], ["창원", 128.681, 35.228, 0], ["부산", 129.075, 35.180, 1]];
+
+    var COLOR = { 0: "#a9b0b8", 1: "#20b356", 2: "#ffae00", 3: "#f2362f" };
+
+    var css = [
+        ".wx-tabs { position: absolute; left: 6px; top: -21px; z-index: 6; display: flex; gap: 3px; }",
+        ".wx-tab { border: 1px solid #cfd8e3; border-bottom: 0; background: #eef3f8; color: #51627a; font: 700 11px/1 'Noto Sans KR', 'Malgun Gothic', sans-serif;",
+        "  padding: 4px 9px 5px; border-radius: 8px 8px 0 0; cursor: pointer; height: 21px; box-sizing: border-box; white-space: nowrap; }",
+        ".wx-tab:hover { background: #fff; color: #23344d; }",
+        ".wx-tab.on { background: #fff; color: #1d4f91; border-color: #9fb7d6; box-shadow: 0 -2px 0 #3b82c4 inset; }",
+        ".trf-panel { position: absolute; inset: 2px; z-index: 5; display: none; flex-direction: column; border-radius: 10px; overflow: hidden;",
+        "  background: #fff; border: 1px solid #c3cfdc; color: #22303f; font-family: 'Noto Sans KR', 'Malgun Gothic', sans-serif; }",
+        ".trf-on .trf-panel { display: flex; }",
+        ".trf-head { display: flex; align-items: center; justify-content: space-between; gap: 6px; padding: 6px 8px 4px 10px; }",
+        ".trf-head h3 { margin: 0; font-size: 13.5px; font-weight: 800; color: #1b2c44; white-space: nowrap; }",
+        ".trf-time { font-size: 10px; color: #6a7686; white-space: nowrap; margin-left: auto; }",
+        ".trf-big { flex: none; border: 1px solid #c3cfdc; background: #f4f7fb; color: #2b4a73; font: 700 10px/1 inherit; border-radius: 6px; padding: 3px 6px; cursor: pointer; }",
+        ".trf-big:hover { background: #2b4a73; color: #fff; }",
+        ".trf-body { flex: 1 1 auto; min-height: 0; display: flex; gap: 6px; padding: 0 8px; }",
+        ".trf-mapbox { flex: 0 0 auto; height: 100%; border-radius: 8px; overflow: hidden; cursor: zoom-in; background: #cfe5f6; }",
+        ".trf-mapbox svg { display: block; width: 100%; height: 100%; }",
+        ".trf-side { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 5px; font-size: 11px; padding-top: 1px; }",
+        ".trf-legend { display: flex; flex-direction: column; gap: 2px; }",
+        ".trf-legend span { display: flex; align-items: center; gap: 5px; white-space: nowrap; }",
+        ".trf-legend i { width: 15px; height: 5px; border-radius: 3px; display: inline-block; box-shadow: 0 0 0 1px #fff, 0 0 0 2px #d4dae1; }",
+        ".trf-legend b { margin-left: auto; font-weight: 700; color: #3d4b5c; }",
+        ".trf-jam-t { font-weight: 800; color: #c62b25; margin-top: 2px; }",
+        ".trf-jams { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 3px; overflow: hidden; }",
+        ".trf-jams li { line-height: 1.25; word-break: keep-all; }",
+        ".trf-jams li b { color: #1b2c44; } .trf-jams li em { font-style: normal; color: #c62b25; font-weight: 700; white-space: nowrap; }",
+        ".trf-more { color: #6a7686; font-size: .92em; }",
+        ".trf-ok { color: #1e8a49; font-weight: 700; line-height: 1.35; }",
+        ".trf-foot { display: flex; justify-content: space-between; gap: 6px; padding: 3px 10px 6px; font-size: 9.5px; color: #6a7686; }",
+        ".trf-foot a { color: inherit; }",
+        ".trf-msg { margin: auto; font-size: 12px; color: #6a7686; text-align: center; line-height: 1.5; }",
+        /* 번호 표지 · 도시 이름 */
+        ".trf-svg text { font-family: 'Noto Sans KR', 'Malgun Gothic', Arial, sans-serif; }",
+        /* 큰 지도 */
+        ".trf-modal { position: fixed; inset: 0; z-index: 2147482500; background: rgba(15, 23, 35, .55); display: flex; align-items: center; justify-content: center; padding: 12px; }",
+        ".trf-dlg { width: min(1040px, 100%); height: min(880px, 100%); background: #fff; border-radius: 14px; overflow: hidden; display: flex; flex-direction: column; box-shadow: 0 20px 60px rgba(0,0,0,.35); font-family: 'Noto Sans KR', 'Malgun Gothic', sans-serif; color: #22303f; }",
+        ".trf-dlg-h { display: flex; align-items: center; gap: 10px; padding: 10px 14px; border-bottom: 1px solid #e3e8ee; }",
+        ".trf-dlg-h h3 { margin: 0; font-size: 17px; font-weight: 800; color: #1b2c44; }",
+        ".trf-dlg-h .trf-time { font-size: 12px; }",
+        ".trf-x { border: 0; background: #eef2f6; color: #33475e; width: 32px; height: 32px; border-radius: 50%; font-size: 18px; line-height: 1; cursor: pointer; }",
+        ".trf-x:hover { background: #33475e; color: #fff; }",
+        ".trf-dlg-b { flex: 1 1 auto; min-height: 0; display: flex; }",
+        ".trf-view { position: relative; flex: 1 1 auto; min-width: 0; background: #cfe5f6; overflow: hidden; touch-action: none; cursor: grab; }",
+        ".trf-view.drag { cursor: grabbing; }",
+        ".trf-view svg { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }",
+        ".trf-zoom { position: absolute; right: 10px; top: 10px; display: flex; flex-direction: column; gap: 4px; z-index: 2; }",
+        ".trf-zoom button { width: 34px; height: 34px; border: 1px solid #c3cfdc; background: #fff; color: #2b4a73; border-radius: 8px; font: 800 18px/1 Arial, sans-serif; cursor: pointer; box-shadow: 0 2px 6px rgba(0,0,0,.12); }",
+        ".trf-zoom button:hover { background: #2b4a73; color: #fff; }",
+        ".trf-zoom .trf-fit { font-size: 12px; }",
+        ".trf-hint { position: absolute; left: 10px; bottom: 8px; font-size: 11px; color: #3d4b5c; background: rgba(255,255,255,.85); padding: 3px 8px; border-radius: 6px; }",
+        ".trf-dlg-s { flex: 0 0 270px; border-left: 1px solid #e3e8ee; padding: 12px 14px; overflow: auto; font-size: 13px; display: flex; flex-direction: column; gap: 10px; }",
+        ".trf-dlg-s .trf-legend { gap: 5px; } .trf-dlg-s .trf-legend i { width: 22px; height: 6px; }",
+        ".trf-dlg-s .trf-jams { gap: 6px; overflow: visible; } .trf-dlg-s .trf-jams li { padding: 6px 8px; background: #fff4f3; border-radius: 8px; }",
+        ".trf-dir { font-size: 11.5px; color: #5d6a7a; line-height: 1.5; background: #f4f7fb; border-radius: 8px; padding: 7px 9px; }",
+        ".trf-dlg-f { padding: 6px 14px; border-top: 1px solid #e3e8ee; font-size: 11px; color: #6a7686; display: flex; justify-content: space-between; gap: 8px; }",
+        ".trf-dlg-f a { color: inherit; }",
+        "@media (max-width: 760px) {",
+        "  .trf-dlg { height: 100%; border-radius: 12px; } .trf-dlg-b { flex-direction: column; }",
+        "  .trf-dlg-s { flex: 0 0 auto; max-height: 34%; border-left: 0; border-top: 1px solid #e3e8ee; font-size: 12.5px; }",
+        "}",
+        /* 폰: 칸 위에 탭 자리 만들기 */
+        "@media (max-width: 768px), (hover: none) and (max-width: 1000px) {",
+        "  .trf-host { margin-top: 26px !important; }",
+        "  .wx-tab { font-size: 12.5px; height: 24px; padding: 5px 12px 6px; } .wx-tabs { top: -24px; left: 8px; }",
+        "  .trf-head h3 { font-size: 15px; } .trf-time { font-size: 11px; } .trf-side { font-size: 12.5px; } .trf-foot { font-size: 10.5px; } .trf-big { font-size: 11.5px; padding: 4px 8px; }",
+        "}"
+    ].join("\n");
+    var st = document.createElement("style");
+    st.id = "traffic-css";
+    st.textContent = css;
+    document.head.appendChild(st);
+
+    if (getComputedStyle(square).position === "static") square.style.position = "relative";
+    square.classList.add("trf-host");
+    square.style.overflow = "visible";
+
+    var tabs = document.createElement("div");
+    tabs.className = "wx-tabs";
+    tabs.setAttribute("role", "tablist");
+    tabs.innerHTML =
+        '<button type="button" class="wx-tab on" role="tab" aria-selected="true" data-t="wx">☀️ 날씨</button>' +
+        '<button type="button" class="wx-tab" role="tab" aria-selected="false" data-t="trf">🚗 고속도로</button>';
+    square.appendChild(tabs);
+
+    var panel = document.createElement("div");
+    panel.className = "trf-panel";
+    panel.setAttribute("role", "tabpanel");
+    panel.innerHTML =
+        '<div class="trf-head"><h3>🚗 전국 고속도로 소통</h3><span class="trf-time"></span><button type="button" class="trf-big" title="큰 지도로 보기">크게 ⤢</button></div>' +
+        '<div class="trf-body"><p class="trf-msg">불러오는 중...</p></div>' +
+        '<div class="trf-foot"><span>5분마다 새로 고침</span><a href="https://data.ex.co.kr/" target="_blank" rel="noopener noreferrer">출처: 한국도로공사</a></div>';
+    square.appendChild(panel);
+
+    var timer = null, lastData = null, lastAt = 0;
+    function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
+
+    /* ---------- 지도 그리기 ----------
+       sc = 화면 1px 당 지도 단위 배율(지도 단위 × sc = 화면 px). 선 굵기·상하행 간격·표지 크기는 화면 px 기준으로 맞춰요 */
+    function roadsSVG(d, sc, big) {
+        var off = (big ? 2.1 : 1.15) / sc;            // 상하행 간격 (진행 방향 오른쪽으로)
+        var wCol = big ? 2.6 : 1.5, wCase = wCol + (big ? 2 : 1.3);
+        var byG = { 0: [], 1: [], 2: [], 3: [] }, all = [];
+        (d.s || []).forEach(function (s) {
+            var x1 = px(s[0]), y1 = py(s[1]), x2 = px(s[2]), y2 = py(s[3]);
+            var dx = x2 - x1, dy = y2 - y1, L = Math.sqrt(dx * dx + dy * dy) || 1;
+            var ox = -dy / L * off, oy = dx / L * off;   // 화면(아래로 +y)에서 진행 방향 오른쪽
+            var seg = "M" + (x1 + ox).toFixed(1) + "," + (y1 + oy).toFixed(1) + "L" + (x2 + ox).toFixed(1) + "," + (y2 + oy).toFixed(1);
+            all.push(seg);
+            (byG[s[4]] || byG[0]).push(seg);
+        });
+        var out = '<path d="' + all.join("") + '" fill="none" stroke="#ffffff" stroke-width="' + wCase + '" stroke-linecap="round" vector-effect="non-scaling-stroke"/>';
+        [0, 1, 2, 3].forEach(function (g) {
+            if (byG[g].length) out += '<path d="' + byG[g].join("") + '" fill="none" stroke="' + COLOR[g] + '" stroke-width="' + (g === 3 ? wCol + .5 : wCol) + '" stroke-linecap="round" vector-effect="non-scaling-stroke"/>';
+        });
+        return out;
+    }
+    function shield(n, x, y, s) {
+        var w = String(n).length >= 3 ? 15 : String(n).length === 2 ? 12.5 : 11;   // 화면 px 기준 너비
+        return '<g transform="translate(' + x.toFixed(1) + "," + y.toFixed(1) + ") scale(" + s.toFixed(4) + ')">' +
+            '<path d="M' + (-w / 2) + ',-6.5 H' + (w / 2) + ' V3 Q' + (w / 2) + ',7 0,8.5 Q' + (-w / 2) + ',7 ' + (-w / 2) + ',3 Z" fill="#1c4fa3" stroke="#fff" stroke-width="1.1"/>' +
+            '<path d="M' + (-w / 2 + .6) + ',-5.9 H' + (w / 2 - .6) + ' V-3.6 H' + (-w / 2 + .6) + ' Z" fill="#e23b32"/>' +
+            '<text x="0" y="4.2" text-anchor="middle" font-size="' + (String(n).length >= 3 ? 7 : 8) + '" font-weight="800" fill="#fff" font-family="Arial, sans-serif">' + n + "</text></g>";
+    }
+    function labelsSVG(d, sc, big) {
+        var s = (big ? 1.35 : 0.95) / sc, out = "";
+        CITIES.forEach(function (c) {
+            if (!big && !c[3]) return;
+            var x = px(c[1]), y = py(c[2]), f = big ? 12 : 9;
+            out += '<g transform="translate(' + x.toFixed(1) + "," + y.toFixed(1) + ") scale(" + (1 / sc).toFixed(4) + ')">' +
+                '<circle r="' + (big ? 3 : 2.2) + '" fill="#fff" stroke="#55606e" stroke-width="1.2"/>' +
+                '<text x="' + (big ? 5 : 3.5) + '" y="' + (big ? -4 : -3) + '" font-size="' + f + '" font-weight="700" fill="#3b4350" stroke="#fff" stroke-width="3" paint-order="stroke" stroke-linejoin="round">' + c[0] + "</text></g>";
+        });
+        var r = d.r || {};
+        Object.keys(r).forEach(function (code) {
+            var n = ROUTE_NO[code];
+            if (!n || (!big && !MAIN[code])) return;
+            out += shield(n, px(r[code][1]), py(r[code][2]), s);
+        });
+        return out;
+    }
+    function baseSVG() {
+        return '<path d="' + PRK + '" fill="#eceae3" stroke="#d6d2c6" stroke-width="1" vector-effect="non-scaling-stroke"/>' +
+            '<path d="' + KOR + '" fill="#f7f5ef" stroke="#c9c4b6" stroke-width="1" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>';
+    }
+    function legendHTML(d) {
+        var n = d.n || {};
+        return '<div class="trf-legend">' +
+            '<span><i style="background:' + COLOR[1] + '"></i>원활<b>' + (n[1] || 0) + "</b></span>" +
+            '<span><i style="background:' + COLOR[2] + '"></i>서행<b>' + (n[2] || 0) + "</b></span>" +
+            '<span><i style="background:' + COLOR[3] + '"></i>정체<b>' + (n[3] || 0) + "</b></span>" +
+            '<span><i style="background:' + COLOR[0] + '"></i>정보 없음<b>' + (n[0] || 0) + "</b></span></div>";
+    }
+    function jamItem(c) {
+        var no = ROUTE_NO[c[3]];
+        return "<li><b>" + (no ? no + "번 " : "") + esc(c[0]) + "</b> " + esc(c[1]) + " <em>" + c[2] + "km/h</em></li>";
+    }
+    function timeText(d) { return d && d.t && d.t.length >= 12 ? d.t.slice(8, 10) + ":" + d.t.slice(10, 12) + " 기준" : ""; }
+
+    function render(d) {
+        var body = panel.querySelector(".trf-body");
+        panel.querySelector(".trf-time").textContent = timeText(d);
+        var h = body.clientHeight || 200, w = Math.round(h * MAP.W / MAP.H), sc = h / MAP.H;
+        var side = '<div class="trf-side">' + legendHTML(d);
+        if (d.c && d.c.length) side += '<div class="trf-jam-t">🔴 정체 구간</div><ul class="trf-jams">' + d.c.slice(0, 5).map(jamItem).join("") + "</ul>";
+        else side += '<div class="trf-ok">👍 지금 정체 구간이 없어요</div>';
+        side += "</div>";
+        body.innerHTML =
+            '<div class="trf-mapbox" style="width:' + w + 'px" title="눌러서 크게 보기"><svg class="trf-svg" viewBox="0 0 ' + MAP.W + " " + MAP.H + '" role="img" aria-label="전국 고속도로 소통 지도">' +
+            baseSVG() + roadsSVG(d, sc, false) + labelsSVG(d, sc, false) + "</svg></div>" + side;
+        trimList();
+    }
+    /* 칸이 작으면(폰 등) 넘치는 정체 줄은 빼고 "외 n곳"으로 */
+    function trimList() {
+        var sd = panel.querySelector(".trf-side"), ul = panel.querySelector(".trf-jams");
+        if (!sd || !ul) return;
+        var over = function () { return sd.scrollHeight > sd.clientHeight + 1 || ul.scrollHeight > ul.clientHeight + 1; };
+        var cut = 0;
+        while (ul.children.length > 1 && over()) { ul.removeChild(ul.lastElementChild); cut++; }
+        var total = (lastData && lastData.c ? lastData.c.length : 0) - ul.children.length;
+        if (cut || total > 0) {
+            var li = document.createElement("li");
+            li.className = "trf-more";
+            li.textContent = "외 " + total + "곳 · 크게 보기";
+            ul.appendChild(li);
+            if (over() && ul.children.length > 2) { ul.removeChild(ul.children[ul.children.length - 2]); li.textContent = "외 " + (total + 1) + "곳 · 크게 보기"; }
+        }
+    }
+    function fail() {
+        if (lastData) return;   // 예전 지도가 있으면 그대로 둬요
+        panel.querySelector(".trf-body").innerHTML = '<p class="trf-msg">교통 정보를 불러오지 못했어요.<br>잠시 뒤 다시 시도해 주세요.</p>';
+    }
+    function load(force) {
+        if (!WORKER) { fail(); return; }
+        if (!force && lastData && Date.now() - lastAt < REFRESH - 5000) { render(lastData); return; }
+        fetch(WORKER, { cache: "no-store" }).then(function (r) { return r.ok ? r.json() : Promise.reject(r.status); })
+            .then(function (d) { if (!d || !d.s) throw 0; lastData = d; lastAt = Date.now(); render(d); if (modal) drawBig(); })
+            .catch(fail);
+    }
+
+    /* ---------- 큰 지도 (＋/－, 끌기, 휠) ---------- */
+    var modal = null, vb = null, view = null;
+    function openBig() {
+        if (!lastData || modal) return;
+        modal = document.createElement("div");
+        modal.className = "trf-modal";
+        modal.innerHTML =
+            '<div class="trf-dlg" role="dialog" aria-modal="true" aria-label="전국 고속도로 소통 큰 지도">' +
+            '<div class="trf-dlg-h"><h3>🚗 전국 고속도로 소통</h3><span class="trf-time"></span><button type="button" class="trf-x" aria-label="닫기">✕</button></div>' +
+            '<div class="trf-dlg-b"><div class="trf-view"><svg class="trf-svg" preserveAspectRatio="xMidYMid meet"></svg>' +
+            '<div class="trf-zoom"><button type="button" data-z="in" aria-label="확대">＋</button><button type="button" data-z="out" aria-label="축소">－</button><button type="button" class="trf-fit" data-z="fit" aria-label="전체 보기">전체</button></div>' +
+            '<div class="trf-hint">끌어서 이동 · 휠/＋－로 확대</div></div>' +
+            '<div class="trf-dlg-s"></div></div>' +
+            '<div class="trf-dlg-f"><span>5분마다 새로 고침 · 구간마다 평균 속도</span><a href="https://data.ex.co.kr/" target="_blank" rel="noopener noreferrer">출처: 한국도로공사 고속도로 공공데이터</a></div></div>';
+        document.body.appendChild(modal);
+        view = modal.querySelector(".trf-view");
+        vb = { x: 0, y: 0, w: MAP.W, h: MAP.H };
+        drawBig();
+        modal.addEventListener("click", function (e) {
+            if (e.target === modal || (e.target.closest && e.target.closest(".trf-x"))) closeBig();
+            var z = e.target.closest && e.target.closest(".trf-zoom button");
+            if (z) {
+                var k = z.getAttribute("data-z");
+                if (k === "fit") { vb = { x: 0, y: 0, w: MAP.W, h: MAP.H }; drawBig(); }
+                else zoomAt(k === "in" ? 0.6 : 1 / 0.6, 0.5, 0.5);
+            }
+        });
+        document.addEventListener("keydown", onKey);
+        // 끌어서 이동
+        var drag = null;
+        view.addEventListener("pointerdown", function (e) {
+            if (e.target.closest(".trf-zoom")) return;
+            drag = { x: e.clientX, y: e.clientY, vx: vb.x, vy: vb.y };
+            view.setPointerCapture(e.pointerId); view.classList.add("drag");
+        });
+        view.addEventListener("pointermove", function (e) {
+            if (!drag) return;
+            var r = view.getBoundingClientRect(), s = viewScale(r);
+            vb.x = drag.vx - (e.clientX - drag.x) / s; vb.y = drag.vy - (e.clientY - drag.y) / s;
+            setVB();
+        });
+        var end = function () { if (drag) { drag = null; view.classList.remove("drag"); drawBig(); } };
+        view.addEventListener("pointerup", end); view.addEventListener("pointercancel", end);
+        view.addEventListener("wheel", function (e) {
+            e.preventDefault();
+            var r = view.getBoundingClientRect();
+            zoomAt(e.deltaY < 0 ? 0.8 : 1.25, (e.clientX - r.left) / r.width, (e.clientY - r.top) / r.height);
+        }, { passive: false });
+        window.addEventListener("resize", drawBig);
+    }
+    function onKey(e) { if (e.key === "Escape") closeBig(); }
+    function closeBig() {
+        if (!modal) return;
+        modal.remove(); modal = null;
+        document.removeEventListener("keydown", onKey);
+        window.removeEventListener("resize", drawBig);
+    }
+    function viewScale(r) { return Math.min(r.width / vb.w, r.height / vb.h); }
+    function setVB() { modal.querySelector("svg").setAttribute("viewBox", vb.x.toFixed(2) + " " + vb.y.toFixed(2) + " " + vb.w.toFixed(2) + " " + vb.h.toFixed(2)); }
+    function zoomAt(f, fx, fy) {
+        var nw = Math.min(MAP.W * 1.2, Math.max(MAP.W / 14, vb.w * f)), k = nw / vb.w, nh = vb.h * k;
+        vb.x += (vb.w - nw) * fx; vb.y += (vb.h - nh) * fy; vb.w = nw; vb.h = nh;
+        drawBig();
+    }
+    function drawBig() {
+        if (!modal || !lastData) return;
+        var d = lastData, r = view.getBoundingClientRect(), s = viewScale(r) || 1;
+        modal.querySelector(".trf-time").textContent = timeText(d);
+        setVB();
+        modal.querySelector("svg").innerHTML = '<rect x="-400" y="-400" width="1200" height="1300" fill="#cfe5f6"/>' + baseSVG() + roadsSVG(d, s, true) + labelsSVG(d, s, true);
+        var side = legendHTML(d) +
+            '<div class="trf-dir">🧭 도로마다 선이 두 줄이에요. <b>진행 방향의 오른쪽 줄</b>이 그 방향 차로예요 (우리나라는 우측통행).</div>';
+        if (d.c && d.c.length) side += '<div class="trf-jam-t">🔴 정체 구간 ' + d.c.length + "곳</div><ul class=\"trf-jams\">" + d.c.map(jamItem).join("") + "</ul>";
+        else side += '<div class="trf-ok">👍 지금 정체 구간이 없어요</div>';
+        modal.querySelector(".trf-dlg-s").innerHTML = side;
+    }
+
+    function show(which) {
+        var trf = which === "trf";
+        square.classList.toggle("trf-on", trf);
+        tabs.querySelectorAll(".wx-tab").forEach(function (b) {
+            var on = b.getAttribute("data-t") === which;
+            b.classList.toggle("on", on);
+            b.setAttribute("aria-selected", on ? "true" : "false");
+        });
+        clearInterval(timer);
+        if (trf) { load(); timer = setInterval(function () { if (!document.hidden) load(true); }, REFRESH); }
+        try { sessionStorage.setItem("wxTab.v1", which); } catch (e) {}
+    }
+    tabs.addEventListener("click", function (e) {
+        var b = e.target.closest && e.target.closest(".wx-tab");
+        if (b) show(b.getAttribute("data-t"));
+    });
+    panel.addEventListener("click", function (e) {
+        if (e.target.closest && (e.target.closest(".trf-big") || e.target.closest(".trf-mapbox") || e.target.closest(".trf-more"))) openBig();
+    });
+    window.addEventListener("resize", function () { if (lastData && square.classList.contains("trf-on")) render(lastData); });
+    document.addEventListener("visibilitychange", function () { if (!document.hidden && square.classList.contains("trf-on")) load(); });
+    var saved = "wx";
+    try { saved = sessionStorage.getItem("wxTab.v1") || "wx"; } catch (e) {}
+    if (saved === "trf") show("trf");
+
+    window.__traffic = { render: render, show: show, openBig: openBig, setData: function (d) { lastData = d; lastAt = Date.now(); render(d); } };   // 시험용
+})();
