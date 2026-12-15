@@ -5,7 +5,7 @@
     <script src="lang.js"></script>
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>KRW Exchange Rate Calculator – Dollar, Yen, Euro to Won · WowEzBox</title>
-    <meta name="description" content="Free Korean won exchange rate calculator. Convert 26 currencies, from US dollars, yen and euros to ringgit, rupiah and Swiss francs, to and from KRW, with today’s rates by region and a note on why bank rates differ.">
+    <meta name="description" content="Free exchange rate calculator based on the US dollar. Convert USD to Korean won, yen, euros, ringgit, rupiah, Swiss francs and more (26 currencies) and back, with today’s rates by region and a note on why bank rates differ.">
     <!-- 2026-11-25: 검색·공유용 정보 -->
     <link rel="canonical" href="https://wowezbox.com/fx-en.html">
     <link rel="alternate" hreflang="ko" href="https://wowezbox.com/fx.html">
@@ -15,7 +15,7 @@
     <meta property="og:site_name" content="WowEzBox">
     <meta property="og:locale" content="en_US">
     <meta property="og:title" content="KRW Exchange Rate Calculator – Dollar, Yen, Euro to Won · WowEzBox">
-    <meta property="og:description" content="Free Korean won exchange rate calculator. Convert 26 currencies, from US dollars, yen and euros to ringgit, rupiah and Swiss francs, to and from KRW, with today’s rates by region and a note on why bank rates differ.">
+    <meta property="og:description" content="Free exchange rate calculator based on the US dollar. Convert USD to Korean won, yen, euros, ringgit, rupiah, Swiss francs and more (26 currencies) and back, with today’s rates by region and a note on why bank rates differ.">
     <meta property="og:url" content="https://wowezbox.com/fx-en.html">
     <meta property="og:image" content="https://wowezbox.com/og-image.jpg">
     <meta property="og:image:width" content="1200">
@@ -43,7 +43,7 @@
         <div class="tp-head">
             <span class="tp-kicker">Everyday tools</span>
             <h1>Exchange Rate Calculator</h1>
-            <p>Convert 26 currencies from the Americas, Asia, Europe and the Middle East to Korean won and back. Type in either box and the other one updates.</p>
+            <p>Convert US dollars to the Korean won and 25 other currencies from the Americas, Asia, Europe and the Middle East, and back. Type in either box and the other one updates.</p>
         </div>
 
         <section class="tp-tool" aria-label="Exchange Rate Calculator">
@@ -52,13 +52,13 @@
                 <h2 class="uc-title">Which currency?</h2>
                 <div class="uc-chips fx-chips" id="fx-chips" role="group" aria-label="Choose a currency"></div>
                 <label class="uc-in">
-                    <input type="text" id="fx-amt" inputmode="decimal" autocomplete="off" aria-label="Foreign amount">
-                    <span class="uc-unit" id="fx-code">USD</span>
+                    <input type="text" id="fx-amt" inputmode="decimal" autocomplete="off" aria-label="Amount in the chosen currency">
+                    <span class="uc-unit" id="fx-code">KRW</span>
                 </label>
                 <div class="uc-link" aria-hidden="true"><svg viewBox="0 0 10 10" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"><path d="M3 1v8M1 3l2-2 2 2M7 9V1M5 7l2 2 2-2"/></svg></div>
                 <label class="uc-in">
-                    <input type="text" id="fx-won" inputmode="decimal" autocomplete="off" aria-label="Amount in won">
-                    <span class="uc-unit">KRW</span>
+                    <input type="text" id="fx-won" inputmode="decimal" autocomplete="off" aria-label="Amount in US dollars">
+                    <span class="uc-unit">USD</span>
                 </label>
                 <div class="uc-hint fx-info" id="fx-info"></div>
                 <div class="fx-row"><button type="button" class="tp-btn" id="fx-swap">⇅ Swap amounts</button><span class="fx-date" id="fx-date"></span></div>
@@ -83,7 +83,7 @@
             </ul>
             <p class="tp-tip">Exchange discounts in Korean banking apps, or a card with low foreign-transaction fees, get you closer to the rate shown here.</p>
             <h2>How to calculate</h2>
-            <p>If 1 US dollar is 1,400 won, then 50 dollars is 50 × 1,400 = 70,000 won. Yen, Vietnamese dong, Indonesian rupiah and Mongolian tugrik are shown <b>per 100</b>, and Lao kip <b>per 1,000</b>: if 100 yen is 950 won, 10,000 yen is 95,000 won.</p>
+            <p>If 1 US dollar is 1,400 won, then 50 dollars is 50 × 1,400 = 70,000 won. The table shows how much of each currency 1 US dollar buys, and what one unit is worth in dollars. Korean won and Lao kip are shown <b>per 1,000</b>, and yen, Vietnamese dong, Indonesian rupiah and Mongolian tugrik <b>per 100</b>: if 100 yen is 0.67 dollars, 10,000 yen is 67 dollars.</p>
             <h2>FAQ</h2>
             <div class="tp-faq">
                 <details><summary>How often do rates change?</summary><p>Real rates move all day while markets are open. This page uses a rate updated once a day, so check your bank's live rate before changing a large amount.</p></details>
@@ -109,6 +109,6 @@
         <div>Copyright © 2026 WowEzBox<img src="apple-touch-icon.png" alt="" aria-hidden="true" width="15" height="15" style="width:15px;height:15px;margin-left:4px;vertical-align:-2px;border-radius:3px">. All rights reserved.</div>
     </footer>
 
-    <script src="fxcalc.js?v=7"></script>
+    <script src="fxcalc.js?v=8"></script>
 </body>
 </html>
