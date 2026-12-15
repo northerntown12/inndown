@@ -159,12 +159,35 @@ window.T = window.T || function (ko) { return ko; };   /* lang.js가 없어도 �
     won.addEventListener("input", function () { last = "won"; compute(); });
     /* 2026-12-12: 바꿔 넣기 = 방금 친 숫자를 그대로 반대쪽 칸으로 옮겨서 반대 방향으로 계산
        (예: 100 USD → 132,549원 상태에서 누르면 100원 → 0.08 USD). 예전엔 두 칸 숫자를 서로 바꿔서 132,549 USD가 됐음 */
-    $("fx-swap").addEventListener("click", function () {
+    function doSwap() {
         if (last === "amt") { const v = parseNum(amt); won.value = isNaN(v) ? "" : fmtWon(v); last = "won"; }
         else { const v = parseNum(won); amt.value = isNaN(v) ? "" : v.toLocaleString("en-US", { maximumFractionDigits: 4 }); last = "amt"; }
         compute();
         (last === "amt" ? amt : won).focus();
-    });
+    }
+    $("fx-swap").addEventListener("click", doSwap);
+    /* 2026-12-15: 두 입력칸 사이 ⇅ 화살표를 눌러도 [금액 바꿔 넣기]와 똑같이 바뀌어요 (모양은 여기서 바로 넣음 — css 캐시 대비) */
+    (function () {
+        const mid = document.querySelector(".fx-conv .uc-link");
+        const svg = mid && mid.querySelector("svg");
+        if (!svg) return;
+        const st = document.createElement("style");
+        st.textContent = ".fx-conv .uc-link{height:30px}" +
+            ".fx-conv .fx-mid{display:inline-flex;align-items:center;justify-content:center;width:30px;height:30px;padding:0;border-radius:50%;border:1px solid currentColor;background:rgba(255,255,255,.06);color:inherit;cursor:pointer;flex:none;transition:background .15s,transform .25s}" +
+            ".fx-conv .fx-mid:hover{background:rgba(255,255,255,.2)}" +
+            ".fx-conv .fx-mid:active{transform:rotate(180deg)}" +
+            ".fx-conv .fx-mid:focus-visible{outline:2px solid currentColor;outline-offset:2px}" +
+            ".fx-conv .fx-mid svg{width:16px;height:16px}";
+        document.head.appendChild(st);
+        const b = document.createElement("button");
+        b.type = "button"; b.className = "fx-mid";
+        b.title = T("금액 바꿔 넣기", "Swap amounts");
+        b.setAttribute("aria-label", b.title);
+        mid.removeAttribute("aria-hidden");
+        mid.replaceChild(b, svg);
+        b.appendChild(svg);
+        b.addEventListener("click", doSwap);
+    })();
 
     /* ---------- 환율 받기 (홈 fx.js와 같은 저장 칸) ---------- */
     function readCache() { try { const c = JSON.parse(localStorage.getItem(STORAGE_KEY) || "null"); return c && c.data && c.data.rates ? c : null; } catch (e) { return null; } }
