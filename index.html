@@ -468,5 +468,44 @@
         document.body.appendChild(a);
     })();
     </script>
+    <!-- 2026-12-15: 왼쪽 막대(생활 도구·게임)에서 마우스가 떠나도 펼친 칸을 1.5초 동안 그대로 (HOLD_MS로 조절).
+         blog.css의 ".ib-tools:hover / .ib-game:hover" 규칙을 ".ib-hold" 이름으로 똑같이 복사해서 써요 → css는 안 고쳐도 됨 -->
+    <script>
+    (function () {
+        var HOLD_MS = 1500;
+        var RE = /\.(ib-tools|ib-game):hover/g;
+        function copyRules(list, owner) {
+            for (var i = list.length - 1; i >= 0; i--) {
+                var r = list[i];
+                if (r.cssRules && !r.selectorText) { try { copyRules(r.cssRules, r); } catch (e) {} continue; }   // @media 안쪽도
+                if (!r.selectorText || !RE.test(r.selectorText)) continue;
+                RE.lastIndex = 0;
+                var sel = r.selectorText.replace(RE, ".$1.ib-hold");
+                try { owner.insertRule(sel + "{" + r.style.cssText + "}", i + 1); } catch (e) {}
+            }
+        }
+        function setup() {
+            for (var s = 0; s < document.styleSheets.length; s++) {
+                var sh = document.styleSheets[s], rules;
+                try { rules = sh.cssRules; } catch (e) { continue; }            // 다른 사이트 글꼴 css는 건너뜀
+                if (rules && /blog\.css/.test(sh.href || "")) copyRules(rules, sh);
+            }
+            var bars = document.querySelectorAll(".info-bar .ib-tools, .info-bar .ib-game");
+            bars.forEach(function (bar) {
+                var t = null;
+                bar.addEventListener("mouseenter", function () {
+                    clearTimeout(t);
+                    bars.forEach(function (o) { if (o !== bar) { clearTimeout(o._ibT); o.classList.remove("ib-hold"); } });   // 다른 막대 칸은 바로 닫기
+                });
+                bar.addEventListener("mouseleave", function () {
+                    bar.classList.add("ib-hold");
+                    clearTimeout(t);
+                    t = bar._ibT = setTimeout(function () { bar.classList.remove("ib-hold"); }, HOLD_MS);
+                });
+            });
+        }
+        if (document.readyState === "complete") setup(); else window.addEventListener("load", setup);
+    })();
+    </script>
 </body>
 </html>
