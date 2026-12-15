@@ -172,10 +172,21 @@
         var wCol = big ? 2.6 : 1.5, wCase = wCol + (big ? 2 : 1.3);
         var byG = { 0: [], 1: [], 2: [], 3: [] }, all = [];
         (d.s || []).forEach(function (s) {
-            var x1 = px(s[0]), y1 = py(s[1]), x2 = px(s[2]), y2 = py(s[3]);
-            var dx = x2 - x1, dy = y2 - y1, L = Math.sqrt(dx * dx + dy * dy) || 1;
-            var ox = -dy / L * off, oy = dx / L * off;   // 화면(아래로 +y)에서 진행 방향 오른쪽
-            var seg = "M" + (x1 + ox).toFixed(1) + "," + (y1 + oy).toFixed(1) + "L" + (x2 + ox).toFixed(1) + "," + (y2 + oy).toFixed(1);
+            var seg = "", G = window.TRAFFIC_GEO, line = G && window.TrafficMap ? window.TrafficMap.lineOf(s) : null;
+            if (line && line.length > 2) {
+                /* 2026-12-16: 실제 도로 모양(traffic-geo.js) — 점마다 진행 방향 오른쪽으로 살짝 띄워요 */
+                var P = line.map(function (q) { return [px(q[0]), py(q[1])]; }), n = P.length;
+                P.forEach(function (q, i) {
+                    var a = P[Math.max(0, i - 1)], b = P[Math.min(n - 1, i + 1)];
+                    var dx = b[0] - a[0], dy = b[1] - a[1], L = Math.sqrt(dx * dx + dy * dy) || 1;
+                    seg += (i ? "L" : "M") + (q[0] - dy / L * off).toFixed(1) + "," + (q[1] + dx / L * off).toFixed(1);
+                });
+            } else {
+                var x1 = px(s[0]), y1 = py(s[1]), x2 = px(s[2]), y2 = py(s[3]);
+                var dx = x2 - x1, dy = y2 - y1, L = Math.sqrt(dx * dx + dy * dy) || 1;
+                var ox = -dy / L * off, oy = dx / L * off;   // 화면(아래로 +y)에서 진행 방향 오른쪽
+                seg = "M" + (x1 + ox).toFixed(1) + "," + (y1 + oy).toFixed(1) + "L" + (x2 + ox).toFixed(1) + "," + (y2 + oy).toFixed(1);
+            }
             all.push(seg);
             (byG[s[4]] || byG[0]).push(seg);
         });
@@ -292,14 +303,46 @@
         if (!WORKER) { fail(); return; }
         if (!force && lastData && Date.now() - lastAt < REFRESH - 5000) { render(lastData); return; }
         fetch(WORKER, { cache: "no-store" }).then(function (r) { return r.ok ? r.json() : Promise.reject(r.status); })
-            .then(function (d) { if (!d || !d.s) throw 0; lastData = d; lastAt = Date.now(); render(d); if (modal) drawBig(); })
+            .then(function (d) { if (!d || !d.s) throw 0; lastData = d; lastAt = Date.now(); render(d); if (modal) drawBig(); if (window.TrafficMap && window.TrafficMap.isOpen()) window.TrafficMap.update(d); })
             .catch(fail);
     }
 
     /* ---------- 큰 지도 (＋/－, 끌기, 휠) ---------- */
     var modal = null, vb = null, view = null, bodyOverflow = "";
     var TOUCH = !!(window.matchMedia && window.matchMedia("(hover: none) and (pointer: coarse)").matches);
+    /* 2026-12-16: 새 큰 지도 (OpenFreeMap 바탕 + 실제 도로 모양) — 처음 필요할 때만 불러와요
+       traffic-geo.js = 도로 모양(약 140KB), traffic-map.js = 큰 지도. 불러오기에 실패하면 아래 예전 SVG 큰 지도로 열려요 */
+    var GEO_JS = "traffic-geo.js?v=1", MAP_JS = "traffic-map.js?v=1";
+    function loadJS(src) {
+        return new Promise(function (ok, no) {
+            var el = document.querySelector('script[data-trf="' + src + '"]');
+            if (el) { if (el.__done) ok(); else { el.addEventListener("load", ok); el.addEventListener("error", no); } return; }
+            el = document.createElement("script"); el.src = src; el.async = true; el.setAttribute("data-trf", src);
+            el.onload = function () { el.__done = true; ok(); }; el.onerror = no;
+            document.head.appendChild(el);
+        });
+    }
+    var geoReady = null;
+    function loadGeo() {   // 고속도로 탭을 처음 열 때 — 다 받으면 작은 지도도 부드러운 선으로 다시 그려요
+        if (!geoReady) geoReady = Promise.all([loadJS(MAP_JS), loadJS(GEO_JS)]).then(function () {
+            if (lastData && square.classList.contains("trf-on")) render(lastData);
+        }).catch(function () { geoReady = null; });
+        return geoReady;
+    }
+    function bigOpen() { return !!modal || !!(window.TrafficMap && window.TrafficMap.isOpen()); }
     function openBig() {
+        if (!lastData || bigOpen()) return;
+        clearTimeout(idleT);
+        loadGeo();
+        (geoReady || Promise.reject()).then(function () {
+            if (!window.TrafficMap) throw 0;
+            return window.TrafficMap.open(lastData, { onClose: armIdle });
+        }).catch(function () {
+            if (window.TrafficMap && window.TrafficMap.isOpen()) window.TrafficMap.close();
+            openOldBig();
+        });
+    }
+    function openOldBig() {   /* 예전 큰 지도 (새 지도를 못 불러올 때) */
         if (!lastData || modal) return;
         modal = document.createElement("div");
         modal.className = "trf-modal";
@@ -418,8 +461,8 @@
     var IDLE_MS = 10000, idleT = null;
     function armIdle() {
         clearTimeout(idleT);
-        if (!square.classList.contains("trf-on") || modal) return;
-        idleT = setTimeout(function () { if (!modal && square.classList.contains("trf-on")) show("wx"); }, IDLE_MS);
+        if (!square.classList.contains("trf-on") || bigOpen()) return;
+        idleT = setTimeout(function () { if (!bigOpen() && square.classList.contains("trf-on")) show("wx"); }, IDLE_MS);
     }
     ["pointermove", "pointerdown", "wheel", "keydown", "focusin", "touchstart"].forEach(function (ev) {
         square.addEventListener(ev, function () { if (square.classList.contains("trf-on")) armIdle(); }, { passive: true });
@@ -439,7 +482,7 @@
         if (trf && head) head.insertBefore(tabs, head.querySelector(".trf-big"));
         else if (tabs.parentNode !== square) square.appendChild(tabs);
         clearInterval(timer);
-        if (trf) { load(); timer = setInterval(function () { if (!document.hidden) load(true); }, REFRESH); }
+        if (trf) { load(); loadGeo(); timer = setInterval(function () { if (!document.hidden) load(true); }, REFRESH); }
         try { sessionStorage.setItem("wxTab.v1", which); } catch (e) {}
         if (trf) armIdle(); else clearTimeout(idleT);
     }

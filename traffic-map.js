@@ -1,0 +1,373 @@
+/* =====================================================================
+   traffic-map.js — "전국도로 교통상황" 큰 지도 (2026-12-16)
+   - 바탕 지도: OpenFreeMap (© OpenMapTiles, 데이터 © OpenStreetMap contributors) — 무료, 키 없음
+   - 지도 프로그램: MapLibre GL JS (BSD 라이선스) — 처음 열 때만 jsDelivr에서 불러와요
+   - 도로 모양: traffic-geo.js (도로공사 구간마다 OpenStreetMap 고속도로 선을 따라 맞춘 것)
+   - 교통 색: Cloudflare Worker(worker-traffic.js)가 5분마다 받아 둔 한국도로공사 데이터
+   - 노선 목록 → 노선을 누르면 그 노선만 진하게, 기점·종점 표시, 아래 "노선 막대"(기점→종점 / 종점→기점 두 줄)
+   - traffic.js가 TrafficMap.open(data)으로 열어요. 불러오기에 실패하면 traffic.js의 예전 SVG 큰 지도로 대신 열려요
+   ===================================================================== */
+(function () {
+    "use strict";
+    var ML_VER = "5.24.1";
+    var ML_JS = "https://cdn.jsdelivr.net/npm/maplibre-gl@" + ML_VER + "/dist/maplibre-gl.js";
+    var ML_CSS = "https://cdn.jsdelivr.net/npm/maplibre-gl@" + ML_VER + "/dist/maplibre-gl.css";
+    var STYLE = window.TRAFFIC_MAP_STYLE || "https://tiles.openfreemap.org/styles/positron";
+
+    var ROUTE_NO = { "0010": 1, "0100": 10, "0101": 10, "0120": 12, "0121": 12, "0140": 14, "0141": 14, "0150": 15, "0153": 153, "0160": 16,
+        "0175": 151, "0200": 20, "0201": 20, "0202": 20, "0251": 25, "0252": 25, "0270": 27, "0290": 29, "0300": 30, "0301": 30, "0320": 30,
+        "0321": 30, "0351": 35, "0352": 35, "0370": 37, "0400": 40, "0450": 45, "0500": 50, "0520": 52, "0550": 55, "0552": 55, "0600": 60,
+        "0650": 65, "0651": 65, "0652": 65, "0653": 65, "0700": 700, "1000": 100, "1020": 102, "1040": 104, "1100": 110, "1200": 120,
+        "1510": 151, "2510": 251, "3000": 300, "3010": 30, "4002": 400, "4004": 400, "4005": 400, "4510": 451, "5000": 500, "5510": 551, "6000": 600 };
+    /* 주요 노선 (목록 위쪽, 이 순서로) */
+    var MAJOR = ["0010", "0150", "0251", "0500", "0352", "0550", "0100", "0450", "0351", "0600", "0300", "0270", "0120", "0400", "1000", "0650"];
+    var COLOR = { 0: "#a9b0b8", 1: "#16a34a", 2: "#f59e0b", 3: "#e11d2e" };
+    var GRADE = { 0: "정보 없음", 1: "원활", 2: "서행", 3: "정체" };
+
+    /* ---------- 작은 도구 ---------- */
+    function esc(s) { return String(s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
+    function key4(s) { return s[0] + "," + s[1] + "," + s[2] + "," + s[3]; }
+    function decode(str) {   // Google polyline (소수 5자리) → [[경도, 위도], …]
+        var pts = [], i = 0, lat = 0, lon = 0;
+        while (i < str.length) {
+            var r = 0, sh = 0, b;
+            do { b = str.charCodeAt(i++) - 63; r |= (b & 31) << sh; sh += 5; } while (b >= 32);
+            lat += (r & 1) ? ~(r >> 1) : (r >> 1);
+            r = 0; sh = 0;
+            do { b = str.charCodeAt(i++) - 63; r |= (b & 31) << sh; sh += 5; } while (b >= 32);
+            lon += (r & 1) ? ~(r >> 1) : (r >> 1);
+            pts.push([lon / 1e5, lat / 1e5]);
+        }
+        return pts;
+    }
+    var geoCache = {};
+    function lineOf(s) {
+        var G = window.TRAFFIC_GEO, k = key4(s);
+        if (G && G.g && G.g[k]) return geoCache[k] || (geoCache[k] = decode(G.g[k]));
+        return [[s[0], s[1]], [s[2], s[3]]];
+    }
+    function icName(x, y) { var G = window.TRAFFIC_GEO; return String((G && G.n && G.n[x + "," + y]) || "").replace(/(IC){2,}$/, "IC"); }
+    /* 구간 시작·끝 이름: Worker가 보낸 이름(s[7], s[8])을 먼저, 없으면(예전 데이터) 좌표로 찾기 */
+    function clean(n) { return String(n || "").replace(/(IC){2,}$/, "IC"); }
+    function nameA(s) { return clean(s[7]) || icName(s[0], s[1]); }
+    function nameB(s) { return clean(s[8]) || icName(s[2], s[3]); }
+    function km(a, b) { var dx = (a[0] - b[0]) * 0.8039, dy = a[1] - b[1]; return Math.sqrt(dx * dx + dy * dy) * 111.2; }
+    function lenOf(pts) { var L = 0; for (var i = 1; i < pts.length; i++) L += km(pts[i - 1], pts[i]); return L; }
+    function routeName(code, d) {
+        var nm = d.r && d.r[code] ? d.r[code][0] : code;
+        return String(nm).replace(/선(\(|$)/, "고속도로$1").replace(/지선고속도로/, "지선");
+    }
+    function timeText(d) {
+        if (!(d && d.t && d.t.length >= 12)) return "";
+        var now = new Date(), today = String(now.getFullYear()) + ("0" + (now.getMonth() + 1)).slice(-2) + ("0" + now.getDate()).slice(-2);
+        var day = d.t.slice(0, 8) === today ? "" : (+d.t.slice(4, 6)) + "/" + (+d.t.slice(6, 8)) + " ";
+        return day + d.t.slice(8, 10) + ":" + d.t.slice(10, 12) + " 기준";
+    }
+    function shieldHTML(code) {
+        var n = ROUTE_NO[code];
+        return n ? '<span class="tm-sh' + (String(n).length >= 3 ? " w3" : "") + '">' + n + "</span>" : '<span class="tm-sh none"></span>';
+    }
+    function loadOnce(id, make) {
+        var el = document.getElementById(id);
+        if (el) return el.__p;
+        el = make(); el.id = id;
+        el.__p = new Promise(function (ok, no) { el.onload = ok; el.onerror = no; });
+        document.head.appendChild(el);
+        return el.__p;
+    }
+    function loadLib() {
+        if (window.maplibregl) return Promise.resolve();
+        loadOnce("tm-ml-css", function () { var l = document.createElement("link"); l.rel = "stylesheet"; l.href = ML_CSS; return l; });
+        return loadOnce("tm-ml-js", function () { var s = document.createElement("script"); s.src = ML_JS; return s; });
+    }
+
+    /* ---------- 노선 정리: 노선·방향별로 구간을 진행 순서대로 ---------- */
+    function buildRoutes(d) {
+        var by = {};
+        (d.s || []).forEach(function (s, i) {
+            var k = s[5] + "|" + s[6];
+            (by[k] = by[k] || []).push(i);
+        });
+        var routes = {};
+        Object.keys(by).forEach(function (k) {
+            var code = k.split("|")[0], dir = k.split("|")[1], idx = by[k], S = d.s;
+            // Worker가 이미 진행 순서대로 보내 줘요 (콘존 ID 순서, E = 기점→종점, S = 종점→기점)
+            var order = [idx];
+            var r = routes[code] || (routes[code] = { code: code, name: routeName(code, d), no: ROUTE_NO[code], dirs: {}, segs: [] });
+            var list = [];
+            order.forEach(function (c) { c.forEach(function (i) { list.push(i); r.segs.push(i); }); });
+            r.dirs[dir] = list;
+        });
+        Object.keys(routes).forEach(function (code) {
+            var r = routes[code], e = r.dirs.E || [], w = r.dirs.S || [], S = d.s;
+            // 기점 = E 첫 구간 시작 (이름 없으면 S 마지막 구간 끝), 종점 = S 첫 구간 시작 (없으면 E 마지막 구간 끝)
+            var fa = e.length ? [S[e[0]][0], S[e[0]][1]] : null, fb = w.length ? [S[w[w.length - 1]][2], S[w[w.length - 1]][3]] : null;
+            var ta = w.length ? [S[w[0]][0], S[w[0]][1]] : null, tb = e.length ? [S[e[e.length - 1]][2], S[e[e.length - 1]][3]] : null;
+            r.fromPt = fa || fb; r.toPt = ta || tb;
+            r.from = (e.length && nameA(S[e[0]])) || (w.length && nameB(S[w[w.length - 1]])) || "";
+            r.to = (w.length && nameA(S[w[0]])) || (e.length && nameB(S[e[e.length - 1]])) || "";
+            var jam = 0, slow = 0, L = 0;
+            r.segs.forEach(function (i) { var g = S[i][4]; if (g === 3) jam++; else if (g === 2) slow++; });
+            (r.dirs.E || r.dirs.S || []).forEach(function (i) { L += lenOf(lineOf(S[i])); });
+            r.jam = jam; r.slow = slow; r.km = Math.round(L);
+        });
+        return routes;
+    }
+
+    /* ---------- 화면 ---------- */
+    var css = [
+        ".tm-modal { position: fixed; inset: 0; z-index: 2147482600; background: rgba(15,23,35,.55); display: flex; align-items: center; justify-content: center; padding: 12px; font-family: 'Noto Sans KR','Malgun Gothic',sans-serif; color: #1f2a37; }",
+        ".tm-dlg { width: min(1180px,100%); height: min(860px,100%); background: #fff; border-radius: 14px; overflow: hidden; display: flex; flex-direction: column; box-shadow: 0 20px 60px rgba(0,0,0,.35); }",
+        ".tm-h { display: flex; align-items: center; gap: 10px; padding: 9px 12px 9px 16px; border-bottom: 1px solid #e5e9ef; }",
+        ".tm-h h3 { margin: 0; font-size: 17px; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }",
+        ".tm-time { font-size: 12px; color: #667385; white-space: nowrap; margin-left: auto; }",
+        ".tm-x { flex: none; border: 0; background: #eef2f6; color: #33475e; width: 34px; height: 34px; border-radius: 50%; font-size: 18px; cursor: pointer; }",
+        ".tm-x:hover { background: #33475e; color: #fff; }",
+        ".tm-warn { margin: 8px 12px 0; background: #fff5dc; border: 1px solid #f0c75e; color: #7a5200; border-radius: 8px; padding: 6px 10px; font-size: 12.5px; }",
+        ".tm-b { flex: 1 1 auto; min-height: 0; display: flex; }",
+        ".tm-map { position: relative; flex: 1 1 auto; min-width: 0; background: #e8eef3; }",
+        ".tm-map .maplibregl-canvas { outline: none; }",
+        ".tm-load { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: 13px; color: #667385; pointer-events: none; }",
+        ".tm-side { flex: 0 0 320px; border-left: 1px solid #e5e9ef; display: flex; flex-direction: column; min-height: 0; }",
+        ".tm-tabs { display: flex; gap: 4px; padding: 10px 12px 6px; }",
+        ".tm-tabs button { flex: 1; border: 1px solid #d5dde7; background: #f5f7fa; color: #3b4b5f; border-radius: 8px; padding: 6px 0; font: 700 12.5px inherit; cursor: pointer; }",
+        ".tm-tabs button.on { background: #1d4f91; border-color: #1d4f91; color: #fff; }",
+        ".tm-list { flex: 1 1 auto; overflow: auto; padding: 0 8px 8px; }",
+        ".tm-r { display: flex; align-items: center; gap: 8px; width: 100%; border: 0; background: none; padding: 7px 6px; border-bottom: 1px solid #eef1f5; text-align: left; font: 500 13.5px inherit; color: #1d4f91; cursor: pointer; border-radius: 6px; }",
+        ".tm-r:hover { background: #f1f6fd; }",
+        ".tm-r.on { background: #e7f0fc; font-weight: 800; }",
+        ".tm-r .nm { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }",
+        ".tm-r .st { flex: none; font-size: 11px; font-weight: 700; }",
+        ".tm-sh { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 22px; height: 22px; border-radius: 4px 4px 9px 9px; background: #1c4fa3; color: #fff; font: 800 10px/1 Arial,sans-serif; box-shadow: inset 0 4px 0 #e23b32; padding-top: 3px; box-sizing: border-box; }",
+        ".tm-sh.w3 { width: 27px; font-size: 9px; } .tm-sh.none { background: #c9d2dc; box-shadow: none; }",
+        ".tm-sel { padding: 10px 12px; border-top: 1px solid #e5e9ef; background: #fbfcfe; display: none; }",
+        ".tm-sel.on { display: block; }",
+        ".tm-sel-h { display: flex; align-items: center; gap: 8px; }",
+        ".tm-sel-h b { font-size: 15px; flex: 1; min-width: 0; }",
+        ".tm-sel-h button { border: 1px solid #cfd8e3; background: #fff; border-radius: 6px; font: 700 11.5px inherit; padding: 3px 8px; cursor: pointer; color: #3b4b5f; }",
+        ".tm-se { font-size: 12px; color: #4b5868; margin: 4px 0 8px; }",
+        ".tm-se em { font-style: normal; font-weight: 800; color: #1f2a37; }",
+        ".tm-bar-t { font-size: 11px; color: #667385; margin: 6px 0 3px; display: flex; justify-content: space-between; gap: 6px; }",
+        ".tm-bar { display: flex; height: 12px; border-radius: 6px; overflow: hidden; background: #e5e9ef; box-shadow: inset 0 0 0 1px rgba(0,0,0,.05); }",
+        ".tm-bar i { display: block; height: 100%; border-right: 1px solid rgba(255,255,255,.7); cursor: pointer; }",
+        ".tm-bar i:hover { filter: brightness(.85); }",
+        ".tm-ics { position: relative; height: 15px; font-size: 10px; color: #667385; margin-top: 2px; }",
+        ".tm-ics span { position: absolute; top: 0; white-space: nowrap; transform: translateX(-50%); }",
+        ".tm-ics span:first-child { transform: none; } .tm-ics span:last-child { transform: translateX(-100%); }",
+        ".tm-jams { margin: 8px 0 0; padding: 0; list-style: none; font-size: 12px; max-height: 120px; overflow: auto; }",
+        ".tm-jams li { padding: 4px 6px; background: #fff1f1; border-radius: 6px; margin-bottom: 4px; }",
+        ".tm-jams em { font-style: normal; color: #c62b25; font-weight: 700; }",
+        ".tm-leg { display: flex; gap: 10px; padding: 8px 12px; border-top: 1px solid #e5e9ef; font-size: 11.5px; color: #4b5868; flex-wrap: wrap; }",
+        ".tm-leg span { display: inline-flex; align-items: center; gap: 4px; } .tm-leg i { width: 16px; height: 5px; border-radius: 3px; display: inline-block; }",
+        ".tm-f { padding: 5px 14px; border-top: 1px solid #e5e9ef; font-size: 11px; color: #667385; display: flex; justify-content: space-between; gap: 8px; }",
+        ".tm-f a { color: inherit; }",
+        ".tm-pin { background: #1f2a37; color: #fff; font: 700 11.5px 'Noto Sans KR','Malgun Gothic',sans-serif; padding: 3px 7px; border-radius: 6px; white-space: nowrap; box-shadow: 0 2px 6px rgba(0,0,0,.25); position: relative; }",
+        ".tm-pin.to { background: #1d4f91; }",
+        ".tm-pin::after { content: ''; position: absolute; left: 50%; bottom: -5px; margin-left: -5px; border: 5px solid transparent; border-bottom: 0; border-top-color: inherit; }",
+        ".tm-pin.from::after { border-top-color: #1f2a37; } .tm-pin.to::after { border-top-color: #1d4f91; }",
+        ".tm-pop { font: 12.5px/1.45 'Noto Sans KR','Malgun Gothic',sans-serif; color: #1f2a37; }",
+        ".tm-pop b { font-size: 13px; }",
+        "@media (max-width: 760px), (hover: none) and (pointer: coarse) and (max-height: 520px) {",
+        "  .tm-modal { padding: 0; height: 100vh; height: 100dvh; }",
+        "  .tm-dlg { width: 100%; height: 100%; border-radius: 0; }",
+        "}",
+        "@media (max-width: 760px) {",
+        "  .tm-b { flex-direction: column; } .tm-map { flex: 1 1 56%; } .tm-side { flex: 1 1 44%; border-left: 0; border-top: 1px solid #e5e9ef; }",
+        "  .tm-h { padding: 7px 10px 7px 14px; } .tm-h h3 { font-size: 15.5px; } .tm-time { font-size: 11px; }",
+        "  .tm-side { overflow: auto; } .tm-list { flex: none; overflow: visible; display: flex; flex-wrap: wrap; gap: 6px; align-content: flex-start; padding: 0 10px 8px; }",
+        "  .tm-r { width: auto; border: 1px solid #dfe6ee; border-radius: 16px; padding: 4px 9px 4px 5px; font-size: 12.5px; }",
+        "  .tm-r .st { display: none; } .tm-sel { order: -1; border-top: 0; border-bottom: 1px solid #e5e9ef; } .tm-leg { display: none; }",
+        "  .tm-f { font-size: 10px; padding: 4px 12px calc(4px + env(safe-area-inset-bottom)); }",
+        "}"
+    ].join("\n");
+
+    var modal = null, map = null, D = null, R = null, sel = "", pins = [], tab = "major", onClose = null, popup = null;
+
+    function close() {
+        if (!modal) return;
+        try { if (map) map.remove(); } catch (e) {}
+        var ov = modal.__ov || "";
+        map = null; modal.remove(); modal = null; pins = []; if (popup) { popup.remove(); popup = null; }
+        document.body.style.overflow = ov;
+        document.removeEventListener("keydown", onKey);
+        if (onClose) onClose();
+    }
+    function onKey(e) { if (e.key === "Escape") close(); }
+
+    function featureCollection(d) {
+        return {
+            type: "FeatureCollection",
+            features: (d.s || []).map(function (s, i) {
+                return { type: "Feature", id: i, properties: { g: s[4], c: s[5], d: s[6], i: i }, geometry: { type: "LineString", coordinates: lineOf(s) } };
+            })
+        };
+    }
+
+    function stState(r) {
+        if (r.jam) return '<span class="st" style="color:#c62b25">정체 ' + r.jam + "</span>";
+        if (r.slow) return '<span class="st" style="color:#b7791f">서행 ' + r.slow + "</span>";
+        return '<span class="st" style="color:#16a34a">원활</span>';
+    }
+    function drawList() {
+        var codes = Object.keys(R);
+        var list = tab === "major" ? MAJOR.filter(function (c) { return R[c]; })
+            : codes.sort(function (a, b) { return R[a].name.localeCompare(R[b].name, "ko"); });
+        modal.querySelector(".tm-list").innerHTML = list.map(function (c) {
+            var r = R[c];
+            return '<button type="button" class="tm-r' + (c === sel ? " on" : "") + '" data-c="' + esc(c) + '">' + shieldHTML(c) +
+                '<span class="nm">' + esc(r.name) + "</span>" + stState(r) + "</button>";
+        }).join("");
+        modal.querySelectorAll(".tm-tabs button").forEach(function (b) { b.classList.toggle("on", b.getAttribute("data-t") === tab); });
+    }
+
+    function barHTML(r, dir) {
+        var S = D.s, list = (r.dirs[dir] || []).slice();
+        if (!list.length) return "";
+        if (dir === "S") list.reverse();   // 두 줄 모두 왼쪽 = 기점, 오른쪽 = 종점
+        var L = list.map(function (i) { return Math.max(0.3, lenOf(lineOf(S[i]))); }), tot = L.reduce(function (a, b) { return a + b; }, 0) || 1;
+        var cells = list.map(function (i, k) {
+            var s = S[i], a = nameA(s) || "?", b = nameB(s) || "?";
+            return '<i data-i="' + i + '" style="width:' + (L[k] / tot * 100).toFixed(3) + "%;background:" + COLOR[s[4]] + '" title="' + esc(a + " → " + b + " · " + GRADE[s[4]]) + '"></i>';
+        }).join("");
+        // IC 이름: 처음·끝 + 사이사이 몇 개 (겹치지 않게 18%마다)
+        var ics = [], acc = 0, last = -100;
+        list.forEach(function (i, k) {
+            var s = S[i], nm = dir === "S" ? nameB(s) : nameA(s);
+            var p = acc / tot * 100;
+            if (nm && (k === 0 || p - last >= 18) && p < 82) { ics.push('<span style="left:' + p.toFixed(1) + '%">' + esc(nm.replace(/(IC|JCT|JC|TG)$/, "")) + "</span>"); last = p; }
+            acc += L[k];
+        });
+        var endS = S[list[list.length - 1]], endNm = dir === "S" ? nameA(endS) : nameB(endS);
+        if (endNm) ics.push('<span style="left:100%">' + esc(endNm.replace(/(IC|JCT|JC|TG)$/, "")) + "</span>");
+        var lab = dir === "E" ? "→ " + (r.to || "종점") + " 방향" : "← " + (r.from || "기점") + " 방향";
+        return '<div class="tm-bar-t"><span>' + esc(lab) + "</span></div>" + '<div class="tm-bar" data-dir="' + dir + '">' + cells + "</div>" + '<div class="tm-ics">' + ics.join("") + "</div>";
+    }
+
+    function drawSel() {
+        var box = modal.querySelector(".tm-sel");
+        if (!sel || !R[sel]) { box.classList.remove("on"); box.innerHTML = ""; return; }
+        var r = R[sel], S = D.s;
+        var jams = (D.c || []).filter(function (c) { return c[3] === sel; });
+        box.innerHTML =
+            '<div class="tm-sel-h">' + shieldHTML(sel) + "<b>" + esc(r.name) + '</b><button type="button" class="tm-all">전체 보기</button></div>' +
+            '<div class="tm-se">기점 <em>' + esc(r.from || "-") + "</em> → 종점 <em>" + esc(r.to || "-") + "</em>" + (r.km ? " · 약 " + r.km + "km" : "") + "</div>" +
+            barHTML(r, "E") + barHTML(r, "S") +
+            (jams.length ? '<ul class="tm-jams">' + jams.map(function (c) { return "<li>🔴 " + esc(c[1]) + " <em>" + c[2] + "km/h</em></li>"; }).join("") + "</ul>" : "");
+        box.classList.add("on");
+    }
+
+    function select(code, fit) {
+        sel = code || "";
+        drawList(); drawSel();
+        if (!map || !map.getLayer("trf-line")) return;
+        var op = sel ? ["case", ["==", ["get", "c"], sel], 1, 0.18] : 1;
+        map.setPaintProperty("trf-line", "line-opacity", op);
+        map.setPaintProperty("trf-case", "line-opacity", sel ? ["case", ["==", ["get", "c"], sel], 1, 0.12] : 0.95);
+        pins.forEach(function (p) { p.remove(); }); pins = [];
+        if (!sel) { if (fit) fitAll(); return; }
+        var r = R[sel], b = new maplibregl.LngLatBounds();
+        r.segs.forEach(function (i) { lineOf(D.s[i]).forEach(function (p) { b.extend(p); }); });
+        if (fit && !b.isEmpty()) map.fitBounds(b, { padding: { top: 50, bottom: 40, left: 40, right: 40 }, maxZoom: 11, duration: 700 });
+        [["from", r.fromPt, "기점 " + (r.from || "")], ["to", r.toPt, "종점 " + (r.to || "")]].forEach(function (x) {
+            if (!x[1]) return;
+            var el = document.createElement("div"), pin = document.createElement("div");   // 바깥 div는 MapLibre가 위치를 잡고, 안쪽이 말풍선
+            pin.className = "tm-pin " + x[0]; pin.textContent = x[2]; el.appendChild(pin);
+            pins.push(new maplibregl.Marker({ element: el, anchor: "bottom", offset: [0, -4] }).setLngLat(x[1]).addTo(map));
+        });
+    }
+    function fitAll() { if (map) map.fitBounds([[125.9, 34.3], [129.65, 38.45]], { padding: 20, duration: 600 }); }
+
+    function koreanLabels() {   // 바탕 지도 글자를 한국어 이름으로
+        var st = map.getStyle();
+        (st.layers || []).forEach(function (l) {
+            if (l.type !== "symbol" || !l.layout || !l.layout["text-field"]) return;
+            try { map.setLayoutProperty(l.id, "text-field", ["coalesce", ["get", "name:ko"], ["get", "name"]]); } catch (e) {}
+        });
+    }
+
+    function addTraffic() {
+        map.addSource("trf", { type: "geojson", data: featureCollection(D) });
+        var w = ["interpolate", ["linear"], ["zoom"], 5, 1.6, 8, 2.6, 11, 4, 14, 6];
+        var off = ["interpolate", ["linear"], ["zoom"], 5, 0.9, 8, 1.4, 11, 2.2, 14, 3];
+        var wc = ["interpolate", ["linear"], ["zoom"], 5, 3.2, 8, 4.4, 11, 6.2, 14, 8.5];   // 흰 테두리
+        map.addLayer({ id: "trf-case", type: "line", source: "trf", layout: { "line-cap": "round", "line-join": "round" },
+            paint: { "line-color": "#ffffff", "line-width": wc, "line-offset": off, "line-opacity": 0.95 } });
+        map.addLayer({ id: "trf-line", type: "line", source: "trf", layout: { "line-cap": "round", "line-join": "round", "line-sort-key": ["get", "g"] },
+            paint: { "line-color": ["match", ["get", "g"], 1, COLOR[1], 2, COLOR[2], 3, COLOR[3], COLOR[0]], "line-width": w, "line-offset": off } });
+        map.on("mouseenter", "trf-line", function () { map.getCanvas().style.cursor = "pointer"; });
+        map.on("mouseleave", "trf-line", function () { map.getCanvas().style.cursor = ""; });
+        map.on("click", "trf-line", function (e) {
+            var f = e.features && e.features[0]; if (!f) return;
+            var s = D.s[f.properties.i], r = R[s[5]];
+            var a = nameA(s) || "?", b = nameB(s) || "?";
+            var to = s[6] === "E" ? (r && r.to) : (r && r.from);
+            if (popup) popup.remove();
+            popup = new maplibregl.Popup({ closeButton: true, maxWidth: "260px" }).setLngLat(e.lngLat)
+                .setHTML('<div class="tm-pop"><b>' + esc(r ? r.name : s[5]) + "</b><br>" + (to ? esc(to) + " 방향 · " : "") + esc(a) + " → " + esc(b) +
+                    '<br><span style="color:' + COLOR[s[4]] + ';font-weight:800">● ' + GRADE[s[4]] + "</span></div>").addTo(map);
+            if (sel !== s[5]) select(s[5], false);
+        });
+    }
+
+    function flash(i) {   // 노선 막대 칸을 누르면 그 구간으로 이동
+        var s = D.s[i]; if (!s || !map) return;
+        var b = new maplibregl.LngLatBounds(); lineOf(s).forEach(function (p) { b.extend(p); });
+        map.fitBounds(b, { padding: 80, maxZoom: 13, duration: 600 });
+    }
+
+    function open(d, opts) {
+        opts = opts || {};
+        if (modal) close();
+        D = d; R = buildRoutes(d); sel = ""; onClose = opts.onClose || null;
+        if (!document.getElementById("tm-css")) { var st = document.createElement("style"); st.id = "tm-css"; st.textContent = css; document.head.appendChild(st); }
+        modal = document.createElement("div");
+        modal.className = "tm-modal";
+        var warn = d.stale ? "⚠️ 도로공사 데이터 점검 중이에요. <b>" + esc(timeText(d).replace(" 기준", "")) + "</b> 마지막 정상 정보를 보여 드려요."
+            : d.thin ? "⚠️ 도로공사 데이터 점검 중이에요. 지금은 일부 구간만 보여요." : "";
+        modal.innerHTML =
+            '<div class="tm-dlg" role="dialog" aria-modal="true" aria-label="전국 고속도로 교통상황 지도">' +
+            '<div class="tm-h"><h3>🚗 전국 고속도로 교통상황</h3><span class="tm-time">' + esc(timeText(d)) + '</span><button type="button" class="tm-x" aria-label="닫기">✕</button></div>' +
+            (warn ? '<div class="tm-warn">' + warn + "</div>" : "") +
+            '<div class="tm-b"><div class="tm-map"><div class="tm-load">지도를 불러오는 중...</div></div>' +
+            '<div class="tm-side"><div class="tm-tabs"><button type="button" data-t="major">주요 노선</button><button type="button" data-t="all">전체 노선 (가나다)</button></div>' +
+            '<div class="tm-sel"></div><div class="tm-list"></div>' +
+            '<div class="tm-leg"><span><i style="background:' + COLOR[1] + '"></i>원활 80km/h↑</span><span><i style="background:' + COLOR[2] + '"></i>서행</span><span><i style="background:' + COLOR[3] + '"></i>정체 40km/h↓</span><span><i style="background:' + COLOR[0] + '"></i>정보 없음</span></div></div></div>' +
+            '<div class="tm-f"><span>5분마다 새로 고침 · 도로마다 진행 방향 오른쪽 줄이 그 방향</span><a href="https://data.ex.co.kr/" target="_blank" rel="noopener noreferrer">교통 정보: 한국도로공사</a></div></div>';
+        document.body.appendChild(modal);
+        modal.__ov = document.body.style.overflow; document.body.style.overflow = "hidden";
+        drawList();
+        modal.addEventListener("click", function (e) {
+            var t = e.target;
+            if (t === modal || (t.closest && t.closest(".tm-x"))) { close(); return; }
+            var b = t.closest && t.closest(".tm-r"); if (b) { var c = b.getAttribute("data-c"); select(c === sel ? "" : c, true); return; }
+            var tb = t.closest && t.closest(".tm-tabs button"); if (tb) { tab = tb.getAttribute("data-t"); drawList(); return; }
+            if (t.closest && t.closest(".tm-all")) { select("", true); return; }
+            var cell = t.closest && t.closest(".tm-bar i"); if (cell) flash(+cell.getAttribute("data-i"));
+        });
+        document.addEventListener("keydown", onKey);
+        return loadLib().then(function () {
+            if (!modal) return;
+            var box = modal.querySelector(".tm-map");
+            map = new maplibregl.Map({ container: box, style: STYLE, bounds: [[125.9, 34.3], [129.65, 38.45]], fitBoundsOptions: { padding: 20 },
+                minZoom: 5, maxZoom: 16, maxBounds: [[122, 32], [133, 40]], attributionControl: { compact: true }, dragRotate: false, pitchWithRotate: false });
+            map.touchZoomRotate.disableRotation();
+            map.addControl(new maplibregl.NavigationControl({ showCompass: false }), "top-right");
+            map.on("load", function () {
+                var ld = box.querySelector(".tm-load"); if (ld) ld.remove();
+                try { koreanLabels(); } catch (e) {}
+                addTraffic();
+                if (opts.select) select(opts.select, true);
+            });
+            window.__tm = { map: map, select: select, routes: R };   // 시험용
+        });
+    }
+    function update(d) {   // 5분마다 새 데이터
+        if (!modal || !map || !map.getSource("trf")) return;
+        D = d; R = buildRoutes(d);
+        map.getSource("trf").setData(featureCollection(d));
+        modal.querySelector(".tm-time").textContent = timeText(d);
+        drawList(); drawSel();
+    }
+
+    window.TrafficMap = { open: open, update: update, close: close, isOpen: function () { return !!modal; }, lineOf: lineOf };
+})();
