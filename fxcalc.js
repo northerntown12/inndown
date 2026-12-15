@@ -54,7 +54,7 @@ window.T = window.T || function (ko) { return ko; };   /* lang.js가 없어도 �
         ] }
     ];
     const CUR = [].concat(...GROUPS.map(g => g.list));
-    let rates = null, cur = CUR[0], last = "amt";
+    let rates = null, cur = CUR[0], last = "amt", rev = false;   /* rev: 2026-12-15 위아래 화폐 자리 바꿈 (true = 위 원화, 아래 외화) */
     const amt = $("fx-amt"), won = $("fx-won"), chips = $("fx-chips"), info = $("fx-info"),
           all = $("fx-all"), dateEl = $("fx-date"), codeEl = $("fx-code");
 
@@ -87,12 +87,24 @@ window.T = window.T || function (ko) { return ko; };   /* lang.js가 없어도 �
         const f = CUR.find(o => o.c === want);
         if (f) cur = f;
         if (s && s.v && !m) amt.value = s.v;
+        if (s && s.r && !m) { rev = true; if (s.w) { won.value = s.w; last = "won"; } }
     } catch (e) {}
     if (!amt.value) amt.value = cur.d.toLocaleString("en-US");
-    function save() { try { localStorage.setItem(MY_KEY, JSON.stringify({ c: cur.c, v: amt.value })); } catch (e) {} }
+    function save() { try { localStorage.setItem(MY_KEY, JSON.stringify({ c: cur.c, v: amt.value, r: rev, w: rev ? won.value : "" })); } catch (e) {} }
+    /* 위아래 화폐 자리: rev면 원화 칸이 위, 외화 칸이 아래 */
+    const amtRow = amt.closest("label"), wonRow = won.closest("label"), midRow = document.querySelector(".fx-conv .uc-link");
+    function setOrder() {
+        if (!amtRow || !wonRow || !midRow) return;
+        const top = rev ? wonRow : amtRow, bottom = rev ? amtRow : wonRow;
+        midRow.parentNode.insertBefore(top, midRow);
+        midRow.parentNode.insertBefore(bottom, midRow.nextSibling);
+    }
+    setOrder();
 
     function pick(o) {
-        cur = o; amt.value = o.d.toLocaleString("en-US"); last = "amt";
+        cur = o;
+        if (rev && !isNaN(parseNum(won))) last = "won";      // 원화가 위면 그 원화 금액 그대로 새 통화로 계산
+        else { amt.value = o.d.toLocaleString("en-US"); last = "amt"; }
         paintAll();
     }
     function paintChips() {
@@ -123,7 +135,8 @@ window.T = window.T || function (ko) { return ko; };   /* lang.js가 없어도 �
             amt.value = isNaN(v) ? "" : fmtCur(v / p);
         }
         const unitTxt = `${fmt(cur.u, 0)} ${cur.c}`;
-        info.innerHTML = `${unitTxt} = <b>${fmt(p * cur.u, 2)}${EN ? " KRW" : "원"}</b> · ${EN ? "10,000 KRW" : "1만 원"} = <b>${fmtCur(10000 / p)} ${cur.c}</b>`;
+        const a = `${unitTxt} = <b>${fmt(p * cur.u, 2)}${EN ? " KRW" : "원"}</b>`, b = `${EN ? "10,000 KRW" : "1만 원"} = <b>${fmtCur(10000 / p)} ${cur.c}</b>`;
+        info.innerHTML = rev ? b + " · " + a : a + " · " + b;
         save();
     }
     /* 오른쪽 표: 26개 통화 한눈에 (지역별). 줄을 누르면 그 통화로 바뀜 */
@@ -159,11 +172,17 @@ window.T = window.T || function (ko) { return ko; };   /* lang.js가 없어도 �
     won.addEventListener("input", function () { last = "won"; compute(); });
     /* 2026-12-12: 바꿔 넣기 = 방금 친 숫자를 그대로 반대쪽 칸으로 옮겨서 반대 방향으로 계산
        (예: 100 USD → 132,549원 상태에서 누르면 100원 → 0.08 USD). 예전엔 두 칸 숫자를 서로 바꿔서 132,549 USD가 됐음 */
+    /* 2026-12-15: 바꾸기 = 위아래 화폐 자리를 바꿈. 위 칸 숫자는 그대로 두고 새 위 화폐로 계산
+       (예: 위 100 USD · 아래 147,000원 → 위 100원 · 아래 0.068 USD). 아래 [화폐 바꾸기]와 가운데 ⇅ 둘 다 */
     function doSwap() {
-        if (last === "amt") { const v = parseNum(amt); won.value = isNaN(v) ? "" : fmtWon(v); last = "won"; }
-        else { const v = parseNum(won); amt.value = isNaN(v) ? "" : v.toLocaleString("en-US", { maximumFractionDigits: 4 }); last = "amt"; }
+        const topEl = rev ? won : amt;
+        const v = parseNum(topEl);
+        rev = !rev;
+        setOrder();
+        if (rev) { won.value = isNaN(v) ? "" : fmtWon(v); last = "won"; }
+        else { amt.value = isNaN(v) ? "" : v.toLocaleString("en-US", { maximumFractionDigits: 4 }); last = "amt"; }
         compute();
-        (last === "amt" ? amt : won).focus();
+        (rev ? won : amt).focus();
     }
     $("fx-swap").addEventListener("click", doSwap);
     /* 2026-12-15: 두 입력칸 사이 ⇅ 화살표를 눌러도 [금액 바꿔 넣기]와 똑같이 바뀌어요 (모양은 여기서 바로 넣음 — css 캐시 대비) */
@@ -181,7 +200,7 @@ window.T = window.T || function (ko) { return ko; };   /* lang.js가 없어도 �
         document.head.appendChild(st);
         const b = document.createElement("button");
         b.type = "button"; b.className = "fx-mid";
-        b.title = T("금액 바꿔 넣기", "Swap amounts");
+        b.title = T("위아래 화폐 바꾸기", "Swap currencies");
         b.setAttribute("aria-label", b.title);
         mid.removeAttribute("aria-hidden");
         mid.replaceChild(b, svg);
