@@ -71,7 +71,7 @@ window.T = window.T || function (ko) { return ko; };   /* lang.js가 없어도 �
     function name(o) { return EN ? o.en : o.ko; }
     function perOne(o) { return rates && rates[BASE] > 0 && rates[o.c] > 0 ? rates[BASE] / rates[o.c] : 0; }   // 1 외화 = ? 기준 화폐
     function fmt(x, d) { return Number(x).toLocaleString(EN ? "en-US" : "ko-KR", { minimumFractionDigits: 0, maximumFractionDigits: d }); }
-    function fmtWon(x) { return EN ? fmt(x, x >= 0.1 ? 2 : 4) : (x >= 100 ? fmt(Math.round(x), 0) : fmt(x, 2)); }   // 기준 화폐 금액 (원화 / 영문은 달러)
+    function fmtWon(x) { return EN ? (x >= 1 ? fmt(x, 2) : Number(x).toLocaleString("en-US", { maximumSignificantDigits: 3 })) :   /* 영문 달러: 1 미만은 유효숫자 3자리 (0.0118 USD) */ (x >= 100 ? fmt(Math.round(x), 0) : fmt(x, 2)); }   // 기준 화폐 금액 (원화 / 영문은 달러)
     function fmtCur(x) { return fmt(x, x >= 1 ? 2 : 4); }
     function wonTxt(x) { return EN ? fmtWon(x) + " USD" : fmtWon(x) + "원"; }
     function parseNum(el) { const v = parseFloat(String(el.value || "").replace(/,/g, "")); return isFinite(v) ? v : NaN; }
@@ -110,6 +110,18 @@ window.T = window.T || function (ko) { return ko; };   /* lang.js가 없어도 �
         midRow.parentNode.insertBefore(rev ? amtRow : wonRow, midRow.nextSibling);
     }
     setOrder();
+    /* 2026-12-15: 761~980px(태블릿)에서는 두 칸이면 오른쪽 표 상자가 좁아 표가 밖으로 나가서 → 계산기 아래로 한 칸 (한·영 모두) */
+    (function () {
+        const st = document.createElement("style");
+        st.textContent = "@media (max-width:980px){.theme-fx .tp-tool{grid-template-columns:minmax(0,1fr)}}";
+        document.head.appendChild(st);
+    })();
+    /* 2026-12-15: 영문 표는 셋째 칸("100 JPY = 0.644 USD")이 길어서 PC·폰 모두 통화 이름을 코드 아래 둘째 줄로, 셋째 칸 줄바꿈 허용 (상자 밖으로 잘리지 않게) */
+    if (EN) {
+        const st = document.createElement("style");
+        st.textContent = ".fx-all-box .uc-table td:first-child b{min-width:0}.fx-all-box .uc-table td:first-child span{display:block;font-size:.74rem;line-height:1.2}.fx-all-box .uc-table td:first-child{width:auto}.fx-all-box .uc-table td:last-child{white-space:normal;min-width:7.5em}";
+        document.head.appendChild(st);
+    }
     if (EN && wonRow) { const bu = wonRow.querySelector(".uc-unit"); if (bu) bu.textContent = "USD"; won.setAttribute("aria-label", "Amount in US dollars"); }
 
     function pick(o) {
@@ -154,7 +166,7 @@ window.T = window.T || function (ko) { return ko; };   /* lang.js가 없어도 �
     function paintTables() {
         all.innerHTML = "";
         const head = document.createElement("thead");
-        head.innerHTML = EN ? `<tr><th scope="col">Currency</th><th scope="col">1 USD =</th><th scope="col">In USD</th></tr>`
+        head.innerHTML = EN ? `<tr><th scope="col">Currency</th><th scope="col">1 USD buys</th><th scope="col">Worth in USD</th></tr>`
                             : `<tr><th scope="col">통화</th><th scope="col">원화</th><th scope="col">1만 원이면</th></tr>`;
         all.appendChild(head);
         GROUPS.forEach(g => {
@@ -168,7 +180,9 @@ window.T = window.T || function (ko) { return ko; };   /* lang.js가 없어도 �
                 tr.setAttribute("aria-pressed", o === cur ? "true" : "false");
                 tr.title = T(name(o) + " 계산하기", "Convert " + name(o));
                 const per = q ? BASE_ONE / q : 0, perTxt = q ? fmt(per, per >= 1000 ? 0 : per >= 1 ? 2 : 4) + " " + o.c : "--", inBase = q ? wonTxt(q * o.u) : "--";
-                tr.innerHTML = EN ? `<td><b>${fmt(o.u, 0)} ${o.c}</b> <span>${name(o)}</span></td><td>${perTxt}</td><td>${inBase}</td>`
+                /* 2026-12-15 16:3x 영문 표: 첫 칸은 통화 이름만(앞의 "1 CAD" 숫자를 빼서 "1 CAD = 1.44 CAD"처럼 읽히지 않게),
+                   셋째 칸에 단위를 붙여 "1 CAD = 0.69 USD", "100 JPY = 0.67 USD" */
+                tr.innerHTML = EN ? `<td><b>${o.c}</b> <span>${name(o)}</span></td><td>${perTxt}</td><td>${q ? fmt(o.u, 0) + " " + o.c + " = " + inBase : "--"}</td>`
                                   : `<td><b>${fmt(o.u, 0)} ${o.c}</b> <span>${name(o)}</span></td><td>${inBase}</td><td>${perTxt}</td>`;
                 tr.addEventListener("click", function () {
                     pick(o);
