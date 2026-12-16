@@ -362,6 +362,7 @@
     function drawMini() {
         var b = modal && modal.querySelector(".tm-mini"); if (!b) return;
         var code = sel || centerRoute(), r = code && R[code];
+        b.setAttribute("data-c", r ? code : "");
         b.innerHTML = r ? shieldHTML(code) + '<span class="nm">' + esc(r.name) + '</span><span class="more">목록 ▲</span>'
             : '<span class="nm">🚗 고속도로 노선</span><span class="more">목록 ▲</span>';
     }
@@ -499,7 +500,13 @@
         modal.addEventListener("click", function (e) {
             var t = e.target;
             if (t === modal || (t.closest && t.closest(".tm-x"))) { close(); return; }
-            if (t.closest && t.closest(".tm-mini")) { setMini(false); return; }
+            var mb = t.closest && t.closest(".tm-mini");
+            if (mb) {   // 17:1x: 한 줄의 도로 이름을 누르면 그 도로만 (목록에서 고를 때와 같게), "목록 ▲"는 펼치기만
+                var mc = (t.closest(".more") ? "" : mb.getAttribute("data-c")) || "";
+                setMini(false);
+                if (mc && R[mc] && mc !== sel) requestAnimationFrame(function () { requestAnimationFrame(function () { if (modal) pickRoute(mc); }); });
+                return;
+            }
             if (t.closest && t.closest(".tm-fold")) { setMini(true); return; }
             var b = t.closest && t.closest(".tm-r"); if (b) { var c = b.getAttribute("data-c"); if (c === sel) unpick(); else pickRoute(c); return; }
             var tb = t.closest && t.closest(".tm-tabs button[data-t]"); if (tb) { tab = tb.getAttribute("data-t"); drawList(); return; }
