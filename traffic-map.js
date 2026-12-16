@@ -140,6 +140,7 @@
         ".tm-r .st { flex: none; font-size: 11px; font-weight: 700; }",
         ".tm-sh { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 22px; height: 22px; border-radius: 4px 4px 9px 9px; background: #1c4fa3; color: #fff; font: 800 10px/1 Arial,sans-serif; box-shadow: inset 0 4px 0 #e23b32; padding-top: 3px; box-sizing: border-box; }",
         ".tm-sh.w3 { width: 27px; font-size: 9px; } .tm-sh.none { background: #c9d2dc; box-shadow: none; }",
+        ".tm-mini { display: none; }",
         ".tm-sel { padding: 10px 12px; border-top: 1px solid #e5e9ef; background: #fbfcfe; display: none; }",
         ".tm-sel.on { display: block; }",
         ".tm-sel-h { display: flex; align-items: center; gap: 8px; }",
@@ -179,6 +180,14 @@
         "  .tm-r { width: auto; border: 1px solid #dfe6ee; border-radius: 16px; padding: 4px 9px 4px 5px; font-size: 12.5px; }",
         "  .tm-r .st { display: none; } .tm-sel { order: -1; border-top: 0; border-bottom: 1px solid #e5e9ef; } .tm-leg { display: none; }",
         "  .tm-f { font-size: 10px; padding: 4px 12px calc(4px + env(safe-area-inset-bottom)); }",
+        /* 2026-12-16: 폰에서 지도를 확대·이동하면 아래 목록을 접고 한 줄(도로 번호 + 도로 이름)만 */
+        "  .tm-dlg.mini .tm-map { flex: 1 1 auto; } .tm-dlg.mini .tm-side { flex: 0 0 auto; overflow: visible; }",
+        "  .tm-dlg.mini .tm-tabs, .tm-dlg.mini .tm-list, .tm-dlg.mini .tm-sel { display: none; }",
+        "  .tm-mini { display: none; } .tm-dlg.mini .tm-mini { display: flex; }",
+        "  .tm-mini { align-items: center; gap: 9px; width: 100%; border: 0; background: #fff; padding: 9px 14px; font: 800 15px inherit; color: #1f2a37; cursor: pointer; text-align: left; }",
+        "  .tm-mini .nm { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }",
+        "  .tm-mini .more { flex: none; font-size: 12px; font-weight: 700; color: #1d4f91; border: 1px solid #cfd8e3; border-radius: 14px; padding: 3px 10px; }",
+        "  .tm-mini .tm-sh { width: 26px; height: 26px; font-size: 11.5px; } .tm-mini .tm-sh.w3 { width: 32px; font-size: 10.5px; }",
         "}"
     ].join("\n");
 
@@ -299,11 +308,15 @@
     }
     function select(code, fit) {
         sel = code || "";
-        drawList(); drawSel();
+        drawList(); drawSel(); drawMini();
         if (!map || !map.getLayer("trf-line")) return;
         var op = sel ? ["case", ["==", ["get", "c"], sel], 1, 0.18] : 1;
         map.setPaintProperty("trf-line", "line-opacity", op);
         map.setPaintProperty("trf-case", "line-opacity", sel ? ["case", ["==", ["get", "c"], sel], 1, 0.12] : 0.95);
+        var hot = ["all", ["==", ["get", "c"], sel || "none"], [">=", ["get", "g"], 2]];   // 고른 노선의 서행·정체 구간은 굵게
+        function zw(stops) { var e = ["interpolate", ["linear"], ["zoom"]]; stops.forEach(function (x) { e.push(x[0], sel ? ["case", hot, x[2], x[1]] : x[1]); }); return e; }
+        map.setPaintProperty("trf-line", "line-width", zw([[5, 1.6, 3.6], [8, 2.6, 4.6], [11, 4, 6], [14, 6, 8]]));
+        map.setPaintProperty("trf-case", "line-width", zw([[5, 3.2, 5.4], [8, 4.4, 6.6], [11, 6.2, 8.4], [14, 8.5, 10.5]]));
         var icf = ["in", "|" + (sel || "none") + "|", ["get", "c"]];
         if (map.getLayer("ic-sel-dot")) { map.setFilter("ic-sel-dot", icf); map.setFilter("ic-sel-label", icf); }
         pins.forEach(function (p) { p.remove(); }); pins = [];
@@ -317,6 +330,30 @@
             pin.className = "tm-pin " + x[0]; pin.textContent = x[2]; el.appendChild(pin);
             pins.push(new maplibregl.Marker({ element: el, anchor: "bottom", offset: [0, -4] }).setLngLat(x[1]).addTo(map));
         });
+    }
+    /* ---------- 폰: 확대·이동하면 목록 접기 ---------- */
+    function isPhone() { return !!(window.matchMedia && window.matchMedia("(max-width: 760px)").matches); }
+    function setMini(on) {
+        var dlg = modal && modal.querySelector(".tm-dlg"); if (!dlg) return;
+        if (dlg.classList.contains("mini") === !!on) return;
+        dlg.classList.toggle("mini", !!on);
+        if (on) drawMini();
+        requestAnimationFrame(function () { if (map) map.resize(); });
+    }
+    function centerRoute() {   // 고른 노선이 없으면 지도 가운데에 가장 가까운 고속도로
+        if (!map || !map.getLayer("trf-line")) return "";
+        var c = map.project(map.getCenter()), best = "", bd = Infinity;
+        map.queryRenderedFeatures([[c.x - 70, c.y - 70], [c.x + 70, c.y + 70]], { layers: ["trf-line"] }).forEach(function (f) {
+            var g = f.geometry, pts = g.type === "LineString" ? g.coordinates : [].concat.apply([], g.coordinates || []);
+            pts.forEach(function (q) { var p = map.project(q), d = (p.x - c.x) * (p.x - c.x) + (p.y - c.y) * (p.y - c.y); if (d < bd) { bd = d; best = f.properties.c; } });
+        });
+        return best;
+    }
+    function drawMini() {
+        var b = modal && modal.querySelector(".tm-mini"); if (!b) return;
+        var code = sel || centerRoute(), r = code && R[code];
+        b.innerHTML = r ? shieldHTML(code) + '<span class="nm">' + esc(r.name) + '</span><span class="more">목록 ▲</span>'
+            : '<span class="nm">🚗 고속도로 노선</span><span class="more">목록 ▲</span>';
     }
     function fitAll() { if (map) map.fitBounds([[125.9, 34.3], [129.65, 38.45]], { padding: 20, duration: 600 }); }
 
@@ -337,18 +374,19 @@
             paint: { "line-color": "#ffffff", "line-width": wc, "line-offset": off, "line-opacity": 0.95 } });
         map.addLayer({ id: "trf-line", type: "line", source: "trf", layout: { "line-cap": "round", "line-join": "round", "line-sort-key": ["get", "g"] },
             paint: { "line-color": ["match", ["get", "g"], 1, COLOR[1], 2, COLOR[2], 3, COLOR[3], COLOR[0]], "line-width": w, "line-offset": off } });
-        /* IC 점·이름: 전국이 다 보일 땐 숨기고, 확대(8.5~)하면 점, 9.3~ 이름. 고른 노선의 IC는 덜 확대해도 다 보여요 */
+        /* IC 점·이름: 2026-12-16 09:1x 사용자 요청 — 덜 확대한 화면에선 IC를 숨기고(동그라미만 줄줄이 보여서),
+           노선은 기점·종점 말풍선 + 서행·정체 선만 굵게. 확대하면 고른 노선 IC는 8.5~, 모든 IC 점 9.5~·이름 10~ */
         map.addSource("ic", { type: "geojson", data: icCollection(D) });
         var font = ["Noto Sans Regular"];
-        map.addLayer({ id: "ic-dot", type: "circle", source: "ic", minzoom: 8.5,
-            paint: { "circle-radius": ["interpolate", ["linear"], ["zoom"], 8.5, 2.2, 13, 4], "circle-color": "#ffffff", "circle-stroke-color": ["case", ["==", ["get", "j"], 1], "#1d4f91", "#4b5563"], "circle-stroke-width": 1.4 } });
-        map.addLayer({ id: "ic-label", type: "symbol", source: "ic", minzoom: 9.3,
-            layout: { "text-field": ["get", "n"], "text-font": font, "text-size": ["interpolate", ["linear"], ["zoom"], 9.3, 10.5, 13, 12.5], "text-offset": [0, 0.9], "text-anchor": "top", "symbol-sort-key": ["get", "r"], "text-padding": 3 },
+        map.addLayer({ id: "ic-dot", type: "circle", source: "ic", minzoom: 9.5,
+            paint: { "circle-radius": ["interpolate", ["linear"], ["zoom"], 9.5, 2.4, 13, 4], "circle-color": "#ffffff", "circle-stroke-color": ["case", ["==", ["get", "j"], 1], "#1d4f91", "#4b5563"], "circle-stroke-width": 1.4 } });
+        map.addLayer({ id: "ic-label", type: "symbol", source: "ic", minzoom: 10,
+            layout: { "text-field": ["get", "n"], "text-font": font, "text-size": ["interpolate", ["linear"], ["zoom"], 10, 10.5, 13, 12.5], "text-offset": [0, 0.9], "text-anchor": "top", "symbol-sort-key": ["get", "r"], "text-padding": 3 },
             paint: { "text-color": ["case", ["==", ["get", "j"], 1], "#1d4f91", "#374151"], "text-halo-color": "#ffffff", "text-halo-width": 1.6 } });
-        map.addLayer({ id: "ic-sel-dot", type: "circle", source: "ic", filter: ["in", "|none|", ["get", "c"]],
-            paint: { "circle-radius": ["interpolate", ["linear"], ["zoom"], 5, 2.6, 13, 4.5], "circle-color": "#ffffff", "circle-stroke-color": "#111827", "circle-stroke-width": 1.6 } });
-        map.addLayer({ id: "ic-sel-label", type: "symbol", source: "ic", filter: ["in", "|none|", ["get", "c"]],
-            layout: { "text-field": ["get", "n"], "text-font": font, "text-size": ["interpolate", ["linear"], ["zoom"], 5, 10.5, 13, 12.5], "text-offset": [0.6, 0], "text-anchor": "left", "symbol-sort-key": ["get", "r"], "text-padding": 2 },
+        map.addLayer({ id: "ic-sel-dot", type: "circle", source: "ic", minzoom: 8.5, filter: ["in", "|none|", ["get", "c"]],
+            paint: { "circle-radius": ["interpolate", ["linear"], ["zoom"], 8.5, 2.6, 13, 4.5], "circle-color": "#ffffff", "circle-stroke-color": "#111827", "circle-stroke-width": 1.6 } });
+        map.addLayer({ id: "ic-sel-label", type: "symbol", source: "ic", minzoom: 8.5, filter: ["in", "|none|", ["get", "c"]],
+            layout: { "text-field": ["get", "n"], "text-font": font, "text-size": ["interpolate", ["linear"], ["zoom"], 8.5, 10.5, 13, 12.5], "text-offset": [0.6, 0], "text-anchor": "left", "symbol-sort-key": ["get", "r"], "text-padding": 2 },
             paint: { "text-color": "#111827", "text-halo-color": "#ffffff", "text-halo-width": 1.8 } });
         map.on("mouseenter", "trf-line", function () { map.getCanvas().style.cursor = "pointer"; });
         map.on("mouseleave", "trf-line", function () { map.getCanvas().style.cursor = ""; if (hoverPop) hoverPop.remove(); });
@@ -387,14 +425,14 @@
         if (!document.getElementById("tm-css")) { var st = document.createElement("style"); st.id = "tm-css"; st.textContent = css; document.head.appendChild(st); }
         modal = document.createElement("div");
         modal.className = "tm-modal";
-        var warn = d.stale ? "⚠️ 도로공사 데이터 점검 중이에요. <b>" + esc(timeText(d).replace(" 기준", "")) + "</b> 마지막 정상 정보를 보여 드려요."
-            : d.thin ? "⚠️ 도로공사 데이터 점검 중이에요. 지금은 일부 구간만 보여요." : "";
+        var warn = d.stale ? "⚠️ 도로공사에서 데이터가 전달되지 않고 있어요. <b>" + esc(timeText(d).replace(" 기준", "")) + "</b> 마지막 정상 정보를 보여 드려요."
+            : d.thin ? "⚠️ 도로공사에서 데이터가 전달되지 않고 있어요. 지금은 일부 구간만 보여요." : "";
         modal.innerHTML =
             '<div class="tm-dlg" role="dialog" aria-modal="true" aria-label="전국 고속도로 교통상황 지도">' +
             '<div class="tm-h"><h3>🚗 전국 고속도로 교통상황</h3><span class="tm-time">' + esc(timeText(d)) + '</span><button type="button" class="tm-x" aria-label="닫기">✕</button></div>' +
             (warn ? '<div class="tm-warn">' + warn + "</div>" : "") +
             '<div class="tm-b"><div class="tm-map"><div class="tm-load">지도를 불러오는 중...</div></div>' +
-            '<div class="tm-side"><div class="tm-tabs"><button type="button" data-t="major">주요 노선</button><button type="button" data-t="all">전체 노선 (가나다)</button></div>' +
+            '<div class="tm-side"><button type="button" class="tm-mini" aria-label="노선 목록 펼치기"></button><div class="tm-tabs"><button type="button" data-t="major">주요 노선</button><button type="button" data-t="all">전체 노선 (가나다)</button></div>' +
             '<div class="tm-sel"></div><div class="tm-list"></div>' +
             '<div class="tm-leg"><span><i style="background:' + COLOR[1] + '"></i>원활 80km/h↑</span><span><i style="background:' + COLOR[2] + '"></i>서행</span><span><i style="background:' + COLOR[3] + '"></i>정체 40km/h↓</span><span><i style="background:' + COLOR[0] + '"></i>정보 없음</span></div></div></div>' +
             '<div class="tm-f"><span>5분마다 새로 고침 · 도로마다 진행 방향 오른쪽 줄이 그 방향</span><a href="https://data.ex.co.kr/" target="_blank" rel="noopener noreferrer">교통 정보: 한국도로공사</a></div></div>';
@@ -404,6 +442,7 @@
         modal.addEventListener("click", function (e) {
             var t = e.target;
             if (t === modal || (t.closest && t.closest(".tm-x"))) { close(); return; }
+            if (t.closest && t.closest(".tm-mini")) { setMini(false); return; }
             var b = t.closest && t.closest(".tm-r"); if (b) { var c = b.getAttribute("data-c"); if (c === sel) unpick(); else pickRoute(c); return; }
             var tb = t.closest && t.closest(".tm-tabs button"); if (tb) { tab = tb.getAttribute("data-t"); drawList(); return; }
             if (t.closest && t.closest(".tm-all")) { unpick(); return; }
@@ -419,6 +458,8 @@
                 minZoom: 5, maxZoom: 16, maxBounds: [[122, 32], [133, 40]], attributionControl: { compact: true }, dragRotate: false, pitchWithRotate: false });
             map.touchZoomRotate.disableRotation();
             map.addControl(new maplibregl.NavigationControl({ showCompass: false }), "top-right");
+            ["zoomstart", "dragstart"].forEach(function (ev) { map.on(ev, function (e) { if (e && e.originalEvent && isPhone()) setMini(true); }); });
+            map.on("moveend", function () { if (modal && modal.querySelector(".tm-dlg.mini")) drawMini(); });
             map.on("load", function () {
                 var ld = box.querySelector(".tm-load"); if (ld) ld.remove();
                 try { koreanLabels(); } catch (e) {}

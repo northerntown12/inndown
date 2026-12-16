@@ -81,6 +81,7 @@
         ".trf-foot a { color: inherit; }",
         ".trf-warn { background: #fff5dc; border: 1px solid #f0c75e; color: #7a5200; border-radius: 6px; padding: 3px 6px; font-size: .92em; line-height: 1.35; word-break: keep-all; }",
         ".trf-warn b { color: #5c3d00; }",
+        ".trf-warn .trf-wl { display: none; }",   /* 2026-12-16: PC 작은 칸은 짧은 문장(.trf-ws), 폰은 긴 문장(.trf-wl) */
         ".trf-dlg-s .trf-warn { padding: 7px 9px; font-size: 12.5px; }",
         ".trf-msg { margin: auto; font-size: 12px; color: #6a7686; text-align: center; line-height: 1.5; }",
         /* 번호 표지 · 도시 이름 */
@@ -132,6 +133,7 @@
         "@media (max-width: 768px), (hover: none) and (max-width: 1000px) {",
                 "  .wx-tab { font-size: 11px; height: 19px; padding: 0 9px; border-radius: 10px; } .wx-tabs > .wx-tab:not(.on) { font-size: 11px; padding: 4px 7px; } .wx-tabs { top: 3px; right: 7px; } .trf-head .wx-tab { font-size: 11.5px; padding: 4px 8px; }",
         "  .trf-head .trf-time { display: inline; } .trf-head h3 { margin-right: 0; } .trf-ftime { display: none; }",
+        "  .trf-warn .trf-wl { display: inline; } .trf-warn .trf-ws { display: none; }",
         "  .trf-host .trf-head h3 { font-size: 15px; letter-spacing: 0; } .trf-host .trf-car, .trf-host .trf-bigt { display: inline; } .trf-host .trf-head { gap: 6px; padding-right: 8px; } .trf-head h3 { font-size: 15px; } .trf-time { font-size: 11px; } .trf-side { font-size: 12.5px; } .trf-foot { font-size: 10.5px; } .trf-big { font-size: 11.5px; padding: 4px 8px; }",
         "}"
     ].join("\n");
@@ -247,12 +249,12 @@
     function warnHTML(d, big) {
         var tm = esc(timeText(d).replace(" 기준", ""));
         if (!big) {   /* 2026-12-16: 작은 칸은 짧게 (긴 문장이 범례를 밀어내던 것) */
-            if (d.stale) return '<div class="trf-warn" title="도로공사 데이터 점검 중이라 마지막 정상 정보를 보여 드려요">⚠️ 도로공사 점검 중 · <b>' + tm + '</b> 정보</div>';
-            if (d.thin) return '<div class="trf-warn" title="도로공사 데이터 점검 중이라 일부 구간만 보여요. 잠시 뒤 다시 확인해 주세요">⚠️ 도로공사 점검 중 · 일부만 보여요</div>';
+            if (d.stale) return '<div class="trf-warn" title="도로공사에서 데이터가 전달되지 않고 있어요. 마지막 정상 정보를 보여 드려요"><span class="trf-wl">⚠️ 도로공사에서 데이터가 전달되지 않고 있어요 · <b>' + tm + '</b> 정보</span><span class="trf-ws">⚠️ 도로공사 데이터가 안 오고 있어요 · <b>' + tm + '</b></span></div>';
+            if (d.thin) return '<div class="trf-warn" title="도로공사에서 데이터가 전달되지 않고 있어요. 일부 구간만 보여요. 잠시 뒤 다시 확인해 주세요"><span class="trf-wl">⚠️ 도로공사에서 데이터가 전달되지 않고 있어요 · 일부만 보여요</span><span class="trf-ws">⚠️ 도로공사 데이터가 안 오고 있어요 · 일부만</span></div>';
             return "";
         }
-        if (d.stale) return '<div class="trf-warn">⚠️ 도로공사 데이터 점검 중이에요.<br><b>' + tm + '</b> 마지막 정상 정보를 보여 드려요.</div>';
-        if (d.thin) return '<div class="trf-warn">⚠️ 도로공사 데이터 점검 중이에요.<br>지금은 일부 구간만 보여요. 잠시 뒤 다시 확인해 주세요.</div>';
+        if (d.stale) return '<div class="trf-warn">⚠️ 도로공사에서 데이터가 전달되지 않고 있어요.<br><b>' + tm + '</b> 마지막 정상 정보를 보여 드려요.</div>';
+        if (d.thin) return '<div class="trf-warn">⚠️ 도로공사에서 데이터가 전달되지 않고 있어요.<br>지금은 일부 구간만 보여요. 잠시 뒤 다시 확인해 주세요.</div>';
         return "";
     }
 
@@ -312,7 +314,7 @@
     var TOUCH = !!(window.matchMedia && window.matchMedia("(hover: none) and (pointer: coarse)").matches);
     /* 2026-12-16: 새 큰 지도 (OpenFreeMap 바탕 + 실제 도로 모양) — 처음 필요할 때만 불러와요
        traffic-geo.js = 도로 모양(약 140KB), traffic-map.js = 큰 지도. 불러오기에 실패하면 아래 예전 SVG 큰 지도로 열려요 */
-    var GEO_JS = "traffic-geo.js?v=1", MAP_JS = "traffic-map.js?v=3";
+    var GEO_JS = "traffic-geo.js?v=1", MAP_JS = "traffic-map.js?v=5";
     function loadJS(src) {
         return new Promise(function (ok, no) {
             var el = document.querySelector('script[data-trf="' + src + '"]');
