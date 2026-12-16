@@ -167,6 +167,7 @@
         ".tm-pin.from::after { border-top-color: #1f2a37; } .tm-pin.to::after { border-top-color: #1d4f91; }",
         ".tm-pop { font: 12.5px/1.45 'Noto Sans KR','Malgun Gothic',sans-serif; color: #1f2a37; }",
         ".tm-pop b { font-size: 13px; }",
+        ".tm-hover .maplibregl-popup-content { padding: 5px 9px; } .tm-hover .tm-pop { font-size: 12px; }",
         "@media (max-width: 760px), (hover: none) and (pointer: coarse) and (max-height: 520px) {",
         "  .tm-modal { padding: 0; height: 100vh; height: 100dvh; }",
         "  .tm-dlg { width: 100%; height: 100%; border-radius: 0; }",
@@ -183,8 +184,10 @@
 
     var modal = null, map = null, D = null, R = null, sel = "", pins = [], tab = "major", onClose = null, popup = null;
 
-    function close() {
+    function close(fromPop) {
         if (!modal) return;
+        window.removeEventListener("popstate", onPop);
+        if (!fromPop) { var n = hs(); try { if (n) history.go(-n); } catch (e) {} }   // 큰 지도가 만든 기록 칸 지우기
         try { if (map) map.remove(); } catch (e) {}
         var ov = modal.__ov || "";
         map = null; modal.remove(); modal = null; pins = []; if (popup) { popup.remove(); popup = null; }
@@ -203,6 +206,26 @@
         };
     }
 
+    /* 2026-12-16: IC 점 — 구간 양 끝(도로 위 점)에 이름. 같은 이름은 한 번만, 지나는 노선 코드는 "|0010|0450|"처럼 모아 둠 */
+    function icCollection(d) {
+        var by = {};
+        (d.s || []).forEach(function (s) {
+            var L = lineOf(s);
+            [[nameA(s), L[0]], [nameB(s), L[L.length - 1]]].forEach(function (x) {
+                var nm = x[0]; if (!nm) return;
+                var o = by[nm] || (by[nm] = { n: nm, p: x[1], c: "|", k: 0 });
+                if (o.c.indexOf("|" + s[5] + "|") < 0) o.c += s[5] + "|";
+                o.k++;
+            });
+        });
+        return {
+            type: "FeatureCollection",
+            features: Object.keys(by).map(function (nm) {
+                var o = by[nm], j = /(JCT|JC|분기점)$/.test(nm) ? 1 : 0;
+                return { type: "Feature", properties: { n: nm, c: o.c, j: j, r: j ? 0 : 1 }, geometry: { type: "Point", coordinates: o.p } };
+            })
+        };
+    }
     function stState(r) {
         if (r.jam) return '<span class="st" style="color:#c62b25">정체 ' + r.jam + "</span>";
         if (r.slow) return '<span class="st" style="color:#b7791f">서행 ' + r.slow + "</span>";
@@ -256,6 +279,24 @@
         box.classList.add("on");
     }
 
+    /* 2026-12-16: 폰 "뒤로가기" — 큰 지도를 열면 기록 한 칸(tm:1), 노선을 고르면 한 칸 더(tm:2).
+       뒤로가기: 노선 보던 중이면 전체 보기로, 전체 보기면 큰 지도 닫기 (홈을 떠나지 않아요) */
+    function hs() { return (history.state && history.state.tm) || 0; }
+    function pickRoute(code) {   // 목록·선·막대에서 노선을 고를 때
+        if (!code) { unpick(); return; }
+        try { if (hs() === 2) history.replaceState({ tm: 2, r: code }, ""); else if (hs() === 1) history.pushState({ tm: 2, r: code }, ""); } catch (e) {}
+        select(code, true);
+    }
+    function unpick() {          // "전체 보기" 버튼·같은 노선 다시 누르기
+        if (hs() === 2) { history.back(); return; }   // → popstate에서 전체 보기로
+        select("", true);
+    }
+    function onPop() {
+        if (!modal) return;
+        if (hs() === 2 && history.state.r && R[history.state.r]) { select(history.state.r, true); return; }   // 앞으로가기
+        if (hs() === 1) { if (sel) select("", true); return; }   // 노선 → 전체 보기
+        close(true);                                              // 전체 보기 → 큰 지도 닫기
+    }
     function select(code, fit) {
         sel = code || "";
         drawList(); drawSel();
@@ -263,6 +304,8 @@
         var op = sel ? ["case", ["==", ["get", "c"], sel], 1, 0.18] : 1;
         map.setPaintProperty("trf-line", "line-opacity", op);
         map.setPaintProperty("trf-case", "line-opacity", sel ? ["case", ["==", ["get", "c"], sel], 1, 0.12] : 0.95);
+        var icf = ["in", "|" + (sel || "none") + "|", ["get", "c"]];
+        if (map.getLayer("ic-sel-dot")) { map.setFilter("ic-sel-dot", icf); map.setFilter("ic-sel-label", icf); }
         pins.forEach(function (p) { p.remove(); }); pins = [];
         if (!sel) { if (fit) fitAll(); return; }
         var r = R[sel], b = new maplibregl.LngLatBounds();
@@ -294,8 +337,30 @@
             paint: { "line-color": "#ffffff", "line-width": wc, "line-offset": off, "line-opacity": 0.95 } });
         map.addLayer({ id: "trf-line", type: "line", source: "trf", layout: { "line-cap": "round", "line-join": "round", "line-sort-key": ["get", "g"] },
             paint: { "line-color": ["match", ["get", "g"], 1, COLOR[1], 2, COLOR[2], 3, COLOR[3], COLOR[0]], "line-width": w, "line-offset": off } });
+        /* IC 점·이름: 전국이 다 보일 땐 숨기고, 확대(8.5~)하면 점, 9.3~ 이름. 고른 노선의 IC는 덜 확대해도 다 보여요 */
+        map.addSource("ic", { type: "geojson", data: icCollection(D) });
+        var font = ["Noto Sans Regular"];
+        map.addLayer({ id: "ic-dot", type: "circle", source: "ic", minzoom: 8.5,
+            paint: { "circle-radius": ["interpolate", ["linear"], ["zoom"], 8.5, 2.2, 13, 4], "circle-color": "#ffffff", "circle-stroke-color": ["case", ["==", ["get", "j"], 1], "#1d4f91", "#4b5563"], "circle-stroke-width": 1.4 } });
+        map.addLayer({ id: "ic-label", type: "symbol", source: "ic", minzoom: 9.3,
+            layout: { "text-field": ["get", "n"], "text-font": font, "text-size": ["interpolate", ["linear"], ["zoom"], 9.3, 10.5, 13, 12.5], "text-offset": [0, 0.9], "text-anchor": "top", "symbol-sort-key": ["get", "r"], "text-padding": 3 },
+            paint: { "text-color": ["case", ["==", ["get", "j"], 1], "#1d4f91", "#374151"], "text-halo-color": "#ffffff", "text-halo-width": 1.6 } });
+        map.addLayer({ id: "ic-sel-dot", type: "circle", source: "ic", filter: ["in", "|none|", ["get", "c"]],
+            paint: { "circle-radius": ["interpolate", ["linear"], ["zoom"], 5, 2.6, 13, 4.5], "circle-color": "#ffffff", "circle-stroke-color": "#111827", "circle-stroke-width": 1.6 } });
+        map.addLayer({ id: "ic-sel-label", type: "symbol", source: "ic", filter: ["in", "|none|", ["get", "c"]],
+            layout: { "text-field": ["get", "n"], "text-font": font, "text-size": ["interpolate", ["linear"], ["zoom"], 5, 10.5, 13, 12.5], "text-offset": [0.6, 0], "text-anchor": "left", "symbol-sort-key": ["get", "r"], "text-padding": 2 },
+            paint: { "text-color": "#111827", "text-halo-color": "#ffffff", "text-halo-width": 1.8 } });
         map.on("mouseenter", "trf-line", function () { map.getCanvas().style.cursor = "pointer"; });
-        map.on("mouseleave", "trf-line", function () { map.getCanvas().style.cursor = ""; });
+        map.on("mouseleave", "trf-line", function () { map.getCanvas().style.cursor = ""; if (hoverPop) hoverPop.remove(); });
+        if (window.matchMedia && window.matchMedia("(hover: hover)").matches) {
+            var hoverPop = new maplibregl.Popup({ closeButton: false, closeOnClick: false, offset: 10, className: "tm-hover", maxWidth: "260px" });
+            map.on("mousemove", "trf-line", function (e) {
+                var f = e.features && e.features[0]; if (!f) return;
+                var s = D.s[f.properties.i], r = R[s[5]];
+                hoverPop.setLngLat(e.lngLat).setHTML('<div class="tm-pop"><b>' + esc(r ? r.name : s[5]) + "</b> " + esc((nameA(s) || "?") + " → " + (nameB(s) || "?")) +
+                    ' <span style="color:' + COLOR[s[4]] + ';font-weight:800">● ' + GRADE[s[4]] + "</span></div>").addTo(map);
+            });
+        }
         map.on("click", "trf-line", function (e) {
             var f = e.features && e.features[0]; if (!f) return;
             var s = D.s[f.properties.i], r = R[s[5]];
@@ -305,7 +370,7 @@
             popup = new maplibregl.Popup({ closeButton: true, maxWidth: "260px" }).setLngLat(e.lngLat)
                 .setHTML('<div class="tm-pop"><b>' + esc(r ? r.name : s[5]) + "</b><br>" + (to ? esc(to) + " 방향 · " : "") + esc(a) + " → " + esc(b) +
                     '<br><span style="color:' + COLOR[s[4]] + ';font-weight:800">● ' + GRADE[s[4]] + "</span></div>").addTo(map);
-            if (sel !== s[5]) select(s[5], false);
+            if (sel !== s[5]) { try { if (hs() === 2) history.replaceState({ tm: 2, r: s[5] }, ""); else if (hs() === 1) history.pushState({ tm: 2, r: s[5] }, ""); } catch (er) {} select(s[5], false); }
         });
     }
 
@@ -339,12 +404,14 @@
         modal.addEventListener("click", function (e) {
             var t = e.target;
             if (t === modal || (t.closest && t.closest(".tm-x"))) { close(); return; }
-            var b = t.closest && t.closest(".tm-r"); if (b) { var c = b.getAttribute("data-c"); select(c === sel ? "" : c, true); return; }
+            var b = t.closest && t.closest(".tm-r"); if (b) { var c = b.getAttribute("data-c"); if (c === sel) unpick(); else pickRoute(c); return; }
             var tb = t.closest && t.closest(".tm-tabs button"); if (tb) { tab = tb.getAttribute("data-t"); drawList(); return; }
-            if (t.closest && t.closest(".tm-all")) { select("", true); return; }
+            if (t.closest && t.closest(".tm-all")) { unpick(); return; }
             var cell = t.closest && t.closest(".tm-bar i"); if (cell) flash(+cell.getAttribute("data-i"));
         });
         document.addEventListener("keydown", onKey);
+        try { if (hs() !== 1) history.pushState({ tm: 1 }, ""); } catch (e) {}
+        window.addEventListener("popstate", onPop);
         return loadLib().then(function () {
             if (!modal) return;
             var box = modal.querySelector(".tm-map");
@@ -356,7 +423,7 @@
                 var ld = box.querySelector(".tm-load"); if (ld) ld.remove();
                 try { koreanLabels(); } catch (e) {}
                 addTraffic();
-                if (opts.select) select(opts.select, true);
+                if (opts.select) pickRoute(opts.select);
             });
             window.__tm = { map: map, select: select, routes: R };   // 시험용
         });
@@ -365,6 +432,7 @@
         if (!modal || !map || !map.getSource("trf")) return;
         D = d; R = buildRoutes(d);
         map.getSource("trf").setData(featureCollection(d));
+        if (map.getSource("ic")) map.getSource("ic").setData(icCollection(d));
         modal.querySelector(".tm-time").textContent = timeText(d);
         drawList(); drawSel();
     }
