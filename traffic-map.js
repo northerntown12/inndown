@@ -141,6 +141,13 @@
         ".tm-sh { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 22px; height: 22px; border-radius: 4px 4px 9px 9px; background: #1c4fa3; color: #fff; font: 800 10px/1 Arial,sans-serif; box-shadow: inset 0 4px 0 #e23b32; padding-top: 3px; box-sizing: border-box; }",
         ".tm-sh.w3 { width: 27px; font-size: 9px; } .tm-sh.none { background: #c9d2dc; box-shadow: none; }",
         ".tm-mini { display: none; }",
+        /* 2026-12-16 19:3x: 전체 보기에서도 정체 구간 — 탭 "🔴 정체 n" 목록 + 지도 위 빨간 점 */
+        ".tm-tabs button[data-t] { flex: 1 1 auto; white-space: nowrap; padding: 6px 7px; }",
+        ".tm-tabs button .n { display: inline-block; min-width: 16px; margin-left: 3px; padding: 0 4px; border-radius: 8px; background: #c62b25; color: #fff; font-size: 11px; line-height: 16px; }",
+        ".tm-tabs button.on .n { background: #fff; color: #c62b25; }",
+        ".tm-j { align-items: flex-start; } .tm-j .nm { white-space: normal; color: #1f2a37; } .tm-j .nm small { display: block; font-size: 12px; font-weight: 500; color: #4b5868; margin-top: 1px; }",
+        ".tm-j .sp { flex: none; font-style: normal; font-weight: 800; color: #c62b25; font-size: 12.5px; padding-top: 2px; }",
+        ".tm-none { padding: 18px 8px; text-align: center; color: #4b5868; font-size: 13px; }",
         ".tm-fold { display: none; }",
         /* 2026-12-16 17:0x: PC 큰 지도 창을 머리줄로 끌어 옮기기 */
         ".tm-dlg { position: relative; } .tm-dlg.dragok .tm-h { cursor: move; user-select: none; } .tm-dlg.dragging { box-shadow: 0 26px 70px rgba(0,0,0,.45); }",
@@ -190,6 +197,8 @@
         "  .tm-dlg.mini .tm-map { flex: 1 1 auto; } .tm-dlg.mini .tm-side { flex: 0 0 auto; overflow: visible; }",
         "  .tm-dlg.mini .tm-tabs, .tm-dlg.mini .tm-list, .tm-dlg.mini .tm-sel { display: none; }",
         "  .tm-mini { display: none; } .tm-dlg.mini .tm-mini { display: flex; }",
+        "  .tm-list .tm-j { width: 100%; border-radius: 10px; padding: 6px 9px 6px 6px; } .tm-list .tm-none { width: 100%; }",
+        "  .tm-tabs button { font-size: 12px; }",
         /* 17:0x: 탭 줄 오른쪽 끝 ▼ — 누르면 지도 만질 때처럼 한 줄로 접힘 */
         "  .tm-tabs .tm-fold { display: inline-flex; flex: 0 0 34px; align-items: center; justify-content: center; border: 1px solid #d5dde7; background: #fff; color: #1d4f91; border-radius: 8px; font-size: 13px; padding: 0; cursor: pointer; }",
         "  .tm-mini { align-items: center; gap: 9px; width: 100%; border: 0; background: #fff; padding: 9px 14px; font: 800 15px inherit; color: #1f2a37; cursor: pointer; text-align: left; }",
@@ -249,7 +258,49 @@
         if (r.slow) return '<span class="st" style="color:#b7791f">서행 ' + r.slow + "</span>";
         return '<span class="st" style="color:#16a34a">원활</span>';
     }
+    /* 정체 구간(D.c = [노선 이름, "A→B", 속도, 노선 코드]) → 지도 구간 번호. 이름이 꼭 맞으면 그 구간, 아니면 같은 노선에서 한쪽 이름이 맞는 구간, 없으면 -1 */
+    function jamSeg(c) {
+        var S = D.s || [], a = String(c[1] || "").split("→"), best = -1;
+        for (var i = 0; i < S.length; i++) {
+            var x = S[i]; if (x[5] !== c[3]) continue;
+            var na = nameA(x), nb = nameB(x);
+            if (na === clean(a[0]) && nb === clean(a[1])) return i;
+            if (best < 0 && (na === clean(a[0]) || nb === clean(a[1]))) best = i;
+        }
+        return best;
+    }
+    function jams() {   // 느린 순서, 우리 지도에 없는 구간은 뺌 (19:34 사용자)
+        return (D.c || []).map(function (c, k) { return { c: c, k: k, i: jamSeg(c) }; }).filter(function (j) { return j.i >= 0; }).sort(function (x, y) { return x.c[2] - y.c[2]; });
+    }
+    function midOf(i) { var p = lineOf(D.s[i]); return p[Math.floor((p.length - 1) / 2)]; }
+    function jamCollection() {
+        return { type: "FeatureCollection", features: jams().filter(function (j) { return j.i >= 0; }).map(function (j) {
+            return { type: "Feature", properties: { k: j.k, c: j.c[3], v: j.c[2] + "km/h" }, geometry: { type: "Point", coordinates: midOf(j.i) } };
+        }) };
+    }
+    function showJam(k) {   // 정체 목록·빨간 점을 누르면 그 구간으로 + 말풍선
+        var c = (D.c || [])[k]; if (!c || !map) return;
+        var i = jamSeg(c); if (i < 0) return;
+        var s = D.s[i], r = R[s[5]], to = s[6] === "E" ? (r && r.to) : (r && r.from);
+        var b = new maplibregl.LngLatBounds(); lineOf(s).forEach(function (p) { b.extend(p); });
+        map.fitBounds(b, { padding: 70, maxZoom: 12, duration: 700 });
+        if (popup) popup.remove();
+        popup = new maplibregl.Popup({ closeButton: true, maxWidth: "260px" }).setLngLat(midOf(i))
+            .setHTML('<div class="tm-pop"><b>' + esc(r ? r.name : c[0]) + "</b><br>" + (to ? esc(to) + " 방향 · " : "") + esc(c[1]) +
+                '<br><span style="color:' + COLOR[3] + ';font-weight:800">● 정체 ' + c[2] + "km/h</span></div>").addTo(map);
+    }
+    function drawJamList() {
+        var L = jams();
+        modal.querySelector(".tm-list").innerHTML = L.length ? L.map(function (j) {
+            var c = j.c;
+            return '<button type="button" class="tm-r tm-j' + "" + '" data-j="' + j.k + '">' + shieldHTML(c[3]) +
+                '<span class="nm">' + esc(R[c[3]] ? R[c[3]].name : String(c[0]).replace(/선(\(|$)/, "고속도로$1")) + "<small>" + esc(String(c[1]).replace("→", " → ")) + "</small></span>" +
+                '<em class="sp">' + c[2] + "km/h</em></button>";
+        }).join("") : '<div class="tm-none">지금 정체 구간이 없어요 🙂</div>';
+    }
     function drawList() {
+        var nb = modal.querySelector('.tm-tabs button[data-t="jam"] .n'); if (nb) nb.textContent = jams().length;
+        if (tab === "jam") { drawJamList(); modal.querySelectorAll(".tm-tabs button[data-t]").forEach(function (b) { b.classList.toggle("on", b.getAttribute("data-t") === tab); }); return; }
         var codes = Object.keys(R);
         var list = tab === "major" ? MAJOR.filter(function (c) { return R[c]; })
             : codes.sort(function (a, b) { return R[a].name.localeCompare(R[b].name, "ko"); });
@@ -327,6 +378,7 @@
         function zw(stops) { var e = ["interpolate", ["linear"], ["zoom"]]; stops.forEach(function (x) { e.push(x[0], sel ? ["case", hot, x[2], x[1]] : x[1]); }); return e; }
         map.setPaintProperty("trf-line", "line-width", zw([[5, 1.6, 3.6], [8, 2.6, 4.6], [11, 4, 6], [14, 6, 8]]));
         map.setPaintProperty("trf-case", "line-width", zw([[5, 3.2, 5.4], [8, 4.4, 6.6], [11, 6.2, 8.4], [14, 8.5, 10.5]]));
+        if (map.getLayer("jam-dot")) { var jf = sel ? ["==", ["get", "c"], sel] : null; map.setFilter("jam-dot", jf); map.setFilter("jam-label", jf); }
         var icf = ["in", "|" + (sel || "none") + "|", ["get", "c"]];
         if (map.getLayer("ic-sel-dot")) { map.setFilter("ic-sel-dot", icf); map.setFilter("ic-sel-label", icf); }
         pins.forEach(function (p) { p.remove(); }); pins = [];
@@ -415,6 +467,15 @@
         map.addLayer({ id: "ic-sel-label", type: "symbol", source: "ic", minzoom: 8.5, filter: ["in", "|none|", ["get", "c"]],
             layout: { "text-field": ["get", "n"], "text-font": font, "text-size": ["interpolate", ["linear"], ["zoom"], 8.5, 10.5, 13, 12.5], "text-offset": [0.6, 0], "text-anchor": "left", "symbol-sort-key": ["get", "r"], "text-padding": 2 },
             paint: { "text-color": "#111827", "text-halo-color": "#ffffff", "text-halo-width": 1.8 } });
+        map.addSource("jam", { type: "geojson", data: jamCollection() });
+        map.addLayer({ id: "jam-dot", type: "circle", source: "jam",
+            paint: { "circle-radius": ["interpolate", ["linear"], ["zoom"], 5, 5.5, 9, 7, 13, 8], "circle-color": COLOR[3], "circle-stroke-color": "#ffffff", "circle-stroke-width": 2 } });
+        map.addLayer({ id: "jam-label", type: "symbol", source: "jam", minzoom: 7.2,
+            layout: { "text-field": ["get", "v"], "text-font": font, "text-size": 11.5, "text-offset": [0, -1.15], "text-anchor": "bottom", "text-allow-overlap": false, "text-padding": 2 },
+            paint: { "text-color": "#b4231d", "text-halo-color": "#ffffff", "text-halo-width": 2 } });
+        map.on("mouseenter", "jam-dot", function () { map.getCanvas().style.cursor = "pointer"; });
+        map.on("mouseleave", "jam-dot", function () { map.getCanvas().style.cursor = ""; });
+        map.on("click", "jam-dot", function (e) { var f = e.features && e.features[0]; if (f) { e.preventDefault(); showJam(+f.properties.k); } });
         map.on("mouseenter", "trf-line", function () { map.getCanvas().style.cursor = "pointer"; });
         map.on("mouseleave", "trf-line", function () { map.getCanvas().style.cursor = ""; if (hoverPop) hoverPop.remove(); });
         if (window.matchMedia && window.matchMedia("(hover: hover)").matches) {
@@ -427,6 +488,7 @@
             });
         }
         map.on("click", "trf-line", function (e) {
+            if (e.defaultPrevented) return;   // 빨간 점을 누른 경우
             var f = e.features && e.features[0]; if (!f) return;
             var s = D.s[f.properties.i], r = R[s[5]];
             var a = nameA(s) || "?", b = nameB(s) || "?";
@@ -480,6 +542,7 @@
         opts = opts || {};
         if (modal) close();
         D = d; R = buildRoutes(d); sel = ""; onClose = opts.onClose || null;
+        tab = jams().length ? "jam" : "major";   // 19:3x: 정체가 있으면 정체 목록부터
         if (!document.getElementById("tm-css")) { var st = document.createElement("style"); st.id = "tm-css"; st.textContent = css; document.head.appendChild(st); }
         modal = document.createElement("div");
         modal.className = "tm-modal";
@@ -490,7 +553,7 @@
             '<div class="tm-h"><h3>🚗 전국 고속도로 교통상황</h3><span class="tm-time">' + esc(timeText(d)) + '</span><button type="button" class="tm-x" aria-label="닫기">✕</button></div>' +
             (warn ? '<div class="tm-warn">' + warn + "</div>" : "") +
             '<div class="tm-b"><div class="tm-map"><div class="tm-load">지도를 불러오는 중...</div></div>' +
-            '<div class="tm-side"><button type="button" class="tm-mini" aria-label="노선 목록 펼치기"></button><div class="tm-tabs"><button type="button" data-t="major">주요 노선</button><button type="button" data-t="all">전체 노선 (가나다)</button><button type="button" class="tm-fold" aria-label="목록 접기">▼</button></div>' +
+            '<div class="tm-side"><button type="button" class="tm-mini" aria-label="노선 목록 펼치기"></button><div class="tm-tabs"><button type="button" data-t="jam">🔴 정체<span class="n">0</span></button><button type="button" data-t="major">주요 노선</button><button type="button" data-t="all">전체 노선 (가나다)</button><button type="button" class="tm-fold" aria-label="목록 접기">▼</button></div>' +
             '<div class="tm-sel"></div><div class="tm-list"></div>' +
             '<div class="tm-leg"><span><i style="background:' + COLOR[1] + '"></i>원활 80km/h↑</span><span><i style="background:' + COLOR[2] + '"></i>서행</span><span><i style="background:' + COLOR[3] + '"></i>정체 40km/h↓</span><span><i style="background:' + COLOR[0] + '"></i>정보 없음</span></div></div></div>' +
             '<div class="tm-f"><span>5분마다 새로 고침 · 도로마다 진행 방향 오른쪽 줄이 그 방향</span><a href="https://data.ex.co.kr/" target="_blank" rel="noopener noreferrer">교통 정보: 한국도로공사</a></div></div>';
@@ -508,6 +571,7 @@
                 return;
             }
             if (t.closest && t.closest(".tm-fold")) { setMini(true); return; }
+            var jb = t.closest && t.closest(".tm-j"); if (jb) { showJam(+jb.getAttribute("data-j")); return; }
             var b = t.closest && t.closest(".tm-r"); if (b) { var c = b.getAttribute("data-c"); if (c === sel) unpick(); else pickRoute(c); return; }
             var tb = t.closest && t.closest(".tm-tabs button[data-t]"); if (tb) { tab = tb.getAttribute("data-t"); drawList(); return; }
             if (t.closest && t.closest(".tm-all")) { unpick(); return; }
@@ -544,6 +608,7 @@
         D = d; R = buildRoutes(d);
         map.getSource("trf").setData(featureCollection(d));
         if (map.getSource("ic")) map.getSource("ic").setData(icCollection(d));
+        if (map.getSource("jam")) map.getSource("jam").setData(jamCollection());
         drawShields();
         modal.querySelector(".tm-time").textContent = timeText(d);
         drawList(); drawSel();

@@ -258,7 +258,23 @@
         return "";
     }
 
+    /* 2026-12-16 19:36: 정체 구간은 우리 지도(도로 선)에 있는 것만 — 같은 노선에서 구간 이름(s[7]→s[8])이 맞거나 한쪽이 맞는 것.
+       구간 이름이 없는 예전 데이터면 거르지 않음. 큰 지도(traffic-map.js)도 같은 기준 */
+    function onlyMapped(d) {
+        if (!d || !d.c || !d.s || d.__cf) return d;
+        var S = d.s, named = S.some(function (x) { return x[7]; });
+        if (named) {
+            var cl = function (n) { return String(n || "").replace(/(IC){2,}$/, "IC"); };
+            d.c = d.c.filter(function (c) {
+                var a = String(c[1] || "").split("→");
+                return S.some(function (x) { return x[5] === c[3] && (cl(x[7]) === cl(a[0]) || cl(x[8]) === cl(a[1])); });
+            });
+        }
+        d.__cf = 1;
+        return d;
+    }
     function render(d) {
+        onlyMapped(d);
         var body = panel.querySelector(".trf-body");
         panel.querySelector(".trf-time").textContent = timeText(d);
         var ft = panel.querySelector(".trf-ftime"); if (ft) ft.textContent = timeText(d) ? timeText(d) + " · " : "";
@@ -305,7 +321,7 @@
         if (!WORKER) { fail(); return; }
         if (!force && lastData && Date.now() - lastAt < REFRESH - 5000) { render(lastData); return; }
         fetch(WORKER, { cache: "no-store" }).then(function (r) { return r.ok ? r.json() : Promise.reject(r.status); })
-            .then(function (d) { if (!d || !d.s) throw 0; lastData = d; lastAt = Date.now(); render(d); if (modal) drawBig(); if (window.TrafficMap && window.TrafficMap.isOpen()) window.TrafficMap.update(d); })
+            .then(function (d) { if (!d || !d.s) throw 0; onlyMapped(d); lastData = d; lastAt = Date.now(); render(d); if (modal) drawBig(); if (window.TrafficMap && window.TrafficMap.isOpen()) window.TrafficMap.update(d); })
             .catch(fail);
     }
 
@@ -314,7 +330,7 @@
     var TOUCH = !!(window.matchMedia && window.matchMedia("(hover: none) and (pointer: coarse)").matches);
     /* 2026-12-16: 새 큰 지도 (OpenFreeMap 바탕 + 실제 도로 모양) — 처음 필요할 때만 불러와요
        traffic-geo.js = 도로 모양(약 140KB), traffic-map.js = 큰 지도. 불러오기에 실패하면 아래 예전 SVG 큰 지도로 열려요 */
-    var GEO_JS = "traffic-geo.js?v=1", MAP_JS = "traffic-map.js?v=10";
+    var GEO_JS = "traffic-geo.js?v=1", MAP_JS = "traffic-map.js?v=11";
     function loadJS(src) {
         return new Promise(function (ok, no) {
             var el = document.querySelector('script[data-trf="' + src + '"]');
