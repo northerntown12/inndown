@@ -158,6 +158,9 @@
         ".tm-jams { margin: 8px 0 0; padding: 0; list-style: none; font-size: 12px; max-height: 120px; overflow: auto; }",
         ".tm-jams li { padding: 4px 6px; background: #fff1f1; border-radius: 6px; margin-bottom: 4px; }",
         ".tm-jams em { font-style: normal; color: #c62b25; font-weight: 700; }",
+        /* 지도 위 고속도로 번호 표지 */
+        ".tm-shm { pointer-events: auto; cursor: pointer; } .tm-shm .tm-sh { width: 22px; height: 22px; font-size: 10px; box-shadow: inset 0 4px 0 #e23b32, 0 1px 3px rgba(0,0,0,.35); border: 1px solid #fff; }",
+        ".tm-shm .tm-sh.w3 { width: 28px; font-size: 9px; }",
         ".tm-leg { display: flex; gap: 10px; padding: 8px 12px; border-top: 1px solid #e5e9ef; font-size: 11.5px; color: #4b5868; flex-wrap: wrap; }",
         ".tm-leg span { display: inline-flex; align-items: center; gap: 4px; } .tm-leg i { width: 16px; height: 5px; border-radius: 3px; display: inline-block; }",
         ".tm-f { padding: 5px 14px; border-top: 1px solid #e5e9ef; font-size: 11px; color: #667385; display: flex; justify-content: space-between; gap: 8px; }",
@@ -199,7 +202,7 @@
         if (!fromPop) { var n = hs(); try { if (n) history.go(-n); } catch (e) {} }   // 큰 지도가 만든 기록 칸 지우기
         try { if (map) map.remove(); } catch (e) {}
         var ov = modal.__ov || "";
-        map = null; modal.remove(); modal = null; pins = []; if (popup) { popup.remove(); popup = null; }
+        map = null; modal.remove(); modal = null; pins = []; shields = []; if (popup) { popup.remove(); popup = null; }
         document.body.style.overflow = ov;
         document.removeEventListener("keydown", onKey);
         if (onClose) onClose();
@@ -309,6 +312,7 @@
     function select(code, fit) {
         sel = code || "";
         drawList(); drawSel(); drawMini();
+        if (map && map.loaded()) drawShields();
         if (!map || !map.getLayer("trf-line")) return;
         var op = sel ? ["case", ["==", ["get", "c"], sel], 1, 0.18] : 1;
         map.setPaintProperty("trf-line", "line-opacity", op);
@@ -354,6 +358,22 @@
         var code = sel || centerRoute(), r = code && R[code];
         b.innerHTML = r ? shieldHTML(code) + '<span class="nm">' + esc(r.name) + '</span><span class="more">목록 ▲</span>'
             : '<span class="nm">🚗 고속도로 노선</span><span class="more">목록 ▲</span>';
+    }
+    /* 2026-12-16 09:4x: 큰 지도 첫 화면에도 고속도로 번호 표지 (정체는 선 색으로 보이니 번호만) */
+    var shields = [];
+    function drawShields() {   // 노선마다 번호 표지 한 개 (Worker의 r: 노선 가운데쯤 자리). 노선을 고르면 그 노선 것만
+        shields.forEach(function (m) { m.remove(); }); shields = [];
+        if (!map) return;
+        var r = D.r || {}, z = map.getZoom();
+        Object.keys(r).forEach(function (code) {
+            if (!ROUTE_NO[code] || (sel && code !== sel)) return;
+            if (!sel && z < 6.6 && MAJOR.indexOf(code) < 0) return;   // 전국 화면에선 주요 노선만
+            var el = document.createElement("div"); el.className = "tm-shm"; el.innerHTML = shieldHTML(code);
+            el.title = R[code] ? R[code].name : code;
+            el.addEventListener("click", function (ev) { ev.stopPropagation(); if (sel !== code) pickRoute(code); });
+            shields.push(new maplibregl.Marker({ element: el }).setLngLat([r[code][1], r[code][2]]).addTo(map));
+        });
+        shields.forEach(function (m) { m.getElement().style.display = z >= 10 ? "none" : ""; });   // 많이 확대하면 숨김 (IC 이름이 대신)
     }
     function fitAll() { if (map) map.fitBounds([[125.9, 34.3], [129.65, 38.45]], { padding: 20, duration: 600 }); }
 
@@ -425,8 +445,8 @@
         if (!document.getElementById("tm-css")) { var st = document.createElement("style"); st.id = "tm-css"; st.textContent = css; document.head.appendChild(st); }
         modal = document.createElement("div");
         modal.className = "tm-modal";
-        var warn = d.stale ? "⚠️ 도로공사에서 데이터가 전달되지 않고 있어요. <b>" + esc(timeText(d).replace(" 기준", "")) + "</b> 마지막 정상 정보를 보여 드려요."
-            : d.thin ? "⚠️ 도로공사에서 데이터가 전달되지 않고 있어요. 지금은 일부 구간만 보여요." : "";
+        var warn = d.stale ? "⚠️ 도로공사에서 데이터가 오고 있지 않아요. <b>" + esc(timeText(d).replace(" 기준", "")) + "</b> 마지막 정상 정보를 보여 드려요."
+            : d.thin ? "⚠️ 도로공사에서 데이터가 오고 있지 않아요. 지금은 일부 구간만 보여요." : "";
         modal.innerHTML =
             '<div class="tm-dlg" role="dialog" aria-modal="true" aria-label="전국 고속도로 교통상황 지도">' +
             '<div class="tm-h"><h3>🚗 전국 고속도로 교통상황</h3><span class="tm-time">' + esc(timeText(d)) + '</span><button type="button" class="tm-x" aria-label="닫기">✕</button></div>' +
@@ -464,6 +484,9 @@
                 var ld = box.querySelector(".tm-load"); if (ld) ld.remove();
                 try { koreanLabels(); } catch (e) {}
                 addTraffic();
+                drawShields();
+                var lastZ = map.getZoom();
+                map.on("zoomend", function () { var z = map.getZoom(); if ((z < 6.6) !== (lastZ < 6.6) || (z >= 10) !== (lastZ >= 10)) drawShields(); lastZ = z; });
                 if (opts.select) pickRoute(opts.select);
             });
             window.__tm = { map: map, select: select, routes: R };   // 시험용
@@ -474,6 +497,7 @@
         D = d; R = buildRoutes(d);
         map.getSource("trf").setData(featureCollection(d));
         if (map.getSource("ic")) map.getSource("ic").setData(icCollection(d));
+        drawShields();
         modal.querySelector(".tm-time").textContent = timeText(d);
         drawList(); drawSel();
     }
