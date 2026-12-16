@@ -360,7 +360,7 @@
             : '<span class="nm">🚗 고속도로 노선</span><span class="more">목록 ▲</span>';
     }
     /* 2026-12-16 09:4x: 큰 지도 첫 화면에도 고속도로 번호 표지 (정체는 선 색으로 보이니 번호만) */
-    var shields = [];
+    var shields = [], SH_HIDE = 8.5;   // 09:5x: 노선마다 번호 1개 (전체 보기·노선 고른 뒤 모두), 줌 8.5 이상이면 숨김 — PC·폰 같음
     function drawShields() {   // 노선마다 번호 표지 한 개 (Worker의 r: 노선 가운데쯤 자리). 노선을 고르면 그 노선 것만
         shields.forEach(function (m) { m.remove(); }); shields = [];
         if (!map) return;
@@ -373,7 +373,7 @@
             el.addEventListener("click", function (ev) { ev.stopPropagation(); if (sel !== code) pickRoute(code); });
             shields.push(new maplibregl.Marker({ element: el }).setLngLat([r[code][1], r[code][2]]).addTo(map));
         });
-        shields.forEach(function (m) { m.getElement().style.display = z >= 10 ? "none" : ""; });   // 많이 확대하면 숨김 (IC 이름이 대신)
+        shields.forEach(function (m) { m.getElement().style.display = z >= SH_HIDE ? "none" : ""; });   // 확대하면 숨김 (IC 이름이 대신), 다시 축소하면 보임
     }
     function fitAll() { if (map) map.fitBounds([[125.9, 34.3], [129.65, 38.45]], { padding: 20, duration: 600 }); }
 
@@ -486,7 +486,8 @@
                 addTraffic();
                 drawShields();
                 var lastZ = map.getZoom();
-                map.on("zoomend", function () { var z = map.getZoom(); if ((z < 6.6) !== (lastZ < 6.6) || (z >= 10) !== (lastZ >= 10)) drawShields(); lastZ = z; });
+                map.on("zoom", function () { var z = map.getZoom(); shields.forEach(function (m) { m.getElement().style.display = z >= SH_HIDE ? "none" : ""; }); });
+                map.on("zoomend", function () { var z = map.getZoom(); if ((z < 6.6) !== (lastZ < 6.6)) drawShields(); lastZ = z; });
                 if (opts.select) pickRoute(opts.select);
             });
             window.__tm = { map: map, select: select, routes: R };   // 시험용
