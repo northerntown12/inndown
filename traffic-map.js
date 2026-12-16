@@ -141,6 +141,9 @@
         ".tm-sh { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 22px; height: 22px; border-radius: 4px 4px 9px 9px; background: #1c4fa3; color: #fff; font: 800 10px/1 Arial,sans-serif; box-shadow: inset 0 4px 0 #e23b32; padding-top: 3px; box-sizing: border-box; }",
         ".tm-sh.w3 { width: 27px; font-size: 9px; } .tm-sh.none { background: #c9d2dc; box-shadow: none; }",
         ".tm-mini { display: none; }",
+        ".tm-fold { display: none; }",
+        /* 2026-12-16 17:0x: PC 큰 지도 창을 머리줄로 끌어 옮기기 */
+        ".tm-dlg { position: relative; } .tm-dlg.dragok .tm-h { cursor: move; user-select: none; } .tm-dlg.dragging { box-shadow: 0 26px 70px rgba(0,0,0,.45); }",
         ".tm-sel { padding: 10px 12px; border-top: 1px solid #e5e9ef; background: #fbfcfe; display: none; }",
         ".tm-sel.on { display: block; }",
         ".tm-sel-h { display: flex; align-items: center; gap: 8px; }",
@@ -187,6 +190,8 @@
         "  .tm-dlg.mini .tm-map { flex: 1 1 auto; } .tm-dlg.mini .tm-side { flex: 0 0 auto; overflow: visible; }",
         "  .tm-dlg.mini .tm-tabs, .tm-dlg.mini .tm-list, .tm-dlg.mini .tm-sel { display: none; }",
         "  .tm-mini { display: none; } .tm-dlg.mini .tm-mini { display: flex; }",
+        /* 17:0x: 탭 줄 오른쪽 끝 ▼ — 누르면 지도 만질 때처럼 한 줄로 접힘 */
+        "  .tm-tabs .tm-fold { display: inline-flex; flex: 0 0 34px; align-items: center; justify-content: center; border: 1px solid #d5dde7; background: #fff; color: #1d4f91; border-radius: 8px; font-size: 13px; padding: 0; cursor: pointer; }",
         "  .tm-mini { align-items: center; gap: 9px; width: 100%; border: 0; background: #fff; padding: 9px 14px; font: 800 15px inherit; color: #1f2a37; cursor: pointer; text-align: left; }",
         "  .tm-mini .nm { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }",
         "  .tm-mini .more { flex: none; font-size: 12px; font-weight: 700; color: #1d4f91; border: 1px solid #cfd8e3; border-radius: 14px; padding: 3px 10px; }",
@@ -201,6 +206,7 @@
         window.removeEventListener("popstate", onPop);
         if (!fromPop) { var n = hs(); try { if (n) history.go(-n); } catch (e) {} }   // 큰 지도가 만든 기록 칸 지우기
         try { if (map) map.remove(); } catch (e) {}
+        if (modal.__rs) window.removeEventListener("resize", modal.__rs);
         var ov = modal.__ov || "";
         map = null; modal.remove(); modal = null; pins = []; shields = []; if (popup) { popup.remove(); popup = null; }
         document.body.style.overflow = ov;
@@ -252,7 +258,7 @@
             return '<button type="button" class="tm-r' + (c === sel ? " on" : "") + '" data-c="' + esc(c) + '">' + shieldHTML(c) +
                 '<span class="nm">' + esc(r.name) + "</span>" + stState(r) + "</button>";
         }).join("");
-        modal.querySelectorAll(".tm-tabs button").forEach(function (b) { b.classList.toggle("on", b.getAttribute("data-t") === tab); });
+        modal.querySelectorAll(".tm-tabs button[data-t]").forEach(function (b) { b.classList.toggle("on", b.getAttribute("data-t") === tab); });
     }
 
     function barHTML(r, dir) {
@@ -438,6 +444,37 @@
         map.fitBounds(b, { padding: 80, maxZoom: 13, duration: 600 });
     }
 
+    /* 2026-12-16 17:0x: PC에서 머리줄(제목 줄)을 잡고 끌면 창이 마우스를 따라 움직임. 창이 화면을 꽉 채우는 폰·좁은 화면에선 안 함 */
+    function canDrag() { return !(window.matchMedia && window.matchMedia("(max-width: 760px), (hover: none) and (pointer: coarse) and (max-height: 520px)").matches); }
+    function dragSetup() {
+        var dlg = modal.querySelector(".tm-dlg"), h = modal.querySelector(".tm-h"), dx = 0, dy = 0, st = null;
+        function mark() { dlg.classList.toggle("dragok", canDrag()); if (!canDrag()) { dx = dy = 0; dlg.style.transform = ""; } }
+        mark();
+        function clamp() {   // 머리줄이 화면 밖으로 다 나가지 않게
+            dlg.style.transform = "";
+            var r = dlg.getBoundingClientRect(), W = window.innerWidth, H = window.innerHeight;
+            dx = Math.min(Math.max(dx, 140 - r.right), W - 140 - r.left);
+            dy = Math.min(Math.max(dy, -r.top), H - 50 - r.top);
+            dlg.style.transform = (dx || dy) ? "translate(" + dx + "px," + dy + "px)" : "";
+        }
+        h.addEventListener("pointerdown", function (e) {
+            if (!canDrag() || e.button !== 0 || (e.target.closest && e.target.closest("button,a"))) return;
+            st = { x: e.clientX - dx, y: e.clientY - dy };
+            dlg.classList.add("dragging");
+            try { h.setPointerCapture(e.pointerId); } catch (x) {}
+            e.preventDefault();
+        });
+        h.addEventListener("pointermove", function (e) {
+            if (!st) return;
+            dx = e.clientX - st.x; dy = e.clientY - st.y;
+            dlg.style.transform = "translate(" + dx + "px," + dy + "px)";
+        });
+        function end() { if (!st) return; st = null; dlg.classList.remove("dragging"); clamp(); }
+        h.addEventListener("pointerup", end); h.addEventListener("pointercancel", end);
+        h.addEventListener("dblclick", function (e) { if (!canDrag() || (e.target.closest && e.target.closest("button,a"))) return; dx = dy = 0; dlg.style.transform = ""; });   // 두 번 누르면 가운데로
+        modal.__rs = function () { mark(); if (canDrag()) clamp(); };
+        window.addEventListener("resize", modal.__rs);
+    }
     function open(d, opts) {
         opts = opts || {};
         if (modal) close();
@@ -452,7 +489,7 @@
             '<div class="tm-h"><h3>🚗 전국 고속도로 교통상황</h3><span class="tm-time">' + esc(timeText(d)) + '</span><button type="button" class="tm-x" aria-label="닫기">✕</button></div>' +
             (warn ? '<div class="tm-warn">' + warn + "</div>" : "") +
             '<div class="tm-b"><div class="tm-map"><div class="tm-load">지도를 불러오는 중...</div></div>' +
-            '<div class="tm-side"><button type="button" class="tm-mini" aria-label="노선 목록 펼치기"></button><div class="tm-tabs"><button type="button" data-t="major">주요 노선</button><button type="button" data-t="all">전체 노선 (가나다)</button></div>' +
+            '<div class="tm-side"><button type="button" class="tm-mini" aria-label="노선 목록 펼치기"></button><div class="tm-tabs"><button type="button" data-t="major">주요 노선</button><button type="button" data-t="all">전체 노선 (가나다)</button><button type="button" class="tm-fold" aria-label="목록 접기">▼</button></div>' +
             '<div class="tm-sel"></div><div class="tm-list"></div>' +
             '<div class="tm-leg"><span><i style="background:' + COLOR[1] + '"></i>원활 80km/h↑</span><span><i style="background:' + COLOR[2] + '"></i>서행</span><span><i style="background:' + COLOR[3] + '"></i>정체 40km/h↓</span><span><i style="background:' + COLOR[0] + '"></i>정보 없음</span></div></div></div>' +
             '<div class="tm-f"><span>5분마다 새로 고침 · 도로마다 진행 방향 오른쪽 줄이 그 방향</span><a href="https://data.ex.co.kr/" target="_blank" rel="noopener noreferrer">교통 정보: 한국도로공사</a></div></div>';
@@ -463,11 +500,13 @@
             var t = e.target;
             if (t === modal || (t.closest && t.closest(".tm-x"))) { close(); return; }
             if (t.closest && t.closest(".tm-mini")) { setMini(false); return; }
+            if (t.closest && t.closest(".tm-fold")) { setMini(true); return; }
             var b = t.closest && t.closest(".tm-r"); if (b) { var c = b.getAttribute("data-c"); if (c === sel) unpick(); else pickRoute(c); return; }
-            var tb = t.closest && t.closest(".tm-tabs button"); if (tb) { tab = tb.getAttribute("data-t"); drawList(); return; }
+            var tb = t.closest && t.closest(".tm-tabs button[data-t]"); if (tb) { tab = tb.getAttribute("data-t"); drawList(); return; }
             if (t.closest && t.closest(".tm-all")) { unpick(); return; }
             var cell = t.closest && t.closest(".tm-bar i"); if (cell) flash(+cell.getAttribute("data-i"));
         });
+        dragSetup();
         document.addEventListener("keydown", onKey);
         try { if (hs() !== 1) history.pushState({ tm: 1 }, ""); } catch (e) {}
         window.addEventListener("popstate", onPop);
