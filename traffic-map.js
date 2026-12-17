@@ -189,6 +189,7 @@
         ".tm-pop { font: 12.5px/1.45 'Noto Sans KR','Malgun Gothic',sans-serif; color: #1f2a37; }",
         ".tm-pop b { font-size: 13px; }",
         ".tm-hover .maplibregl-popup-content { padding: 5px 9px; } .tm-hover .tm-pop { font-size: 12px; }",
+        ".tm-dbl { display: block; font-size: 10.5px; color: #8a96a6; margin-top: 1px; }",
         "@media (max-width: 760px), (hover: none) and (pointer: coarse) and (max-height: 520px) {",
         "  .tm-modal { padding: 0; height: 100vh; height: 100dvh; }",
         "  .tm-dlg { width: 100%; height: 100%; border-radius: 0; }",
@@ -548,7 +549,8 @@
                 var f = e.features && e.features[0]; if (!f) return;
                 var s = D.s[f.properties.i], r = R[s[5]];
                 hoverPop.setLngLat(e.lngLat).setHTML('<div class="tm-pop"><b>' + esc(r ? r.name : s[5]) + "</b> " + esc((nameA(s) || "?") + " → " + (nameB(s) || "?")) +
-                    ' <span style="color:' + COLOR[s[4]] + ';font-weight:800">● ' + GRADE[s[4]] + "</span></div>").addTo(map);
+                    ' <span style="color:' + COLOR[s[4]] + ';font-weight:800">● ' + GRADE[s[4]] + "</span>" +
+                    (s[5] !== sel ? '<small class="tm-dbl">더블클릭: 이 노선 보기</small>' : "") + "</div>").addTo(map);
             });
         }
         map.on("click", "trf-line", function (e) {
@@ -655,6 +657,21 @@
             map.addControl(new maplibregl.NavigationControl({ showCompass: false }), "top-right");
             map.addControl(new HomeControl(), "top-right");   // 2026-12-17: 확대·축소 버튼 바로 아래 "⌂ 처음 위치"
             box.addEventListener("mouseleave", function () { hoverBar(""); });
+            var pcDbl = !isPhone() && !!(window.matchMedia && window.matchMedia("(hover: hover)").matches);
+            if (pcDbl) map.doubleClickZoom.disable();   // PC는 더블클릭을 직접 처리 (MapLibre 기본 확대가 먼저 일어나서)
+            /* 2026-12-17 18:5x: 도로 위(둘레 7px) 더블클릭 = 그 노선으로 (확대 안 함), 빈 곳 더블클릭 = 확대 (그대로) */
+            map.on("dblclick", function (e) {
+                if (!pcDbl) return;   // 폰은 그대로(두 번 톡 = 확대)
+                var c = map.getLayer("trf-line") ? roadAt(e.point) : "";
+                if (!c || !R[c]) {   // 빈 곳: 기본 더블클릭 확대와 같게 (Shift면 축소)
+                    var oe = e.originalEvent || {};
+                    map.easeTo({ zoom: map.getZoom() + (oe.shiftKey ? -1 : 1), around: e.lngLat, duration: 300 });
+                    return;
+                }
+                if (popup) { popup.remove(); popup = null; }
+                hoverBar("");
+                if (c === sel) goHome(); else pickRoute(c);
+            });
             map.on("mousemove", function (e) { if (!isPhone() && map.getLayer("trf-line") && window.matchMedia && window.matchMedia("(hover: hover)").matches) hoverSeen(roadAt(e.point)); });
             ["zoomstart", "dragstart"].forEach(function (ev) { map.on(ev, function (e) { if (e && e.originalEvent && isPhone()) setMini(true); }); });
             map.on("moveend", function () { if (modal && modal.querySelector(".tm-dlg.mini")) drawMini(); });
