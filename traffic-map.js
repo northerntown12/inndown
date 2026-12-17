@@ -450,18 +450,35 @@
         b.innerHTML = shieldHTML(code) + '<span class="nm">' + esc(r.name) + '</span><span class="go">이 노선 보기</span>';
         b.classList.add("on");
     }
-    /* 2026-12-17 18:2x: 막대로 마우스를 옮기다 다른 도로를 지나가면 이름이 바뀌던 문제 —
-       막대가 이미 떠 있으면 다른 도로 위에 HV_WAIT ms 머물러야 바뀜 (지나가는 선은 무시). 처음 뜰 때는 바로 */
-    var hvT = null, hvC = "", HV_WAIT = 600;
+    /* 2026-12-17 18:4x: 막대 바꾸는 방식 다시 —
+       (전) 선 밖으로 1~2px만 벗어나도 기다림이 처음부터라 다른 도로로 거의 안 바뀜, 처음 지나친 도로는 바로 떠서 고정
+       (후) 마우스 둘레 7px 안의 도로를 봄. 처음 뜰 때도 HV_FIRST, 바꿀 때 HV_WAIT 동안 그 도로 가까이 있어야 함
+            (중간에 0.25초 넘게 떨어지면 취소 → 지나가는 선은 무시) */
+    var hvT = null, hvC = "", seen = {}, HV_FIRST = 300, HV_WAIT = 500, HV_GAP = 250;
     function hoverWait() { clearTimeout(hvT); hvT = null; hvC = ""; }
-    function hoverWant(code) {
-        var b = modal && modal.querySelector(".tm-hv"); if (!b || !code) return;
-        if (code === sel) { hoverWait(); return; }   // 보고 있는 노선 위는 지나가도 그대로
+    function roadAt(pt) {
+        var L = ["trf-line"], f = map.queryRenderedFeatures(pt, { layers: L });
+        if (!f.length) f = map.queryRenderedFeatures([[pt.x - 7, pt.y - 7], [pt.x + 7, pt.y + 7]], { layers: L });
+        if (!f.length) return "";
+        var b = modal.querySelector(".tm-hv"), cur = b && b.getAttribute("data-c");
+        for (var i = 0; i < f.length; i++) { var c = f[i].properties.c; if (c === hvC || c === cur) return c; }   // 두 도로가 가까우면 지금 것 먼저
+        return f[0].properties.c;
+    }
+    function hoverSeen(code) {
+        if (!code || code === sel) return;
+        var now = Date.now(); seen[code] = now;
+        var b = modal && modal.querySelector(".tm-hv"); if (!b) return;
         var cur = b.classList.contains("on") ? b.getAttribute("data-c") : "";
-        if (!cur || cur === code) { hoverWait(); hoverBar(code); return; }
+        if (cur === code) { if (hvC) hoverWait(); return; }
         if (hvC === code) return;   // 이미 기다리는 중
         hoverWait(); hvC = code;
-        hvT = setTimeout(function () { hvT = null; hvC = ""; if (modal) hoverBar(code); }, HV_WAIT);
+        (function tick(c) {
+            hvT = setTimeout(function () {
+                hvT = null;
+                if (!modal || hvC !== c) return;
+                if (Date.now() - (seen[c] || 0) < HV_GAP) { hvC = ""; hoverBar(c); } else hvC = "";
+            }, cur ? HV_WAIT : HV_FIRST);
+        })(code);
     }
     function goHome() {   // 처음 위치: 전체 보기면 처음 전국 화면, 노선을 보는 중이면 그 노선을 처음 보여 준 화면
         if (!map) return;
@@ -524,13 +541,12 @@
         map.on("mouseleave", "jam-dot", function () { map.getCanvas().style.cursor = ""; });
         map.on("click", "jam-dot", function (e) { var f = e.features && e.features[0]; if (f) { e.preventDefault(); showJam(+f.properties.k); } });
         map.on("mouseenter", "trf-line", function () { map.getCanvas().style.cursor = "pointer"; });
-        map.on("mouseleave", "trf-line", function () { map.getCanvas().style.cursor = ""; if (hoverPop) hoverPop.remove(); hoverWait(); });
+        map.on("mouseleave", "trf-line", function () { map.getCanvas().style.cursor = ""; if (hoverPop) hoverPop.remove(); });
         if (window.matchMedia && window.matchMedia("(hover: hover)").matches) {
             var hoverPop = new maplibregl.Popup({ closeButton: false, closeOnClick: false, offset: 10, className: "tm-hover", maxWidth: "260px" });
             map.on("mousemove", "trf-line", function (e) {
                 var f = e.features && e.features[0]; if (!f) return;
                 var s = D.s[f.properties.i], r = R[s[5]];
-                if (!isPhone()) hoverWant(s[5]);
                 hoverPop.setLngLat(e.lngLat).setHTML('<div class="tm-pop"><b>' + esc(r ? r.name : s[5]) + "</b> " + esc((nameA(s) || "?") + " → " + (nameB(s) || "?")) +
                     ' <span style="color:' + COLOR[s[4]] + ';font-weight:800">● ' + GRADE[s[4]] + "</span></div>").addTo(map);
             });
@@ -639,6 +655,7 @@
             map.addControl(new maplibregl.NavigationControl({ showCompass: false }), "top-right");
             map.addControl(new HomeControl(), "top-right");   // 2026-12-17: 확대·축소 버튼 바로 아래 "⌂ 처음 위치"
             box.addEventListener("mouseleave", function () { hoverBar(""); });
+            map.on("mousemove", function (e) { if (!isPhone() && map.getLayer("trf-line") && window.matchMedia && window.matchMedia("(hover: hover)").matches) hoverSeen(roadAt(e.point)); });
             ["zoomstart", "dragstart"].forEach(function (ev) { map.on(ev, function (e) { if (e && e.originalEvent && isPhone()) setMini(true); }); });
             map.on("moveend", function () { if (modal && modal.querySelector(".tm-dlg.mini")) drawMini(); });
             map.on("load", function () {
