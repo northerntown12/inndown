@@ -444,11 +444,24 @@
     function hoverBar(code) {   // 2026-12-17: PC — 마우스를 올린 도로 이름을 지도 아래에. 다른 도로에 닿을 때까지 남아 있어서 마우스를 옮겨 누를 수 있음
         var b = modal && modal.querySelector(".tm-hv"); if (!b) return;
         var r = code && code !== sel && R[code];
-        if (!r) { b.classList.remove("on"); b.removeAttribute("data-c"); return; }
+        if (!r) { hoverWait(); b.classList.remove("on"); b.removeAttribute("data-c"); return; }
         if (b.getAttribute("data-c") === code) { b.classList.add("on"); return; }
         b.setAttribute("data-c", code);
         b.innerHTML = shieldHTML(code) + '<span class="nm">' + esc(r.name) + '</span><span class="go">이 노선 보기</span>';
         b.classList.add("on");
+    }
+    /* 2026-12-17 18:2x: 막대로 마우스를 옮기다 다른 도로를 지나가면 이름이 바뀌던 문제 —
+       막대가 이미 떠 있으면 다른 도로 위에 HV_WAIT ms 머물러야 바뀜 (지나가는 선은 무시). 처음 뜰 때는 바로 */
+    var hvT = null, hvC = "", HV_WAIT = 600;
+    function hoverWait() { clearTimeout(hvT); hvT = null; hvC = ""; }
+    function hoverWant(code) {
+        var b = modal && modal.querySelector(".tm-hv"); if (!b || !code) return;
+        if (code === sel) { hoverWait(); return; }   // 보고 있는 노선 위는 지나가도 그대로
+        var cur = b.classList.contains("on") ? b.getAttribute("data-c") : "";
+        if (!cur || cur === code) { hoverWait(); hoverBar(code); return; }
+        if (hvC === code) return;   // 이미 기다리는 중
+        hoverWait(); hvC = code;
+        hvT = setTimeout(function () { hvT = null; hvC = ""; if (modal) hoverBar(code); }, HV_WAIT);
     }
     function goHome() {   // 처음 위치: 전체 보기면 처음 전국 화면, 노선을 보는 중이면 그 노선을 처음 보여 준 화면
         if (!map) return;
@@ -511,13 +524,13 @@
         map.on("mouseleave", "jam-dot", function () { map.getCanvas().style.cursor = ""; });
         map.on("click", "jam-dot", function (e) { var f = e.features && e.features[0]; if (f) { e.preventDefault(); showJam(+f.properties.k); } });
         map.on("mouseenter", "trf-line", function () { map.getCanvas().style.cursor = "pointer"; });
-        map.on("mouseleave", "trf-line", function () { map.getCanvas().style.cursor = ""; if (hoverPop) hoverPop.remove(); });
+        map.on("mouseleave", "trf-line", function () { map.getCanvas().style.cursor = ""; if (hoverPop) hoverPop.remove(); hoverWait(); });
         if (window.matchMedia && window.matchMedia("(hover: hover)").matches) {
             var hoverPop = new maplibregl.Popup({ closeButton: false, closeOnClick: false, offset: 10, className: "tm-hover", maxWidth: "260px" });
             map.on("mousemove", "trf-line", function (e) {
                 var f = e.features && e.features[0]; if (!f) return;
                 var s = D.s[f.properties.i], r = R[s[5]];
-                if (!isPhone()) hoverBar(s[5]);
+                if (!isPhone()) hoverWant(s[5]);
                 hoverPop.setLngLat(e.lngLat).setHTML('<div class="tm-pop"><b>' + esc(r ? r.name : s[5]) + "</b> " + esc((nameA(s) || "?") + " → " + (nameB(s) || "?")) +
                     ' <span style="color:' + COLOR[s[4]] + ';font-weight:800">● ' + GRADE[s[4]] + "</span></div>").addTo(map);
             });
