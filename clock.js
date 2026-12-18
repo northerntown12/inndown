@@ -149,7 +149,7 @@ window.T = window.T || function (ko) { return ko; };   /* lang.js가 없어도 �
     el("image", { href: FACE_URL, x: 0, y: 0, width: ANA_VW, height: ANA_VH }, anaSvg);
 
     // 날짜 창 (흰 창은 그림에 있고, 숫자만)
-    var dateWin = el("text", { x: 431, y: 297.5, "font-size": 21, "font-weight": "600", fill: "#1e2124", "text-anchor": "middle", "dominant-baseline": "central", "font-family": "Montserrat, Arial, sans-serif" }, anaSvg);
+    var dateWin = el("text", { x: 431, y: 297.5, "font-size": 21, "font-weight": "600", fill: "#1e2124", "text-anchor": "middle", "dominant-baseline": "central", style: "font-family: Montserrat, Arial, sans-serif; font-weight: 600" }, anaSvg);
 
     // 바늘: 은색 막대 + 가운데 홈 (그림과 같은 모양)
     function hand(points, groove) {
@@ -161,9 +161,13 @@ window.T = window.T || function (ko) { return ko; };   /* lang.js가 없어도 �
     }
     var hourHand = hand("0,-126 10,-108 8.5,22 -8.5,22 -10,-108", [-110, 6]);
     var minHand = hand("0,-186 7.5,-170 6.5,26 -6.5,26 -7.5,-170", [-172, 8]);
+    /* 2026-12-18 10:0x: 초침이 안 보이던 것 고침 — 세로 선 하나는 그림자 필터 범위가 0이라 사라졌음 → 폭 있는 모양으로.
+       그림처럼 진한 파랑, 작은 시계에서도 뚜렷하게 굵게 */
+    var SEC_C = "#1747b5";
     var secHand = el("g", { filter: "url(#dcHandShadow)" }, anaSvg);
-    el("line", { x1: CX, y1: CY + 58, x2: CX, y2: CY - 192, stroke: "#2c5fbf", "stroke-width": 2.6, "stroke-linecap": "round" }, secHand);
-    el("circle", { cx: CX, cy: CY, r: 8.5, fill: "#2c5fbf", stroke: "#c9ced5", "stroke-width": 1.6 }, anaSvg);
+    el("polygon", { points: [CX - 3.2, CY + 62, CX + 3.2, CY + 62, CX + 2.2, CY - 196, CX - 2.2, CY - 196].join(" "), fill: SEC_C, stroke: "#0f327f", "stroke-width": 0.8, "stroke-linejoin": "round" }, secHand);
+    el("rect", { x: CX - 5.5, y: CY + 26, width: 11, height: 40, rx: 4, fill: SEC_C, stroke: "#0f327f", "stroke-width": 0.8 }, secHand);
+    el("circle", { cx: CX, cy: CY, r: 10, fill: SEC_C, stroke: "#c9ced5", "stroke-width": 1.8 }, anaSvg);
     el("circle", { cx: CX, cy: CY, r: 2.6, fill: "#e3e9f5" }, anaSvg);
 
     /* ---------- 디지털 판 (그림의 검은 유리 화면 + 하늘색 숫자) ---------- */
@@ -178,9 +182,26 @@ window.T = window.T || function (ko) { return ko; };   /* lang.js가 없어도 �
     el("image", { href: DIG_URL, x: 0, y: 0, width: VB_W, height: DIG_VB_H }, digSvg);
     var digG = el("g", { filter: "url(#dcGlow)", fill: DIG_C, "font-family": "Montserrat, Arial, sans-serif", "font-weight": "600" }, digSvg);
     // 시:분:초는 오른쪽 끝을 맞춰서(숫자 폭이 바뀌어도 AM/PM이 안 움직이게)
-    var timeTxt = el("text", { x: 470, y: 128, "font-size": 88, "text-anchor": "end", "letter-spacing": 0.5, style: "font-variant-numeric: tabular-nums" }, digG);
-    var ampm = el("text", { x: 477, y: 127, "font-size": 33 }, digG);
-    var dateLine = el("text", { x: VB_W / 2, y: 173, "font-size": 27, "text-anchor": "middle", "letter-spacing": 1.2 }, digG);
+    /* 2026-12-18 10:0x: 그림처럼 굵게, 화면을 꽉 채우게 (시:분:초 + AM/PM 한 줄을 가운데로, 요일·날짜·연도 크게) */
+    var DIG_MID = 289, DIG_MAXW = 492;      // 검은 화면 가운데·쓸 수 있는 폭 (화면 x 36~541)
+    // 2026-12-18 10:0x: 그림과 같은 기울기 (그림의 숫자 1 줄기로 잼: 8.6°), 기준선(y 133)은 그대로. 숫자 1은 그림처럼 받침 없는 모양(고정폭 숫자 안 씀)
+    var DIG_SKEW = 8.6;
+    var digTimeG = el("g", { transform: "translate(0 133) skewX(" + (-DIG_SKEW) + ") translate(0 -133)" }, digG);
+    var timeTxt = el("text", { x: 60, y: 133, "font-size": 104, "letter-spacing": -1, style: "font-family: Montserrat, Arial, sans-serif; font-weight: 700" }, digTimeG);   // 글꼴은 style로 (사이트 CSS가 글꼴 속성을 덮어써서)
+    var ampm = el("text", { x: 470, y: 132, "font-size": 38, style: "font-family: Montserrat, Arial, sans-serif; font-weight: 700" }, digG);   // AM/PM은 그림처럼 똑바로
+    var dateLine = el("text", { x: DIG_MID, y: 188, "font-size": 40, "text-anchor": "middle", "letter-spacing": 1.5, style: "font-family: Montserrat, Arial, sans-serif; font-weight: 700" }, digG);
+    function fitDigital() {   // 글자 실제 폭을 재서 가운데로, 넘치면 줄임
+        var tw = 0, aw = 0, dw = 0;
+        try { tw = timeTxt.getComputedTextLength(); aw = ampm.getComputedTextLength(); dw = dateLine.getComputedTextLength(); } catch (e) {}
+        if (!tw) { tw = timeTxt.textContent.length * 62; aw = 80; }
+        var gap = 8, total = tw + gap + aw, k = total > DIG_MAXW ? DIG_MAXW / total : 1;
+        var x0 = DIG_MID - total * k / 2 - 5;   // 기울이면 윗부분이 오른쪽으로 가서 조금 왼쪽으로
+        timeTxt.setAttribute("transform", k < 1 ? "translate(" + x0 + " 0) scale(" + k + " 1) translate(" + -x0 + " 0)" : "");
+        timeTxt.setAttribute("x", x0);
+        ampm.setAttribute("x", x0 + (tw + gap) * k);
+        ampm.setAttribute("transform", k < 1 ? "translate(" + (x0 + (tw + gap) * k) + " 0) scale(" + k + " 1) translate(" + -(x0 + (tw + gap) * k) + " 0)" : "");
+        dateLine.setAttribute("transform", dw > DIG_MAXW ? "translate(" + DIG_MID + " 0) scale(" + (DIG_MAXW / dw) + " 1) translate(" + -DIG_MID + " 0)" : "");
+    }
     var digits = [];
 
     // 아주 작은 안내 문구 (디지털 판 맨 아래 쇠 테두리 위)
@@ -491,6 +512,7 @@ window.T = window.T || function (ko) { return ko; };   /* lang.js가 없어도 �
         timeTxt.textContent = h12 + ":" + (m < 10 ? "0" : "") + m + ":" + (s < 10 ? "0" : "") + s;
         ampm.textContent = h24 < 12 ? "AM" : "PM";
         dateLine.textContent = DAYS[now.getDay()] + ", " + MONTHS[now.getMonth()] + " " + now.getDate() + " " + now.getFullYear();   // 2026-12-18: 그림처럼 해 앞 쉼표 없음
+        fitDigital();
     }
     function tick() {
         update();
