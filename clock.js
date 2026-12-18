@@ -556,6 +556,7 @@ window.T = window.T || function (ko) { return ko; };   /* lang.js가 없어도 �
 
     // 조각을 홈 자리로 (창에 다른 조각이 남아 있으면 창은 그대로, 비면 창을 닫아요)
     function backHome(p) {
+        joined = false;   // 2026-12-18: 하나라도 홈으로 가면 붙어 있던 것 풀기
         var w = p.win;
         p.win = null;
         clearFloat(p);
@@ -723,6 +724,25 @@ window.T = window.T || function (ko) { return ko; };   /* lang.js가 없어도 �
        PC: 브라우저 창 가장자리를 3분의 1쯤 넘으면 따로 떠 있는 창으로. 폰: 화면 안에서만. */
     var drag = null;
     var OUT_AT = 0.33;
+    /* 2026-12-18 10:1x: 따로 움직이다가 서로 가까이 가면(SNAP px 안) 착 붙어서 하나로 움직여요
+       · 아날로그는 디지털 위에, 디지털은 아날로그 아래에 붙음 (다른 쪽이 홈 자리에 있으면 홈으로 쏙 들어감)
+       · 붙은 뒤에는 어느 쪽을 끌어도 같이 움직임. 다시 떼려면 Alt(맥 Option)를 누른 채 끌기, 더블클릭은 예전처럼 홈으로 */
+    var SNAP = 28, joined = false;
+    function other(p) { return p === ANA ? DIG : ANA; }
+    function isMoved(p) { return !p.win && p.wrap.classList.contains("dc-moved") && p.wrap.parentNode === document.body; }
+    function snapTarget(p, w, h) {   // p를 다른 조각에 붙일 자리 (없으면 null)
+        var o = other(p);
+        if (o.win) return null;
+        var atHome = !o.box.classList.contains("dc-away") && o.wrap.parentNode === o.box;
+        if (!atHome && !isMoved(o)) return null;
+        var r = o.wrap.getBoundingClientRect();
+        if (!r.width) return null;
+        if (atHome) {   // 홈 자리: p의 빈자리(점선 칸) 위치
+            var b = p.box.getBoundingClientRect();
+            return { x: b.left + (b.width - w) / 2, y: b.top + (b.height - h) / 2, home: true };
+        }
+        return { x: r.left + (r.width - w) / 2, y: p === ANA ? r.top - h : r.bottom, home: false };
+    }
     function canDrag(e, list) {
         if (isMobile()) return false;   // 2026-12-04: 폰은 시계 고정 (끌기 없음)
         return (e.button === 0 || e.pointerType !== "mouse") &&
@@ -774,17 +794,30 @@ window.T = window.T || function (ko) { return ko; };   /* lang.js가 없어도 �
         drag = null;
         try { d.cap.releasePointerCapture(d.id); } catch (err) {}
         document.documentElement.classList.remove("dc-dragging");
-        if (d.moved && !d.list.some(function (p) { return p.win; })) {
-            d.parts.forEach(function (q) {
-                var w = q.p.wrap, r = w.getBoundingClientRect();
-                var x = Math.max(0, Math.min(r.left, window.innerWidth - r.width));
-                var y = Math.max(0, Math.min(r.top, window.innerHeight - r.height));
-                w.style.left = x + "px"; w.style.top = y + "px";
-            });
+        if (d.moved && d.snap && d.parts.length === 1) {
+            var sp = d.parts[0].p;
+            if (d.snap.home) { backHome(sp); return; }   // 홈에 있는 짝 옆 → 홈으로
+            joined = true;
         }
+        if (d.moved && !d.list.some(function (p) { return p.win; })) clampPieces(joined ? [ANA, DIG] : d.parts.map(function (q) { return q.p; }));
     }
-    ANA.wrap.addEventListener("pointerdown", function (e) { startDrag(e, [ANA], ANA.wrap); });
-    DIG.wrap.addEventListener("pointerdown", function (e) { startDrag(e, [DIG], DIG.wrap); });
+    function clampPieces(list) {   // 화면 밖으로 나간 만큼 같이 밀어 넣기 (붙은 두 조각은 모양 그대로)
+        list = list.filter(isMoved);
+        if (!list.length) return;
+        var L = Infinity, Tp = Infinity, R = -Infinity, B = -Infinity;
+        list.forEach(function (p) { var r = p.wrap.getBoundingClientRect(); L = Math.min(L, r.left); Tp = Math.min(Tp, r.top); R = Math.max(R, r.right); B = Math.max(B, r.bottom); });
+        var sx = L < 0 ? -L : R > window.innerWidth ? Math.max(-L, window.innerWidth - R) : 0;
+        var sy = Tp < 0 ? -Tp : B > window.innerHeight ? Math.max(-Tp, window.innerHeight - B) : 0;
+        if (!sx && !sy) return;
+        list.forEach(function (p) { var r = p.wrap.getBoundingClientRect(); p.wrap.style.left = (r.left + sx) + "px"; p.wrap.style.top = (r.top + sy) + "px"; });
+    }
+    function pieceDown(p) { return function (e) {
+        if (joined && isMoved(ANA) && isMoved(DIG) && !e.altKey) { startDrag(e, [ANA, DIG], p.wrap); return; }   // 붙어 있으면 같이
+        if (joined && e.altKey) joined = false;   // Alt + 끌기: 떼기
+        startDrag(e, [p], p.wrap);
+    }; }
+    ANA.wrap.addEventListener("pointerdown", pieceDown(ANA));
+    DIG.wrap.addEventListener("pointerdown", pieceDown(DIG));
     grip.addEventListener("pointerdown", function (e) {
         if (ANA.box.classList.contains("dc-away") || DIG.box.classList.contains("dc-away")) return;
         startDrag(e, [ANA, DIG], grip);
@@ -816,16 +849,22 @@ window.T = window.T || function (ko) { return ko; };   /* lang.js가 없어도 �
             if (g.t < 0) sy = -g.t; else if (g.b > window.innerHeight) sy = window.innerHeight - g.b;
         }
         placeAll(e.clientX, e.clientY, sx, sy);
+        // 한 조각만 끄는 중이면: 다른 조각 가까이 가면 그 자리에 착 붙여 보여 줌
+        drag.snap = null;
+        if (drag.parts.length === 1) {
+            var q = drag.parts[0], t = snapTarget(q.p, q.w, q.h);
+            var x = e.clientX - q.dx + sx, y = e.clientY - q.dy + sy;
+            if (t && Math.abs(x - t.x) < SNAP && Math.abs(y - t.y) < SNAP) {
+                q.p.wrap.style.left = t.x + "px"; q.p.wrap.style.top = t.y + "px";
+                drag.snap = t;
+            }
+        }
     });
     document.addEventListener("pointerup", endDrag);
     document.addEventListener("pointercancel", endDrag);
     window.addEventListener("resize", function () {
-        PIECES.filter(function (p) { return p.wrap.classList.contains("dc-moved"); }).forEach(function (p) {
-            var r = p.wrap.getBoundingClientRect();
-            var x = Math.max(0, Math.min(r.left, window.innerWidth - r.width));
-            var y = Math.max(0, Math.min(r.top, window.innerHeight - r.height));
-            p.wrap.style.left = x + "px"; p.wrap.style.top = y + "px";
-        });
+        if (joined) clampPieces([ANA, DIG]);
+        else PIECES.forEach(function (p) { clampPieces([p]); });
     });
     window.addEventListener("pagehide", function () {
         WINS.forEach(function (r) { if (!r.w.closed) { try { r.w.close(); } catch (e) {} } });
