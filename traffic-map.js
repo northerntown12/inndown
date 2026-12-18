@@ -157,6 +157,7 @@
         ".tm-tabs button.on .n { background: #fff; color: #c62b25; }",
         ".tm-j { align-items: flex-start; } .tm-j .nm { white-space: normal; color: #1f2a37; } .tm-j .nm small { display: block; font-size: 12px; font-weight: 500; color: #4b5868; margin-top: 1px; }",
         ".tm-j .sp { flex: none; font-style: normal; font-weight: 800; color: #c62b25; font-size: 12.5px; padding-top: 2px; }",
+        ".tm-j .sp .km { display: block; text-align: right; font-weight: 600; color: #6a7685; font-size: 11px; margin-top: 2px; }",   /* 2026-12-18: 구간 길이 */
         ".tm-none { padding: 18px 8px; text-align: center; color: #4b5868; font-size: 13px; }",
         ".tm-fold { display: none; }",
         /* 2026-12-17: 처음 위치 버튼(확대·축소 버튼 아래) + PC에서 마우스를 올린 도로 이름을 지도 아래에 (누르면 그 노선) */
@@ -312,7 +313,8 @@
         var whole = new maplibregl.LngLatBounds();
         if (r && r.segs) r.segs.forEach(function (j) { lineOf(D.s[j]).forEach(function (p) { whole.extend(p); }); });
         var html = '<div class="tm-pop"><b>' + esc(r ? r.name : c[0]) + "</b><br>" + (to ? esc(to) + " 방향 · " : "") + esc(c[1]) +
-                '<br><span style="color:' + COLOR[3] + ';font-weight:800">● 정체 ' + c[2] + "km/h</span></div>";
+                '<br><span style="color:' + COLOR[3] + ';font-weight:800">● 정체 ' + c[2] + "km/h</span>" +
+                '<span style="color:#4b5868;font-weight:600"> · 구간 약 ' + jamKm(i) + "km</span></div>";
         var my = {};
         jamPopFor = my;
         function live() { return jamPopFor === my && !!map; }
@@ -341,6 +343,8 @@
     }
     var jamStop = function () {};
     var jamPopFor = null;
+    /* 2026-12-18 20:0x: 정체 구간 길이(지도 선 길이, IC~IC 구간 전체) — 10km 아래는 소수 한 자리 */
+    function jamKm(i) { var L = lenOf(lineOf(D.s[i])); return L < 10 ? (Math.round(L * 10) / 10).toFixed(1) : String(Math.round(L)); }
     /* 화면 좌표 선(pts) → 가운데 점, 말풍선 꼭지 방향(anchor), 떨어질 거리 */
     function sideOf(pts) {
         var L = 0, i, seg = [];
@@ -372,7 +376,7 @@
             var c = j.c;
             return '<button type="button" class="tm-r tm-j' + "" + '" data-j="' + j.k + '">' + shieldHTML(c[3]) +
                 '<span class="nm">' + esc(R[c[3]] ? R[c[3]].name : String(c[0]).replace(/선(\(|$)/, "고속도로$1")) + "<small>" + esc(String(c[1]).replace("→", " → ")) + "</small></span>" +
-                '<em class="sp">' + c[2] + "km/h</em></button>";
+                '<em class="sp">' + c[2] + "km/h<small class=\"km\">" + jamKm(j.i) + "km</small></em></button>";
         }).join("") : '<div class="tm-none">지금 정체 구간이 없어요 🙂</div>';
     }
     function drawList() {
