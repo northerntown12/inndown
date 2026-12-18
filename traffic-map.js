@@ -120,7 +120,7 @@
         ".tm-dlg { width: min(1180px,100%); height: min(860px,100%); background: #fff; border-radius: 14px; overflow: hidden; display: flex; flex-direction: column; box-shadow: 0 20px 60px rgba(0,0,0,.35); }",
         ".tm-h { display: flex; align-items: center; gap: 10px; padding: 9px 12px 9px 16px; border-bottom: 1px solid #e5e9ef; }",
         ".tm-h h3 { margin: 0; font-size: 17px; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }",
-        ".tm-time { font-size: 12px; color: #667385; white-space: nowrap; margin-left: auto; }",
+        ".tm-time { font-size: 12.5px; font-weight: 700; color: #1d4ed8; background: #e9ecf1; border: 1px solid #d3d9e1; border-radius: 6px; padding: 3px 9px; white-space: nowrap; margin-left: auto; }",
         ".tm-x { flex: none; border: 0; background: #eef2f6; color: #33475e; width: 34px; height: 34px; border-radius: 50%; font-size: 18px; cursor: pointer; }",
         ".tm-x:hover { background: #33475e; color: #fff; }",
         ".tm-warn { margin: 8px 12px 0; background: #fff5dc; border: 1px solid #f0c75e; color: #7a5200; border-radius: 8px; padding: 6px 10px; font-size: 12.5px; }",
@@ -178,8 +178,8 @@
         /* 지도 위 고속도로 번호 표지 */
         ".tm-shm { pointer-events: auto; cursor: pointer; } .tm-shm .tm-sh { width: 22px; height: 22px; font-size: 10px; box-shadow: inset 0 4px 0 #e23b32, 0 1px 3px rgba(0,0,0,.35); border: 1px solid #fff; }",
         ".tm-shm .tm-sh.w3 { width: 28px; font-size: 9px; }",
-        ".tm-leg { display: flex; gap: 10px; padding: 8px 12px; border-top: 1px solid #e5e9ef; font-size: 11.5px; color: #4b5868; flex-wrap: wrap; }",
-        ".tm-leg span { display: inline-flex; align-items: center; gap: 4px; } .tm-leg i { width: 16px; height: 5px; border-radius: 3px; display: inline-block; }",
+        ".tm-leg { display: grid; grid-template-columns: auto auto; justify-content: start; column-gap: 18px; row-gap: 6px; padding: 9px 12px; border-top: 1px solid #e5e9ef; font-size: 12.5px; font-weight: 600; color: #2f3b4a; }",
+        ".tm-leg span { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; } .tm-leg i { width: 22px; height: 7px; border-radius: 4px; display: inline-block; flex: none; } .tm-leg em { font-style: normal; font-weight: 500; color: #6a7685; font-size: 11.5px; }",
         ".tm-f { padding: 5px 14px; border-top: 1px solid #e5e9ef; font-size: 11px; color: #667385; display: flex; justify-content: space-between; gap: 8px; }",
         ".tm-f a { color: inherit; }",
         ".tm-pin { background: #1f2a37; color: #fff; font: 700 11.5px 'Noto Sans KR','Malgun Gothic',sans-serif; padding: 3px 7px; border-radius: 6px; white-space: nowrap; box-shadow: 0 2px 6px rgba(0,0,0,.25); position: relative; }",
@@ -621,7 +621,7 @@
             '<div class="tm-b"><div class="tm-map"><div class="tm-load">지도를 불러오는 중...</div><button type="button" class="tm-hv" aria-label="이 노선 보기"></button></div>' +
             '<div class="tm-side"><button type="button" class="tm-mini" aria-label="노선 목록 펼치기"></button><div class="tm-tabs"><button type="button" data-t="major">주요 노선</button><button type="button" data-t="all">전체 노선 (가나다)</button><button type="button" data-t="jam">🔴 정체<span class="n">0</span></button><button type="button" class="tm-fold" aria-label="목록 접기">▼</button></div>' +
             '<div class="tm-sel"></div><div class="tm-list"></div>' +
-            '<div class="tm-leg"><span><i style="background:' + COLOR[1] + '"></i>원활 80km/h↑</span><span><i style="background:' + COLOR[2] + '"></i>서행</span><span><i style="background:' + COLOR[3] + '"></i>정체 40km/h↓</span><span><i style="background:' + COLOR[0] + '"></i>정보 없음</span></div></div></div>' +
+            '<div class="tm-leg"><span><i style="background:' + COLOR[1] + '"></i>원활 <em>80km/h 이상</em></span><span><i style="background:' + COLOR[2] + '"></i>서행 <em>40~80km/h</em></span><span><i style="background:' + COLOR[3] + '"></i>정체 <em>40km/h 미만</em></span><span><i style="background:' + COLOR[0] + '"></i>정보 없음</span></div></div></div>' +
             '<div class="tm-f"><span>5분마다 새로 고침 · 도로마다 진행 방향 오른쪽 줄이 그 방향</span><a href="https://data.ex.co.kr/" target="_blank" rel="noopener noreferrer">교통 정보: 한국도로공사</a></div></div>';
         document.body.appendChild(modal);
         modal.__ov = document.body.style.overflow; document.body.style.overflow = "hidden";
