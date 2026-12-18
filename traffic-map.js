@@ -449,6 +449,8 @@
     }
     function select(code, fit, solo) {   // solo: 다른 도로는 아예 숨김 (정체 구간 보여 줄 때, 2026-12-18 19:5x)
         sel = code || "";
+        if (popup) { popup.remove(); popup = null; }   // 2026-12-18 20:0x: 전체 보기·다른 노선으로 바꾸면 정체 말풍선도 닫기 (확대 중이던 것도 멈춤)
+        jamPopFor = null; if (map) map.off("movestart", jamStop);
         drawList(); drawSel(); drawMini(); hoverBar("");
         if (map && map.loaded()) drawShields();
         if (!map || !map.getLayer("trf-line")) return;
@@ -632,11 +634,11 @@
             var s = D.s[f.properties.i], r = R[s[5]];
             var a = nameA(s) || "?", b = nameB(s) || "?";
             var to = s[6] === "E" ? (r && r.to) : (r && r.from);
+            if (sel !== s[5]) { try { if (hs() === 2) history.replaceState({ tm: 2, r: s[5] }, ""); else if (hs() === 1) history.pushState({ tm: 2, r: s[5] }, ""); } catch (er) {} select(s[5], false); }   // 먼저 (select가 말풍선을 닫아서)
             if (popup) popup.remove();
             popup = new maplibregl.Popup({ closeButton: true, maxWidth: "260px" }).setLngLat(e.lngLat)
                 .setHTML('<div class="tm-pop"><b>' + esc(r ? r.name : s[5]) + "</b><br>" + (to ? esc(to) + " 방향 · " : "") + esc(a) + " → " + esc(b) +
                     '<br><span style="color:' + COLOR[s[4]] + ';font-weight:800">● ' + GRADE[s[4]] + "</span></div>").addTo(map);
-            if (sel !== s[5]) { try { if (hs() === 2) history.replaceState({ tm: 2, r: s[5] }, ""); else if (hs() === 1) history.pushState({ tm: 2, r: s[5] }, ""); } catch (er) {} select(s[5], false); }
         });
     }
 
