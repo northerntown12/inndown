@@ -245,16 +245,27 @@
         var day = d.t.slice(0, 8) === today ? "" : (+d.t.slice(4, 6)) + "/" + (+d.t.slice(6, 8)) + " ";
         return day + d.t.slice(8, 10) + ":" + d.t.slice(10, 12) + " 기준";
     }
+    /* 2026-12-18: 도로공사 기준 시각이 지금보다 20분 넘게 뒤처지면(데이터는 오지만 갱신이 늦음) 몇 분 늦었는지. 아니면 0 */
+    var LATE_MIN = 20;
+    function lateMin(d) {
+        if (!(d && d.t && d.t.length >= 12) || d.stale || d.thin) return 0;
+        var t = Date.UTC(+d.t.slice(0, 4), +d.t.slice(4, 6) - 1, +d.t.slice(6, 8), +d.t.slice(8, 10) - 9, +d.t.slice(10, 12));   // 한국 시각
+        var m = Math.floor((Date.now() - t) / 60000);
+        return m >= LATE_MIN && m < 60 * 24 * 3 ? m : 0;
+    }
+    function lateText(m) { return m >= 60 ? Math.floor(m / 60) + "시간 " + (m % 60 ? (m % 60) + "분 " : "") : m + "분 "; }
     /* 2026-12-16: 도로공사 데이터가 비정상일 때 안내 (Worker가 stale·thin 표시를 붙여 보내요) */
     function warnHTML(d, big) {
-        var tm = esc(timeText(d).replace(" 기준", ""));
+        var tm = esc(timeText(d).replace(" 기준", "")), lm = lateMin(d);
         if (!big) {   /* 2026-12-16: 작은 칸은 짧게 (긴 문장이 범례를 밀어내던 것) */
             if (d.stale) return '<div class="trf-warn" title="도로공사에서 데이터가 오고 있지 않아요. 마지막 정상 정보를 보여 드려요"><span class="trf-wl">⚠️ 도로공사에서 데이터가 오고 있지 않아요 · <b>' + tm + '</b> 정보</span><span class="trf-ws">⚠️ 도로공사 데이터가 오고 있지 않아요 · <b>' + tm + '</b></span></div>';
             if (d.thin) return '<div class="trf-warn" title="도로공사에서 데이터가 오고 있지 않아요. 일부 구간만 보여요. 잠시 뒤 다시 확인해 주세요"><span class="trf-wl">⚠️ 도로공사에서 데이터가 오고 있지 않아요 · 일부만 보여요</span><span class="trf-ws">⚠️ 도로공사 데이터가 오고 있지 않아요 · 일부만</span></div>';
+            if (lm) return '<div class="trf-warn" title="도로공사 정보가 ' + lateText(lm) + '늦어지고 있어요. 새 정보가 오면 바로 바뀌어요"><span class="trf-wl">⏱ 도로공사 정보가 늦어지고 있어요 · <b>' + tm + '</b> 정보 (' + lateText(lm) + '전)</span><span class="trf-ws">⏱ 도로공사 정보 지연 · <b>' + tm + '</b> (' + lateText(lm) + '전)</span></div>';
             return "";
         }
         if (d.stale) return '<div class="trf-warn">⚠️ 도로공사에서 데이터가 오고 있지 않아요.<br><b>' + tm + '</b> 마지막 정상 정보를 보여 드려요.</div>';
         if (d.thin) return '<div class="trf-warn">⚠️ 도로공사에서 데이터가 오고 있지 않아요.<br>지금은 일부 구간만 보여요. 잠시 뒤 다시 확인해 주세요.</div>';
+        if (lm) return '<div class="trf-warn">⏱ 도로공사 정보가 늦어지고 있어요.<br><b>' + tm + '</b> (' + lateText(lm) + '전) 정보예요. 새 정보가 오면 바로 바뀌어요.</div>';
         return "";
     }
 
@@ -330,7 +341,7 @@
     var TOUCH = !!(window.matchMedia && window.matchMedia("(hover: none) and (pointer: coarse)").matches);
     /* 2026-12-16: 새 큰 지도 (OpenFreeMap 바탕 + 실제 도로 모양) — 처음 필요할 때만 불러와요
        traffic-geo.js = 도로 모양(약 140KB), traffic-map.js = 큰 지도. 불러오기에 실패하면 아래 예전 SVG 큰 지도로 열려요 */
-    var GEO_JS = "traffic-geo.js?v=1", MAP_JS = "traffic-map.js?v=18";
+    var GEO_JS = "traffic-geo.js?v=1", MAP_JS = "traffic-map.js?v=19";
     function loadJS(src) {
         return new Promise(function (ok, no) {
             var el = document.querySelector('script[data-trf="' + src + '"]');

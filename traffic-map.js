@@ -63,6 +63,15 @@
         var day = d.t.slice(0, 8) === today ? "" : (+d.t.slice(4, 6)) + "/" + (+d.t.slice(6, 8)) + " ";
         return day + d.t.slice(8, 10) + ":" + d.t.slice(10, 12) + " 기준";
     }
+    /* 2026-12-18: 도로공사 기준 시각이 지금보다 20분 넘게 뒤처지면(데이터는 오지만 갱신이 늦음) 몇 분 늦었는지. 아니면 0 */
+    var LATE_MIN = 20;
+    function lateMin(d) {
+        if (!(d && d.t && d.t.length >= 12) || d.stale || d.thin) return 0;
+        var t = Date.UTC(+d.t.slice(0, 4), +d.t.slice(4, 6) - 1, +d.t.slice(6, 8), +d.t.slice(8, 10) - 9, +d.t.slice(10, 12));   // 한국 시각
+        var m = Math.floor((Date.now() - t) / 60000);
+        return m >= LATE_MIN && m < 60 * 24 * 3 ? m : 0;
+    }
+    function lateText(m) { return m >= 60 ? Math.floor(m / 60) + "시간 " + (m % 60 ? (m % 60) + "분 " : "") : m + "분 "; }
     function shieldHTML(code) {
         var n = ROUTE_NO[code];
         return n ? '<span class="tm-sh' + (String(n).length >= 3 ? " w3" : "") + '">' + n + "</span>" : '<span class="tm-sh none"></span>';
@@ -124,6 +133,7 @@
         ".tm-x { flex: none; border: 0; background: #eef2f6; color: #33475e; width: 34px; height: 34px; border-radius: 50%; font-size: 18px; cursor: pointer; }",
         ".tm-x:hover { background: #33475e; color: #fff; }",
         ".tm-warn { margin: 8px 12px 0; background: #fff5dc; border: 1px solid #f0c75e; color: #7a5200; border-radius: 8px; padding: 6px 10px; font-size: 12.5px; }",
+        ".tm-time.late { color: #b45309; background: #fff1dc; border-color: #f3c07a; }",
         ".tm-b { flex: 1 1 auto; min-height: 0; display: flex; }",
         ".tm-map { position: relative; flex: 1 1 auto; min-width: 0; background: #e8eef3; }",
         ".tm-map .maplibregl-canvas { outline: none; }",
@@ -612,18 +622,17 @@
         if (!document.getElementById("tm-css")) { var st = document.createElement("style"); st.id = "tm-css"; st.textContent = css; document.head.appendChild(st); }
         modal = document.createElement("div");
         modal.className = "tm-modal";
-        var warn = d.stale ? "⚠️ 도로공사에서 데이터가 오고 있지 않아요. <b>" + esc(timeText(d).replace(" 기준", "")) + "</b> 마지막 정상 정보를 보여 드려요."
-            : d.thin ? "⚠️ 도로공사에서 데이터가 오고 있지 않아요. 지금은 일부 구간만 보여요." : "";
         modal.innerHTML =
             '<div class="tm-dlg" role="dialog" aria-modal="true" aria-label="전국 고속도로 교통상황 지도">' +
             '<div class="tm-h"><h3>🚗 전국 고속도로 교통상황</h3><span class="tm-time">' + esc(timeText(d)) + '</span><button type="button" class="tm-x" aria-label="닫기">✕</button></div>' +
-            (warn ? '<div class="tm-warn">' + warn + "</div>" : "") +
+            '<div class="tm-warn" hidden></div>' +
             '<div class="tm-b"><div class="tm-map"><div class="tm-load">지도를 불러오는 중...</div><button type="button" class="tm-hv" aria-label="이 노선 보기"></button></div>' +
             '<div class="tm-side"><button type="button" class="tm-mini" aria-label="노선 목록 펼치기"></button><div class="tm-tabs"><button type="button" data-t="major">주요 노선</button><button type="button" data-t="all">전체 노선 (가나다)</button><button type="button" data-t="jam">🔴 정체<span class="n">0</span></button><button type="button" class="tm-fold" aria-label="목록 접기">▼</button></div>' +
             '<div class="tm-sel"></div><div class="tm-list"></div>' +
             '<div class="tm-leg"><span><i style="background:' + COLOR[1] + '"></i>원활 <em>80km/h 이상</em></span><span><i style="background:' + COLOR[2] + '"></i>서행 <em>40~80km/h</em></span><span><i style="background:' + COLOR[3] + '"></i>정체 <em>40km/h 미만</em></span><span><i style="background:' + COLOR[0] + '"></i>정보 없음</span></div></div></div>' +
             '<div class="tm-f"><span>5분마다 새로 고침 · 도로마다 진행 방향 오른쪽 줄이 그 방향</span><a href="https://data.ex.co.kr/" target="_blank" rel="noopener noreferrer">교통 정보: 한국도로공사</a></div></div>';
         document.body.appendChild(modal);
+        drawTime(d);
         modal.__ov = document.body.style.overflow; document.body.style.overflow = "hidden";
         drawList();
         modal.addEventListener("click", function (e) {
@@ -688,6 +697,19 @@
             window.__tm = { map: map, select: select, routes: R };   // 시험용
         });
     }
+    function warnText(d) {
+        var lm = lateMin(d);
+        return d.stale ? "⚠️ 도로공사에서 데이터가 오고 있지 않아요. <b>" + esc(timeText(d).replace(" 기준", "")) + "</b> 마지막 정상 정보를 보여 드려요."
+            : d.thin ? "⚠️ 도로공사에서 데이터가 오고 있지 않아요. 지금은 일부 구간만 보여요."
+            : lm ? "⏱ 도로공사 정보가 늦어지고 있어요. <b>" + esc(timeText(d)) + "</b> (" + lateText(lm) + "전) 정보예요. 새 정보가 오면 바로 바뀌어요." : "";
+    }
+    function drawTime(d) {   // 2026-12-18: 시간 칸 + 안내 줄 (열 때·5분마다)
+        var tt = modal.querySelector(".tm-time"), w = modal.querySelector(".tm-warn"), lm = lateMin(d), wt = warnText(d);
+        tt.textContent = timeText(d) + (lm ? " · " + lateText(lm) + "늦음" : "");
+        tt.classList.toggle("late", !!lm);
+        tt.title = lm ? "도로공사 정보가 " + lateText(lm) + "늦어지고 있어요" : "";
+        w.innerHTML = wt; w.hidden = !wt;
+    }
     function update(d) {   // 5분마다 새 데이터
         if (!modal || !map || !map.getSource("trf")) return;
         D = d; R = buildRoutes(d);
@@ -695,7 +717,7 @@
         if (map.getSource("ic")) map.getSource("ic").setData(icCollection(d));
         if (map.getSource("jam")) map.getSource("jam").setData(jamCollection());
         drawShields();
-        modal.querySelector(".tm-time").textContent = timeText(d);
+        drawTime(d);
         drawList(); drawSel();
     }
 
