@@ -27,6 +27,24 @@
     <script src="lang.js?v=2"></script>
     <link rel="stylesheet" href="styles.css?v=21">
     <link rel="stylesheet" href="stock.css?v=4">
+    <!-- 2026-12-18: PC 창이 1500px보다 좁으면 1500 화면을 통째로 같은 비율로 줄여서 보여 줘요 (끼거나 줄 바뀜 없이). 최소 60%.
+         폰(768 이하·터치 1000 이하)과 1500 이상은 그대로. 떠 있는 계산기·메모·시계 창은 body에 붙어서 줄이지 않아요(마우스 위치가 맞게).
+         stock.css의 1100px 규칙은 줄이는 동안(html.fitz) 안 걸리게 해 둠. 되돌리려면 이 style·script 두 덩어리를 지우면 돼요 -->
+    <style>html.fitz .top-fix, html.fitz .main-banner, html.fitz .site-header, html.fitz .page-layout, html.fitz .site-footer { zoom: var(--fz, 1); }</style>
+    <script>
+    (function () {
+        var d = document.documentElement, FULL = 1500, MIN = 0.6;
+        function fit() {
+            var w = window.innerWidth || d.clientWidth;
+            var touch = window.matchMedia && window.matchMedia("(hover: none) and (pointer: coarse)").matches;
+            var on = w > 768 && w < FULL && !(touch && w <= 1000);
+            d.style.setProperty("--fz", on ? Math.max(MIN, w / FULL) : 1);
+            d.classList.toggle("fitz", on);
+        }
+        fit();
+        window.addEventListener("resize", fit);
+    })();
+    </script>
     <link rel="stylesheet" href="news.css?v=5">
     <link rel="stylesheet" href="tools.css?v=10">
     <link rel="stylesheet" href="blog.css?v=26">

@@ -150,8 +150,8 @@
     flex-direction: column;
     padding: 8px 8px 6px;
     overflow: hidden;
-    background: linear-gradient(160deg, #2b4a63 0%, #32627a 100%);   /* 차분한 딥 틸블루 */
-    border: 1px solid #274558;
+    background: linear-gradient(160deg, #4c8a68 0%, #67a882 100%);   /* 2026-11-27 연한 녹색 (예전 딥 틸블루: #2b4a63 → #32627a, 테두리 #274558) */
+    border: 1px solid #417a5b;
     color: #fff;
     font-size: 0.8rem;
 }
@@ -245,11 +245,12 @@
     color: rgba(255, 255, 255, 0.75);
 }
 
-/* 화면이 좁을 때(1100px 이하)는 반폭이 너무 좁아서 가로 전체로 */
+/* 화면이 좁을 때(1100px 이하)는 반폭이 너무 좁아서 가로 전체로
+   2026-12-18: 단, 화면을 통째로 줄여 보여 줄 때(html.fitz, index.html 머리)는 1500 배치 그대로라 안 걸리게 */
 @media screen and (max-width: 1100px) {
-    .ad-grid .pst-col { grid-column: 1 / -1; grid-row: 4; }
-    .ad-grid .spare-widget { min-height: 72px; }
-    .ad-grid .stock-widget  { grid-column: 1 / -1; grid-row: 5; }
+    html:not(.fitz) .ad-grid .pst-col { grid-column: 1 / -1; grid-row: 4; }
+    html:not(.fitz) .ad-grid .spare-widget { min-height: 72px; }
+    html:not(.fitz) .ad-grid .stock-widget  { grid-column: 1 / -1; grid-row: 5; }
 }
 
 /* ===== 오른쪽 광고 영역을 행 높이만큼 늘려서, 주식시장표 하단이 왼쪽 그림·뉴스 줄 하단과 맞게 ===== */
@@ -258,7 +259,7 @@
     grid-template-rows: repeat(3, minmax(72px, auto)) 1fr;
 }
 @media screen and (max-width: 1100px) {
-    .ad-sidebar .ad-grid { grid-template-rows: repeat(3, minmax(72px, auto)) auto 1fr; }
+    html:not(.fitz) .ad-sidebar .ad-grid { grid-template-rows: repeat(3, minmax(72px, auto)) auto 1fr; }
 }
 
 /* ===== 졸라맨 애니메이션 (빨간 박스 안 흰 사각형, spare.js) ===== */
