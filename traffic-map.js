@@ -331,17 +331,29 @@
             if (!live() || popup) return;
             jamPopFor = null; map.off("movestart", jamStop);
             var pts = lineOf(s).map(function (q) { return map.project(q); }), m = sideOf(pts);
-            popup = new maplibregl.Popup({ closeButton: true, maxWidth: "260px", anchor: m.anchor, offset: m.offset })
+            popup = new maplibregl.Popup({ closeButton: true, maxWidth: narrow() ? "220px" : "260px", anchor: m.anchor, offset: m.offset, focusAfterOpen: false })
                 .setLngLat(map.unproject(m.at)).setHTML(html).addTo(map);
+            var pp = popup;
+            requestAnimationFrame(function () { inView(pp); });
         }
         function zoomIn() {
-            step(function () { map.fitBounds(b, { padding: { top: 110, bottom: 110, left: 150, right: 150 }, maxZoom: 12, duration: 2000, essential: true }); }, 2300, place);
+            var pad = narrow() ? { top: 60, bottom: 60, left: 50, right: 50 } : { top: 110, bottom: 110, left: 150, right: 150 };   // 폰(좁은 지도)은 여백 작게
+            step(function () { map.fitBounds(b, { padding: pad, maxZoom: 12, duration: 2000, essential: true }); }, 2300, place);
         }
         if (whole.isEmpty()) { zoomIn(); return; }
         step(function () { map.fitBounds(whole, { padding: { top: 50, bottom: 40, left: 40, right: 40 }, maxZoom: 11, duration: 1200, essential: true }); }, 1450,
             function () { setTimeout(function () { if (live()) zoomIn(); }, 900); });
     }
     var jamStop = function () {};
+    function narrow() { return !!map && map.getContainer().clientWidth < 600; }
+    /* 2026-12-18 20:1x: 말풍선이 지도 밖으로 잘리면(폰) 잘린 만큼 지도를 밀어서 다 보이게 */
+    function inView(pp) {
+        if (!map || popup !== pp || !pp.getElement()) return;
+        var r = pp.getElement().getBoundingClientRect(), c = map.getContainer().getBoundingClientRect(), M = 8, dx = 0, dy = 0;
+        if (r.left < c.left + M) dx = r.left - (c.left + M); else if (r.right > c.right - M) dx = r.right - (c.right - M);
+        if (r.top < c.top + M) dy = r.top - (c.top + M); else if (r.bottom > c.bottom - M) dy = r.bottom - (c.bottom - M);
+        if (dx || dy) map.panBy([dx, dy], { duration: 450 });
+    }
     var jamPopFor = null;
     /* 2026-12-18 20:0x: 정체 구간 길이(지도 선 길이, IC~IC 구간 전체) — 10km 아래는 소수 한 자리 */
     function jamKm(i) { var L = lenOf(lineOf(D.s[i])); return L < 10 ? (Math.round(L * 10) / 10).toFixed(1) : String(Math.round(L)); }
