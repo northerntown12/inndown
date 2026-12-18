@@ -578,7 +578,7 @@ window.T = window.T || function (ko) { return ko; };   /* lang.js가 없어도 �
         return list[0] === ANA ? { w: 240, h: Math.round(240 / ANA_RATIO) + 6 } : { w: 340, h: Math.round(340 / DIG_RATIO) + 6 };
     }
     var WIN_CSS =
-        "html,body{margin:0;height:100%;background:#16181d;overflow:hidden}" +
+        "html,body{margin:0;height:100%;background:#ffffff;overflow:hidden}" +   // 2026-12-18 10:1x: 따로 뜬 창 바탕 검정 → 흰색
         "body{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0}" +
         ".dc-wrap{cursor:pointer;user-select:none;-webkit-user-select:none}" +
         ".dc-svg{display:block;width:100%;height:auto}" +
