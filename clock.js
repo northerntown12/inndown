@@ -10,7 +10,7 @@ window.T = window.T || function (ko) { return ko; };   /* lang.js가 없어도 �
     var MOBILE_QUERY = "screen and (max-width: 768px), screen and (hover: none) and (pointer: coarse) and (max-width: 1000px)";
     var CLOCK_WIDTH = 132;          // 홈페이지 안 시계 너비(px) — 2026-11-28 밤 150→132: 아날로그·디지털을 붙인 뒤에도 전체 높이가 예전(약 194px)과 같게. 크게 하려면 150
     var POPUP_W = 240, POPUP_H = 311; // 떠 있는 창 크기(px) - 시계 비율과 같게
-    var VB_W = 618, VB_H = 801;      // 시계 그림 기준 크기 (비율 유지용)
+    var VB_W = 578, VB_H = 801;      // 시계 그림 기준 크기 (비율 유지용) — 2026-12-18 스틸 시계: 가로 578 (예전 618)
 
     var NOTE_TEXT = "Everything will be fine...";  // 시계 옆 종이 칸 글씨 (fine 뒤에 바로 이어서 마침표 세 개) — 영문 홈
     /* 2026-12-12: 한국어 홈은 잠언 10:19 (개역개정) 붓글씨. 줄 끝 "..."은 펜으로 점 세 번 콕. ref = 끝에 작게 쓰는 장·절
@@ -40,9 +40,9 @@ window.T = window.T || function (ko) { return ko; };   /* lang.js가 없어도 �
        - 둘 사이에 틈(DC_GAP)을 두고, 디지털 숫자를 크게
        - 각각 따로 끌어서 옮기기 / 브라우저 창 밖으로 끌면 따로 떠 있는 창으로 (다른 모니터까지)
        - 둘 사이 틈의 작은 손잡이(⋯)를 끌면 둘이 같이 움직이고, 더블클릭하면 같이 떠요 */
-    var DIG_VB_H = 250;                      // 디지털 판 그림 기준 높이 (가로 VB_W = 618)
+    var DIG_VB_H = 237;                      // 디지털 판 그림 기준 높이 (가로 VB_W = 578) — 2026-12-18 스틸 시계
     var DC_GAP = 0, DC_GAP_MOBILE = 0;       // 아날로그와 디지털 사이 틈(px) — 2026-11-28 밤: 붙임(대신 테두리 선으로 구분)
-    var ANA_VW = 608, ANA_VH = 653;          // 아날로그 그림에서 보이는 부분(투명 가장자리 뺌) — 디지털과 가로를 딱 맞추려고
+    var ANA_VW = 578, ANA_VH = 592;          // 아날로그 그림 크기 — 2026-12-18 스틸 시계 (clock-steel-face.webp)
     var CLOCK_H_RATIO = ANA_VH / ANA_VW + DIG_VB_H / VB_W;   // 시계 전체 높이 ÷ 가로
 
     /* ---------- 스타일 ---------- */
@@ -59,9 +59,9 @@ window.T = window.T || function (ko) { return ko; };   /* lang.js가 없어도 �
         ".dc-wrap { cursor: pointer; user-select: none; -webkit-user-select: none; touch-action: none; }",
         ".dc-box-ana > .dc-ana { width: 100%; }",
         /* 두 판의 테두리: 은색 선이 잘 보이게 (붙어 있어도 두 판으로 나뉘어 보이게) */
-        ".dc-ana { border-radius: 5px; }",
-        ".dc-dig { border-radius: 7px; }",
-        ".dc-ana, .dc-dig { box-shadow: 0 0 0 1.5px #dfe3ea, 0 0 0 2.5px rgba(0,0,0,.45); }",
+        ".dc-ana { border-radius: 5.7% 5.7% 0 0 / 5.6% 5.6% 0 0; }",
+        ".dc-dig { border-radius: 0 0 5.7% 5.7% / 0 0 14% 14%; }",
+        /* 2026-12-18: 스틸 시계는 그림에 쇠 테두리가 있어서 은색 선 없음 */
         ".dc-box-dig > .dc-dig { width: 100%; }",
         ".dc-svg { display: block; width: 100%; height: auto; }",
         ".dc-slot { filter: drop-shadow(0 3px 6px rgba(0,0,0,.35)); }",
@@ -134,105 +134,62 @@ window.T = window.T || function (ko) { return ko; };   /* lang.js가 없어도 �
         el("feMergeNode", { in: "SourceGraphic" }, m);
     }
 
-    /* ---------- 아날로그 시계 (clock-face.webp의 금속 판 + 다이얼, 그 위에 바늘·날짜 창) ----------
-       2026-11-28 저녁: 금속 판 배경 복구. 그림 위쪽(다이얼까지, y 0~612)과 맨 아래 테두리(y 752~801)를 이어 붙여
-       가운데 디지털 칸 자리만 빼요 (디지털은 아래 따로 그린 판) 
+    /* ---------- 2026-12-18: 스틸·그레이 시계 (사용자가 보낸 그림 그대로) ----------
+       clock-steel-face.webp = 그림의 아날로그 부분(바늘·날짜 숫자는 지움), clock-steel-dig.webp = 디지털 부분(숫자 지움)
+       그 위에 바늘·날짜·숫자만 SVG로 그려서 움직여요. 예전 남청 시계로 되돌리려면 clock.before-steel.js
        각 SVG는 자기 안에 defs를 따로 가져요 (따로 떠 있는 창으로 옮겨 가도 그림이 깨지지 않게) */
-    var FACE_URL = new URL("clock-face.webp", document.baseURI).href;
-    var CX = 309, CY = 320.07, HS = 1.05;   // 다이얼 중심, 바늘 배율
-    var ANA_CUT = 612, ANA_BOT = 752;       // 위쪽 그림을 자르는 줄, 이어 붙일 아래 테두리 시작 줄
-    var ANA_H = ANA_CUT + (VB_H - ANA_BOT);  // = 661
-    // 보이는 판만 (그림 둘레의 투명한 몇 px는 빼서, 아래 디지털 판과 가로 끝이 딱 맞게)
-    var anaSvg = el("svg", { viewBox: "5 4 " + ANA_VW + " " + ANA_VH, class: "dc-svg", role: "img", "aria-label": T("아날로그 시계", "Analog clock") });
+    var FACE_URL = new URL("clock-steel-face.webp", document.baseURI).href;
+    var DIG_URL = new URL("clock-steel-dig.webp", document.baseURI).href;
+    var CX = 289.5, CY = 293;               // 다이얼 중심 (그림 좌표)
+    var anaSvg = el("svg", { viewBox: "0 0 " + ANA_VW + " " + ANA_VH, class: "dc-svg", role: "img", "aria-label": T("아날로그 시계", "Analog clock") });
     var aDefs = el("defs", {}, anaSvg);
-    grad(aDefs, "dcSilver", "linearGradient", [["0", "#ffffff"], ["0.5", "#cfd5dd"], ["1", "#8a93a0"]], { x1: "0", y1: "0", x2: "1", y2: "0" });
-    var hshadow = el("filter", { id: "dcHandShadow", x: "-30%", y: "-30%", width: "160%", height: "160%" }, aDefs);
-    el("feDropShadow", { dx: "2", dy: "3", stdDeviation: "2", "flood-opacity": "0.5" }, hshadow);
-    var topClip = el("clipPath", { id: "dcFaceTop" }, aDefs);
-    el("rect", { x: 0, y: 0, width: VB_W, height: ANA_CUT }, topClip);
-    var botClip = el("clipPath", { id: "dcFaceBot" }, aDefs);
-    el("rect", { x: 0, y: ANA_CUT, width: VB_W, height: VB_H - ANA_BOT }, botClip);
-    el("image", { href: FACE_URL, x: 0, y: 0, width: VB_W, height: VB_H, "clip-path": "url(#dcFaceTop)" }, anaSvg);
-    el("image", { href: FACE_URL, x: 0, y: ANA_CUT - ANA_BOT, width: VB_W, height: VB_H, "clip-path": "url(#dcFaceBot)" }, anaSvg);
+    grad(aDefs, "dcSilver", "linearGradient", [["0", "#ffffff"], ["0.45", "#e4e7eb"], ["0.55", "#a9afb7"], ["1", "#d3d7dc"]], { x1: "0", y1: "0", x2: "1", y2: "0" });
+    var hshadow = el("filter", { id: "dcHandShadow", x: "-40%", y: "-40%", width: "180%", height: "180%" }, aDefs);
+    el("feDropShadow", { dx: "2.5", dy: "4", stdDeviation: "2.5", "flood-opacity": "0.45" }, hshadow);
+    el("image", { href: FACE_URL, x: 0, y: 0, width: ANA_VW, height: ANA_VH }, anaSvg);
 
-    // 날짜 창: 남색 바탕 + 로즈골드 테두리 + 샴페인골드 숫자 (다이얼·테두리 색과 맞춤)
-    grad(aDefs, "dcDateBg", "linearGradient", [["0", "#06112b"], ["1", "#14295a"]], { x1: "0", y1: "0", x2: "0", y2: "1" });
-    grad(aDefs, "dcDateGold", "linearGradient", [["0", "#fbe7bf"], ["0.5", "#e2b87c"], ["1", "#b9834f"]], { x1: "0", y1: "0", x2: "0", y2: "1" });
-    grad(aDefs, "dcDateRim", "linearGradient", [["0", "#f4cdb0"], ["0.5", "#b9714f"], ["1", "#f0bf9c"]], { x1: "0", y1: "0", x2: "1", y2: "1" });
-    el("rect", { x: 417, y: 298.5, width: 58, height: 45, rx: 4, fill: "url(#dcDateBg)", stroke: "url(#dcDateRim)", "stroke-width": 3 }, anaSvg);
-    el("rect", { x: 421, y: 302.5, width: 50, height: 37, rx: 2.5, fill: "none", stroke: "rgba(0,0,0,0.55)", "stroke-width": 1.5 }, anaSvg);
-    var dateWin = el("text", { x: 446, y: 322.5, "font-size": 34, "font-weight": "bold", fill: "url(#dcDateGold)", "text-anchor": "middle", "dominant-baseline": "central", "font-family": "'Times New Roman', Georgia, serif", stroke: "rgba(0,0,0,0.35)", "stroke-width": 0.6 }, anaSvg);
+    // 날짜 창 (흰 창은 그림에 있고, 숫자만)
+    var dateWin = el("text", { x: 431, y: 297.5, "font-size": 21, "font-weight": "600", fill: "#1e2124", "text-anchor": "middle", "dominant-baseline": "central", "font-family": "Montserrat, Arial, sans-serif" }, anaSvg);
 
-    // 바늘
-    function hand(points) {
+    // 바늘: 은색 막대 + 가운데 홈 (그림과 같은 모양)
+    function hand(points, groove) {
         var g = el("g", { filter: "url(#dcHandShadow)" }, anaSvg);
-        el("polygon", { points: points, fill: "url(#dcSilver)", stroke: "#6c7582", "stroke-width": 1, transform: "translate(" + CX + " " + CY + ") scale(" + HS + ")" }, g);
+        var t = "translate(" + CX + " " + CY + ")";
+        el("polygon", { points: points, fill: "url(#dcSilver)", stroke: "#7d838b", "stroke-width": 1, "stroke-linejoin": "round", transform: t }, g);
+        el("line", { x1: 0, y1: groove[0], x2: 0, y2: groove[1], stroke: "#5b6067", "stroke-width": 2.2, "stroke-linecap": "round", transform: t }, g);
         return g;
     }
-    var hourHand = hand("0,-130 11,-26 6,28 -6,28 -11,-26");
-    var minHand = hand("0,-190 9,-26 5,34 -5,34 -9,-26");
+    var hourHand = hand("0,-126 10,-108 8.5,22 -8.5,22 -10,-108", [-110, 6]);
+    var minHand = hand("0,-186 7.5,-170 6.5,26 -6.5,26 -7.5,-170", [-172, 8]);
     var secHand = el("g", { filter: "url(#dcHandShadow)" }, anaSvg);
-    el("line", { x1: CX, y1: CY + 48, x2: CX, y2: CY - 193, stroke: "#2f7cf0", "stroke-width": 3.2, "stroke-linecap": "round" }, secHand);
-    el("circle", { cx: CX, cy: CY + 36, r: 6.3, fill: "#2f7cf0" }, secHand);
-    el("circle", { cx: CX, cy: CY, r: 11.5, fill: "#2f7cf0", stroke: "#173f86", "stroke-width": 1.5 }, anaSvg);
-    el("circle", { cx: CX, cy: CY, r: 4, fill: "#cfe0ff" }, anaSvg);
+    el("line", { x1: CX, y1: CY + 58, x2: CX, y2: CY - 192, stroke: "#2c5fbf", "stroke-width": 2.6, "stroke-linecap": "round" }, secHand);
+    el("circle", { cx: CX, cy: CY, r: 8.5, fill: "#2c5fbf", stroke: "#c9ced5", "stroke-width": 1.6 }, anaSvg);
+    el("circle", { cx: CX, cy: CY, r: 2.6, fill: "#e3e9f5" }, anaSvg);
 
-    /* ---------- 디지털 판 (따로 그린 판, 숫자는 예전보다 약 2배) ---------- */
+    /* ---------- 디지털 판 (그림의 검은 유리 화면 + 하늘색 숫자) ---------- */
+    var DIG_C = "#86e2ff";
     var digSvg = el("svg", { viewBox: "0 0 " + VB_W + " " + DIG_VB_H, class: "dc-svg", role: "img", "aria-label": T("디지털 시계", "Digital clock") });
     var dDefs = el("defs", {}, digSvg);
-    glowFilter(dDefs, "dcGlow");
-    grad(dDefs, "dcDigFrame", "linearGradient", [["0", "#3a3e46"], ["0.5", "#1f2227"], ["1", "#2c2f36"]], { x1: "0", y1: "0", x2: "0", y2: "1" });
-    grad(dDefs, "dcDigPlate", "linearGradient", [["0", "#3b2a24"], ["1", "#1f140e"]], { x1: "0", y1: "0", x2: "0", y2: "1" });
-    grad(dDefs, "dcDigRim", "linearGradient", [["0", "#f4cdb0"], ["0.5", "#b9714f"], ["1", "#f0bf9c"]], { x1: "0", y1: "0", x2: "1", y2: "1" });
-    el("rect", { x: 1.5, y: 1.5, width: VB_W - 3, height: DIG_VB_H - 3, rx: 27, fill: "url(#dcDigFrame)", stroke: "#5a5f69", "stroke-width": 3 }, digSvg);
-    el("rect", { x: 28, y: 22, width: VB_W - 56, height: DIG_VB_H - 52, rx: 14, fill: "url(#dcDigPlate)", stroke: "url(#dcDigRim)", "stroke-width": 3 }, digSvg);
+    var dg = el("filter", { id: "dcGlow", x: "-20%", y: "-40%", width: "140%", height: "180%" }, dDefs);
+    el("feGaussianBlur", { stdDeviation: "3.2", result: "b" }, dg);
+    var dgm = el("feMerge", {}, dg);
+    el("feMergeNode", { in: "b" }, dgm);
+    el("feMergeNode", { in: "SourceGraphic" }, dgm);
+    el("image", { href: DIG_URL, x: 0, y: 0, width: VB_W, height: DIG_VB_H }, digSvg);
+    var digG = el("g", { filter: "url(#dcGlow)", fill: DIG_C, "font-family": "Montserrat, Arial, sans-serif", "font-weight": "600" }, digSvg);
+    // 시:분:초는 오른쪽 끝을 맞춰서(숫자 폭이 바뀌어도 AM/PM이 안 움직이게)
+    var timeTxt = el("text", { x: 470, y: 128, "font-size": 88, "text-anchor": "end", "letter-spacing": 0.5, style: "font-variant-numeric: tabular-nums" }, digG);
+    var ampm = el("text", { x: 477, y: 127, "font-size": 33 }, digG);
+    var dateLine = el("text", { x: VB_W / 2, y: 173, "font-size": 27, "text-anchor": "middle", "letter-spacing": 1.2 }, digG);
+    var digits = [];
 
-    // 7-세그먼트 숫자
-    var SEG = { 0: "abcdef", 1: "bc", 2: "abged", 3: "abgcd", 4: "fgbc", 5: "afgcd", 6: "afgedc", 7: "abc", 8: "abcdefg", 9: "abcdfg" };
-    var DW = 52, DH = 92, TH = 11, DY = 42, DGAP = 8, CGAP = 18;
-    var DIG_TOTAL = 6 * DW + 5 * DGAP + 2 * CGAP + 78;   // 숫자 6개 + 콜론 2개 + AM/PM (2026-11-28 AM/PM 50% 크게 → 자리 52→78)
-    var digitsG = el("g", { transform: "translate(" + (Math.tan(6 * Math.PI / 180) * (DY + DH / 2)).toFixed(2) + " 0) skewX(-6)", filter: "url(#dcGlow)" }, digSvg);
-    function hSeg(x0, x1, y) {
-        var h = TH / 2;
-        return [[x0, y], [x0 + h, y - h], [x1 - h, y - h], [x1, y], [x1 - h, y + h], [x0 + h, y + h]];
-    }
-    function vSeg(x, y0, y1) {
-        var h = TH / 2;
-        return [[x, y0], [x + h, y0 + h], [x + h, y1 - h], [x, y1], [x - h, y1 - h], [x - h, y0 + h]];
-    }
-    function makeDigit(x) {
-        var g = 2.2, ht = TH / 2, xl = x + ht, xr = x + DW - ht, yt = DY + ht, ym = DY + DH / 2, yb = DY + DH - ht;
-        var shapes = {
-            a: hSeg(xl + g, xr - g, yt), g: hSeg(xl + g, xr - g, ym), d: hSeg(xl + g, xr - g, yb),
-            f: vSeg(xl, yt + g, ym - g), b: vSeg(xr, yt + g, ym - g),
-            e: vSeg(xl, ym + g, yb - g), c: vSeg(xr, ym + g, yb - g)
-        };
-        var segs = {};
-        Object.keys(shapes).forEach(function (k) {
-            segs[k] = el("polygon", { points: shapes[k].map(function (p) { return p.join(","); }).join(" ") }, digitsG);
-        });
-        return segs;
-    }
-    function colon(x) {
-        el("circle", { cx: x, cy: DY + DH * 0.3, r: 5.5, fill: CYAN }, digitsG);
-        el("circle", { cx: x, cy: DY + DH * 0.7, r: 5.5, fill: CYAN }, digitsG);
-    }
-    var digits = [], x = Math.round((VB_W - DIG_TOTAL) / 2);
-    for (var d = 0; d < 6; d++) {
-        digits.push(makeDigit(x));
-        x += DW + DGAP;
-        if (d === 1 || d === 3) { colon(x + CGAP / 2 - DGAP / 2); x += CGAP; }
-    }
-    var ampm = el("text", { x: x + 2, y: DY + DH - 2, "font-size": 51, "font-weight": "bold", fill: CYAN, "font-family": "Montserrat, Arial, sans-serif", filter: "url(#dcGlow)" }, digSvg);   // AM/PM 34 → 51 (50% 크게)
-    var dateLine = el("text", { x: VB_W / 2, y: 182, "font-size": 30, "font-weight": "bold", fill: CYAN, "text-anchor": "middle", "letter-spacing": 1.5, "font-family": "Montserrat, Arial, sans-serif", filter: "url(#dcGlow)" }, digSvg);
-
-    // 아주 작은 안내 문구 (디지털 판 맨 아래)
+    // 아주 작은 안내 문구 (디지털 판 맨 아래 쇠 테두리 위)
     var CAN_PIP = "documentPictureInPicture" in window;
     var HINT_HOME = CAN_PIP ? T("끌어서 옮기기 · 창 밖으로 끌면 따로 떠요", "Drag to move · drag outside to pop out")
                             : T("끌어서 옮기기 · 더블클릭: 따로 띄우기", "Drag to move · Double-click: pop out");
     var HINT_AWAY = T("끌어서 옮기기 · 더블클릭: 원래대로", "Drag to move · Double-click: restore");
     var HINT_WIN = T("더블클릭: 원래대로", "Double-click: restore");
-    var hint = el("text", { x: VB_W / 2, y: 236, "font-size": 15, fill: "rgba(255,255,255,0.5)", "text-anchor": "middle", "font-family": "'Malgun Gothic', sans-serif" }, digSvg);
+    var hint = el("text", { x: VB_W / 2, y: 223, "font-size": 13, fill: "rgba(255,255,255,0.62)", "text-anchor": "middle", "font-family": "'Malgun Gothic', sans-serif" }, digSvg);
     hint.textContent = HINT_HOME;
 
     /* ---------- 화면에 넣기 ---------- */
@@ -531,14 +488,9 @@ window.T = window.T || function (ko) { return ko; };   /* lang.js가 없어도 �
         secHand.setAttribute("transform", "rotate(" + s * 6 + " " + CX + " " + CY + ")");
         dateWin.textContent = now.getDate();
 
-        setDigit(digits[0], h12 >= 10 ? 1 : null);
-        setDigit(digits[1], h12 % 10);
-        setDigit(digits[2], Math.floor(m / 10));
-        setDigit(digits[3], m % 10);
-        setDigit(digits[4], Math.floor(s / 10));
-        setDigit(digits[5], s % 10);
+        timeTxt.textContent = h12 + ":" + (m < 10 ? "0" : "") + m + ":" + (s < 10 ? "0" : "") + s;
         ampm.textContent = h24 < 12 ? "AM" : "PM";
-        dateLine.textContent = DAYS[now.getDay()] + ", " + MONTHS[now.getMonth()] + " " + now.getDate() + ", " + now.getFullYear();
+        dateLine.textContent = DAYS[now.getDay()] + ", " + MONTHS[now.getMonth()] + " " + now.getDate() + " " + now.getFullYear();   // 2026-12-18: 그림처럼 해 앞 쉼표 없음
     }
     function tick() {
         update();
@@ -607,8 +559,7 @@ window.T = window.T || function (ko) { return ko; };   /* lang.js가 없어도 �
         "body{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0}" +
         ".dc-wrap{cursor:pointer;user-select:none;-webkit-user-select:none}" +
         ".dc-svg{display:block;width:100%;height:auto}" +
-        ".dc-ana{border-radius:5px}.dc-dig{border-radius:7px}" +
-        ".dc-ana,.dc-dig{box-shadow:0 0 0 1.5px #dfe3ea,0 0 0 2.5px rgba(0,0,0,.45)}" +
+        "" +
         "body.n1 .dc-ana{width:min(calc(100vw - 6px),calc((100vh - 6px)*" + ANA_RATIO.toFixed(4) + "))}" +
         "body.n1 .dc-dig{width:min(calc(100vw - 6px),calc((100vh - 6px)*" + DIG_RATIO.toFixed(4) + "))}" +
         "body.n2 .dc-ana,body.n2 .dc-dig{width:min(calc(100vw - 6px),calc((100vh - 6px)/" + (1 / ANA_RATIO + 1 / DIG_RATIO).toFixed(4) + "))}" +
