@@ -218,7 +218,10 @@ window.T = window.T || function (ko) { return ko; };   /* lang.js가 없어도 �
             ".fx-conv .fx-mid:hover{background:rgba(255,255,255,.2)}" +
             ".fx-conv .fx-mid:active{transform:rotate(180deg)}" +
             ".fx-conv .fx-mid:focus-visible{outline:2px solid currentColor;outline-offset:2px}" +
-            ".fx-conv .fx-mid svg{width:16px;height:16px}";
+            ".fx-conv .fx-mid svg{width:16px;height:16px}" +
+            /* 2026-12-18: 원화·외화 입력칸 30% 작게 (높이 58→41, 글씨 1.6→1.12rem, 단위 칸 128→90px), 좌우 여백 18px. 폰은 54→38·여백 10px, 글씨는 아이폰 자동 확대 막으려고 16px(1rem) 아래로 안 내림 */
+            ".fx-conv .uc-in{height:41px;border-radius:8px;margin-left:18px;margin-right:18px}.fx-conv .uc-in input{font-size:1.12rem;padding:0 11px}.fx-conv .uc-unit{min-width:90px;padding:0 10px;font-size:.8rem}" +
+            "@media (max-width:760px){.fx-conv .uc-in{height:38px;margin-left:10px;margin-right:10px}.fx-conv .uc-in input{font-size:1rem}.fx-conv .uc-unit{min-width:76px;font-size:.76rem;padding:0 8px}}";
         document.head.appendChild(st);
         const b = document.createElement("button");
         b.type = "button"; b.className = "fx-mid";
