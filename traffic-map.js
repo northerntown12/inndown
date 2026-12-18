@@ -301,11 +301,67 @@
         var i = jamSeg(c); if (i < 0) return;
         var s = D.s[i], r = R[s[5]], to = s[6] === "E" ? (r && r.to) : (r && r.from);
         var b = new maplibregl.LngLatBounds(); lineOf(s).forEach(function (p) { b.extend(p); });
-        map.fitBounds(b, { padding: 70, maxZoom: 12, duration: 700 });
-        if (popup) popup.remove();
-        popup = new maplibregl.Popup({ closeButton: true, maxWidth: "260px" }).setLngLat(midOf(i))
-            .setHTML('<div class="tm-pop"><b>' + esc(r ? r.name : c[0]) + "</b><br>" + (to ? esc(to) + " 방향 · " : "") + esc(c[1]) +
-                '<br><span style="color:' + COLOR[3] + ';font-weight:800">● 정체 ' + c[2] + "km/h</span></div>").addTo(map);
+        /* 2026-12-18 19:3x: 말풍선이 정체 구간 선을 가리지 않게 — 구간을 다 보이게 맞춘 뒤, 화면에서 선의 가운데 점을 찾아
+           선과 직각 방향(지도 가운데 쪽)으로 말풍선을 띄워요. 위·아래 여백은 말풍선 자리만큼 더 줌 */
+        if (popup) { popup.remove(); popup = null; }
+        /* 2026-12-18 19:4x: 먼저 그 도로 전체를 보여 주고(0.8초) → 잠깐 멈춘 뒤(0.5초) → 정체 구간으로 천천히 확대(1.4초) → 말풍선.
+           중간에 사용자가 지도를 끌거나 확대하면 거기서 멈춰요 */
+        var whole = new maplibregl.LngLatBounds();
+        if (r && r.segs) r.segs.forEach(function (j) { lineOf(D.s[j]).forEach(function (p) { whole.extend(p); }); });
+        var html = '<div class="tm-pop"><b>' + esc(r ? r.name : c[0]) + "</b><br>" + (to ? esc(to) + " 방향 · " : "") + esc(c[1]) +
+                '<br><span style="color:' + COLOR[3] + ';font-weight:800">● 정체 ' + c[2] + "km/h</span></div>";
+        var my = {};
+        jamPopFor = my;
+        function live() { return jamPopFor === my && !!map; }
+        function onUser(e) { if (e && e.originalEvent) jamPopFor = null; }   // 사용자가 직접 움직이면 그만
+        map.off("movestart", jamStop); jamStop = onUser; map.on("movestart", jamStop);
+        function step(run, wait, next) {   // run 하고, 움직임이 끝나면(없으면 wait 뒤) next
+            var gone = false;
+            function go() { if (gone) return; gone = true; if (live()) next(); }
+            map.once("moveend", function () { setTimeout(go, 0); });
+            run();
+            setTimeout(go, wait);
+        }
+        function place() {
+            if (!live() || popup) return;
+            jamPopFor = null; map.off("movestart", jamStop);
+            var pts = lineOf(s).map(function (q) { return map.project(q); }), m = sideOf(pts);
+            popup = new maplibregl.Popup({ closeButton: true, maxWidth: "260px", anchor: m.anchor, offset: m.offset })
+                .setLngLat(map.unproject(m.at)).setHTML(html).addTo(map);
+        }
+        function zoomIn() {
+            step(function () { map.fitBounds(b, { padding: { top: 110, bottom: 110, left: 150, right: 150 }, maxZoom: 12, duration: 1400, essential: true }); }, 1600, place);
+        }
+        if (whole.isEmpty()) { zoomIn(); return; }
+        step(function () { map.fitBounds(whole, { padding: { top: 50, bottom: 40, left: 40, right: 40 }, maxZoom: 11, duration: 800, essential: true }); }, 1000,
+            function () { setTimeout(function () { if (live()) zoomIn(); }, 500); });
+    }
+    var jamStop = function () {};
+    var jamPopFor = null;
+    /* 화면 좌표 선(pts) → 가운데 점, 말풍선 꼭지 방향(anchor), 떨어질 거리 */
+    function sideOf(pts) {
+        var L = 0, i, seg = [];
+        for (i = 1; i < pts.length; i++) { var l = Math.hypot(pts[i].x - pts[i - 1].x, pts[i].y - pts[i - 1].y); seg.push(l); L += l; }
+        var half = L / 2, at = pts[0], dx = 1, dy = 0;
+        for (i = 1; i < pts.length; i++) {
+            if (half <= seg[i - 1] || i === pts.length - 1) {
+                var t = seg[i - 1] ? Math.min(1, half / seg[i - 1]) : 0;
+                at = { x: pts[i - 1].x + (pts[i].x - pts[i - 1].x) * t, y: pts[i - 1].y + (pts[i].y - pts[i - 1].y) * t };
+                break;
+            }
+            half -= seg[i - 1];
+        }
+        var a = pts[0], z = pts[pts.length - 1];   // 구간 전체 방향
+        dx = z.x - a.x; dy = z.y - a.y; var n = Math.hypot(dx, dy) || 1; dx /= n; dy /= n;
+        var nx = -dy, ny = dx;                       // 직각 방향 두 쪽 중 지도 가운데 쪽(넓은 쪽)으로
+        var cv = map.getContainer(), cx = cv.clientWidth / 2, cy = cv.clientHeight / 2;
+        if (nx * (cx - at.x) + ny * (cy - at.y) < 0) { nx = -nx; ny = -ny; }
+        if (Math.abs(nx) < 0.15 && Math.abs(ny) < 0.15) { nx = 0; ny = -1; }
+        var ang = Math.atan2(ny, nx) * 180 / Math.PI;   // 말풍선이 갈 방향 (0 = 오른쪽, 90 = 아래)
+        var dirs = ["left", "top-left", "top", "top-right", "right", "bottom-right", "bottom", "bottom-left"];   // 그 방향일 때 꼭지(말풍선의 어느 쪽이 점에 붙나)
+        var k = ((Math.round(ang / 45) % 8) + 8) % 8;
+        var D2 = 16, off = [Math.round(nx * D2), Math.round(ny * D2)];
+        return { at: at, anchor: dirs[k], offset: off };
     }
     function drawJamList() {
         var L = jams();
