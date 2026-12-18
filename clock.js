@@ -186,10 +186,11 @@ window.T = window.T || function (ko) { return ko; };   /* lang.js가 없어도 �
     var DIG_MID = 289, DIG_MAXW = 492;      // 검은 화면 가운데·쓸 수 있는 폭 (화면 x 36~541)
     // 2026-12-18 10:0x: 그림과 같은 기울기 (그림의 숫자 1 줄기로 잼: 8.6°), 기준선(y 133)은 그대로. 숫자 1은 그림처럼 받침 없는 모양(고정폭 숫자 안 씀)
     var DIG_SKEW = 8.6;
+    // 2026-12-18 19:2x: 시:분:초·AM/PM 5% 작게(104→98.8, 38→36.1), 요일·날짜·연도 5% 크게(40→42)
     var digTimeG = el("g", { transform: "translate(0 133) skewX(" + (-DIG_SKEW) + ") translate(0 -133)" }, digG);
-    var timeTxt = el("text", { x: 60, y: 133, "font-size": 104, "letter-spacing": -1, style: "font-family: Montserrat, Arial, sans-serif; font-weight: 700" }, digTimeG);   // 글꼴은 style로 (사이트 CSS가 글꼴 속성을 덮어써서)
-    var ampm = el("text", { x: 470, y: 132, "font-size": 38, style: "font-family: Montserrat, Arial, sans-serif; font-weight: 700" }, digG);   // AM/PM은 그림처럼 똑바로
-    var dateLine = el("text", { x: DIG_MID, y: 188, "font-size": 40, "text-anchor": "middle", "letter-spacing": 1.5, style: "font-family: Montserrat, Arial, sans-serif; font-weight: 700" }, digG);
+    var timeTxt = el("text", { x: 60, y: 133, "font-size": 98.8, "letter-spacing": -1, style: "font-family: Montserrat, Arial, sans-serif; font-weight: 700" }, digTimeG);   // 글꼴은 style로 (사이트 CSS가 글꼴 속성을 덮어써서)
+    var ampm = el("text", { x: 470, y: 132, "font-size": 36.1, style: "font-family: Montserrat, Arial, sans-serif; font-weight: 700" }, digG);   // AM/PM은 그림처럼 똑바로
+    var dateLine = el("text", { x: DIG_MID, y: 188, "font-size": 42, "text-anchor": "middle", "letter-spacing": 1.5, style: "font-family: Montserrat, Arial, sans-serif; font-weight: 700" }, digG);
     function fitDigital() {   // 글자 실제 폭을 재서 가운데로, 넘치면 줄임
         var tw = 0, aw = 0, dw = 0;
         try { tw = timeTxt.getComputedTextLength(); aw = ampm.getComputedTextLength(); dw = dateLine.getComputedTextLength(); } catch (e) {}
