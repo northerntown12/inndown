@@ -304,8 +304,11 @@
         /* 2026-12-18 19:3x: 말풍선이 정체 구간 선을 가리지 않게 — 구간을 다 보이게 맞춘 뒤, 화면에서 선의 가운데 점을 찾아
            선과 직각 방향(지도 가운데 쪽)으로 말풍선을 띄워요. 위·아래 여백은 말풍선 자리만큼 더 줌 */
         if (popup) { popup.remove(); popup = null; }
-        /* 2026-12-18 19:4x: 먼저 그 도로 전체를 보여 주고(0.8초) → 잠깐 멈춘 뒤(0.5초) → 정체 구간으로 천천히 확대(1.4초) → 말풍선.
+        /* 2026-12-18 19:4x: 먼저 그 도로 전체를 보여 주고(1.2초, 19:5x 그 도로만) → 잠깐 멈춘 뒤(0.9초) → 정체 구간으로 천천히 확대(2초) → 말풍선.
            중간에 사용자가 지도를 끌거나 확대하면 거기서 멈춰요 */
+        try { if (hs() === 2) history.replaceState({ tm: 2, r: s[5] }, ""); else if (hs() === 1) history.pushState({ tm: 2, r: s[5] }, ""); } catch (e) {}   // 폰 뒤로가기 = 전체 보기로 (노선 고를 때와 같게)
+        if (map.getLayer("trf-line")) select(s[5], false, true);   // 그 도로만 남기고 다른 도로는 숨김 (노선 고른 것과 같게 기점·종점 표시)
+        if (popup) { popup.remove(); popup = null; }
         var whole = new maplibregl.LngLatBounds();
         if (r && r.segs) r.segs.forEach(function (j) { lineOf(D.s[j]).forEach(function (p) { whole.extend(p); }); });
         var html = '<div class="tm-pop"><b>' + esc(r ? r.name : c[0]) + "</b><br>" + (to ? esc(to) + " 방향 · " : "") + esc(c[1]) +
@@ -330,11 +333,11 @@
                 .setLngLat(map.unproject(m.at)).setHTML(html).addTo(map);
         }
         function zoomIn() {
-            step(function () { map.fitBounds(b, { padding: { top: 110, bottom: 110, left: 150, right: 150 }, maxZoom: 12, duration: 1400, essential: true }); }, 1600, place);
+            step(function () { map.fitBounds(b, { padding: { top: 110, bottom: 110, left: 150, right: 150 }, maxZoom: 12, duration: 2000, essential: true }); }, 2300, place);
         }
         if (whole.isEmpty()) { zoomIn(); return; }
-        step(function () { map.fitBounds(whole, { padding: { top: 50, bottom: 40, left: 40, right: 40 }, maxZoom: 11, duration: 800, essential: true }); }, 1000,
-            function () { setTimeout(function () { if (live()) zoomIn(); }, 500); });
+        step(function () { map.fitBounds(whole, { padding: { top: 50, bottom: 40, left: 40, right: 40 }, maxZoom: 11, duration: 1200, essential: true }); }, 1450,
+            function () { setTimeout(function () { if (live()) zoomIn(); }, 900); });
     }
     var jamStop = function () {};
     var jamPopFor = null;
@@ -440,14 +443,14 @@
         if (hs() === 1) { if (sel) select("", true); return; }   // 노선 → 전체 보기
         close(true);                                              // 전체 보기 → 큰 지도 닫기
     }
-    function select(code, fit) {
+    function select(code, fit, solo) {   // solo: 다른 도로는 아예 숨김 (정체 구간 보여 줄 때, 2026-12-18 19:5x)
         sel = code || "";
         drawList(); drawSel(); drawMini(); hoverBar("");
         if (map && map.loaded()) drawShields();
         if (!map || !map.getLayer("trf-line")) return;
-        var op = sel ? ["case", ["==", ["get", "c"], sel], 1, 0.18] : 1;
+        var op = sel ? ["case", ["==", ["get", "c"], sel], 1, solo ? 0 : 0.18] : 1;
         map.setPaintProperty("trf-line", "line-opacity", op);
-        map.setPaintProperty("trf-case", "line-opacity", sel ? ["case", ["==", ["get", "c"], sel], 1, 0.12] : 0.95);
+        map.setPaintProperty("trf-case", "line-opacity", sel ? ["case", ["==", ["get", "c"], sel], 1, solo ? 0 : 0.12] : 0.95);
         var hot = ["all", ["==", ["get", "c"], sel || "none"], [">=", ["get", "g"], 2]];   // 고른 노선의 서행·정체 구간은 굵게
         function zw(stops) { var e = ["interpolate", ["linear"], ["zoom"]]; stops.forEach(function (x) { e.push(x[0], sel ? ["case", hot, x[2], x[1]] : x[1]); }); return e; }
         map.setPaintProperty("trf-line", "line-width", zw([[5, 1.6, 3.6], [8, 2.6, 4.6], [11, 4, 6], [14, 6, 8]]));
