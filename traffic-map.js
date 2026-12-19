@@ -237,7 +237,25 @@
         "  .tm-mini .nm { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }",
         "  .tm-mini .more { flex: none; font-size: 12px; font-weight: 700; color: #1d4f91; border: 1px solid #cfd8e3; border-radius: 14px; padding: 3px 10px; }",
         "  .tm-mini .tm-sh { width: 26px; height: 26px; font-size: 11.5px; } .tm-mini .tm-sh.w3 { width: 32px; font-size: 10.5px; }",
-        "}"
+        "}",
+        /* 2026-12-19: 돌발상황(사고·공사·날씨)·휴게소 아이콘 + 켜고 끄기 */
+        ".tm-ev { width: 24px; height: 22px; cursor: pointer; filter: drop-shadow(0 1px 2px rgba(0,0,0,.4)); z-index: 2; }",
+        ".tm-ev svg { width: 24px; height: 22px; display: block; }",
+        ".tm-ra { width: 22px; height: 22px; border-radius: 50%; background: #1d4f91; border: 2px solid #fff; box-shadow: 0 1px 3px rgba(0,0,0,.35); display: flex; align-items: center; justify-content: center; cursor: pointer; z-index: 1; box-sizing: border-box; }",
+        ".tm-ra svg { width: 12px; height: 12px; display: block; }",
+        ".tm-map.ra-low .tm-ra { display: none; } .tm-map.ra-low .tm-ra.sel { display: flex; }",
+        ".tm-map.ev-off .tm-ev, .tm-map.ra-off .tm-ra, .tm-map.ra-off .tm-ra.sel { display: none; }",
+        ".tm-lay { display: flex; flex-direction: column; gap: 4px; }",
+        ".tm-lay button { display: flex; align-items: center; gap: 5px; border: 1px solid #d5dde7; background: rgba(255,255,255,.96); border-radius: 8px; padding: 4px 8px 4px 6px; font: 700 12px 'Noto Sans KR','Malgun Gothic',sans-serif; color: #1f2a37; cursor: pointer; box-shadow: 0 1px 4px rgba(0,0,0,.12); }",
+        ".tm-lay button .ck { width: 13px; height: 13px; border-radius: 3px; border: 1.5px solid #9aa6b5; display: inline-flex; align-items: center; justify-content: center; font-size: 10px; line-height: 1; color: #fff; }",
+        ".tm-lay button.on .ck { background: #1d4f91; border-color: #1d4f91; }",
+        ".tm-lay button.on .ck:after { content: '✓'; }",
+        ".tm-lay button:not(.on) { color: #8a94a3; }",
+        ".tm-lay .ic { width: 15px; height: 14px; display: inline-flex; } .tm-lay .ic svg { width: 15px; height: 14px; }",
+        ".tm-lay .ic.ra { width: 15px; height: 15px; border-radius: 50%; background: #1d4f91; align-items: center; justify-content: center; } .tm-lay .ic.ra svg { width: 9px; height: 9px; }",
+        ".tm-ip { font-size: 12.5px; line-height: 1.5; color: #1f2a37; } .tm-ip b { font-size: 13.5px; } .tm-ip .sub { color: #667385; }",
+        ".tm-ip table { border-collapse: collapse; margin-top: 3px; } .tm-ip td { padding: 1px 10px 1px 0; } .tm-ip .pr { font-weight: 800; color: #1d4f91; text-align: right; padding-right: 0; }",
+        "@media (max-width: 760px) { .tm-lay button { padding: 3px 7px 3px 5px; font-size: 11.5px; } }",
     ].join("\n");
 
     var modal = null, map = null, D = null, R = null, sel = "", pins = [], tab = "major", onClose = null, popup = null;
@@ -249,7 +267,7 @@
         try { if (map) map.remove(); } catch (e) {}
         if (modal.__rs) window.removeEventListener("resize", modal.__rs);
         var ov = modal.__ov || "";
-        map = null; modal.remove(); modal = null; pins = []; shields = []; if (popup) { popup.remove(); popup = null; }
+        map = null; modal.remove(); modal = null; pins = []; shields = []; evMarks = []; raMarks = []; if (popup) { popup.remove(); popup = null; }
         document.body.style.overflow = ov;
         document.removeEventListener("keydown", onKey);
         if (onClose) onClose();
@@ -496,6 +514,7 @@
         jamPopFor = null; if (map) map.off("movestart", jamStop);
         jamDots(true);
         drawList(); drawSel(); drawMini(); hoverBar("");
+        restVis();   // 2026-12-19: 고른 노선의 휴게소는 덜 확대해도 보이게
         if (map && map.loaded()) drawShields();
         if (!map || !map.getLayer("trf-line")) return;
         var op = sel ? ["case", ["==", ["get", "c"], sel], 1, solo ? 0 : 0.18] : 1;
@@ -627,6 +646,85 @@
             try { map.setLayoutProperty(l.id, "text-field", ["coalesce", ["get", "name:ko"], ["get", "name"]]); } catch (e) {}
         });
     }
+
+    /* ---------- 2026-12-19: 돌발상황(사고·공사·날씨) · 휴게소(기름값) ----------
+       돌발상황: Worker 자료 D.ev (5분마다) — 전국 화면부터 보임
+       휴게소: Worker ?rest=1 (큰 지도 열 때 한 번) — 줌 8.5부터, 고른 노선의 휴게소는 6.5부터. 왼쪽 위 칸으로 켜고 끄기(기억) */
+    var REST_URL = (window.TRAFFIC_WORKER || "https://steep-frog-46b3.sumerboy.workers.dev/") + "?rest=1";
+    var evMarks = [], raMarks = [], restData = null, LAY_KEY = "tm-layers-v1";
+    var EV_NAME = { acc: "사고", brk: "고장차", jam: "정체", ped: "보행자", work: "작업", wx: "날씨 주의" };
+    function triSvg(c, t) { return '<svg viewBox="0 0 24 22"><path d="M12 1.5 23 20.5H1z" fill="' + c + '" stroke="#fff" stroke-width="1.6" stroke-linejoin="round"/><text x="12" y="17.6" text-anchor="middle" font-size="11" font-weight="900" fill="#fff" font-family="Arial,sans-serif">' + t + "</text></svg>"; }
+    var CONE_SVG = '<svg viewBox="0 0 24 22"><path d="M12 1.5 23 20.5H1z" fill="#f59e0b" stroke="#fff" stroke-width="1.6" stroke-linejoin="round"/><path d="M9.2 9.5h5.6l2.2 7H7z" fill="#fff"/><path d="M8.2 13h7.6" stroke="#f59e0b" stroke-width="1.6"/></svg>';
+    var WX_SVG = '<svg viewBox="0 0 24 22"><circle cx="12" cy="11" r="10" fill="#2563eb" stroke="#fff" stroke-width="1.6"/><path d="M12 5.5c2.4 3.2 3.6 5.2 3.6 6.8a3.6 3.6 0 0 1-7.2 0c0-1.6 1.2-3.6 3.6-6.8z" fill="#fff"/></svg>';
+    var FORK_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round"><path d="M7 3v8M4.5 3v5a2.5 2.5 0 0 0 5 0V3M7 11v10M16.5 21V3c-2.2 1.5-3.2 4-3.2 7.5h3.2"/></svg>';
+    function evSvg(k) {
+        if (k === "acc") return triSvg("#e11d2e", "!");
+        if (k === "brk") return triSvg("#f97316", "!");
+        if (k === "jam") return triSvg("#e11d2e", "≋");
+        if (k === "ped") return triSvg("#7c3aed", "!");
+        if (k === "work") return CONE_SVG;
+        return WX_SVG;
+    }
+    function layers() { try { var v = JSON.parse(localStorage.getItem(LAY_KEY) || "{}"); return { ev: v.ev !== false, ra: v.ra !== false }; } catch (e) { return { ev: true, ra: true }; } }
+    function setLayer(k, on) {
+        var v = layers(); v[k] = on; try { localStorage.setItem(LAY_KEY, JSON.stringify(v)); } catch (e) {}
+        layerClass();
+    }
+    function layerClass() {
+        if (!map) return; var v = layers(), box = map.getContainer();
+        box.classList.toggle("ev-off", !v.ev); box.classList.toggle("ra-off", !v.ra);
+        var c = modal && modal.querySelector(".tm-lay");
+        if (c) { c.querySelector('[data-l="ev"]').classList.toggle("on", v.ev); c.querySelector('[data-l="ra"]').classList.toggle("on", v.ra); }
+    }
+    function roadName(nm) { return String(nm || "").replace(/선(\(|$)/, "고속도로$1"); }
+    function drawEvents() {
+        evMarks.forEach(function (m) { m.remove(); }); evMarks = [];
+        if (!map || !D || !D.ev) return;
+        D.ev.forEach(function (e) {
+            var el = document.createElement("div"); el.className = "tm-ev"; el.innerHTML = evSvg(e[0]);
+            el.setAttribute("title", (EV_NAME[e[0]] || "") + " · " + roadName(e[3]));
+            var html = '<div class="tm-ip"><b>' + esc(EV_NAME[e[0]] || "알림") + "</b> · " + esc(roadName(e[3])) + (e[4] ? " " + esc(e[4]) : "") +
+                (e[5] ? "<br>" + esc(e[5]) : "") + (e[6] ? '<br><span class="sub">' + esc(e[6]) + "부터</span>" : "") + "</div>";
+            evMarks.push(new maplibregl.Marker({ element: el }).setLngLat([e[1], e[2]])
+                .setPopup(new maplibregl.Popup({ offset: 14, maxWidth: narrow() ? "210px" : "260px", focusAfterOpen: false }).setHTML(html)).addTo(map));
+        });
+    }
+    function drawRest() {
+        raMarks.forEach(function (m) { m.remove(); }); raMarks = [];
+        if (!map || !restData) return;
+        restData.forEach(function (r) {
+            var el = document.createElement("div"); el.className = "tm-ra" + (sel && r[3] === sel ? " sel" : ""); el.innerHTML = FORK_SVG;
+            el.setAttribute("data-c", r[3]); el.setAttribute("title", r[0]);
+            var html = '<div class="tm-ip"><b>' + esc(r[0]) + '</b><br><span class="sub">' + esc(roadName(r[4])) + "</span>" +
+                (r[5] || r[6] ? "<table><tr><td>휘발유</td><td class=\"pr\">" + esc(r[5] || "-") + "</td></tr><tr><td>경유</td><td class=\"pr\">" + esc(r[6] || "-") + "</td></tr>" +
+                    (r[7] ? "<tr><td>LPG</td><td class=\"pr\">" + esc(r[7]) + "</td></tr>" : "") + "</table>" : '<br><span class="sub">주유소 정보 없음</span>') + "</div>";
+            raMarks.push(new maplibregl.Marker({ element: el }).setLngLat([r[1], r[2]])
+                .setPopup(new maplibregl.Popup({ offset: 13, maxWidth: narrow() ? "200px" : "240px", focusAfterOpen: false }).setHTML(html)).addTo(map));
+        });
+        restVis();
+    }
+    function restVis() {
+        if (!map) return; var z = map.getZoom(), box = map.getContainer();
+        box.classList.toggle("ra-low", z < (8.5));
+        raMarks.forEach(function (m) { var el = m.getElement(); el.classList.toggle("sel", !!sel && el.getAttribute("data-c") === sel && z >= 6.5); });
+    }
+    function loadRest() {
+        if (restData) { drawRest(); return; }
+        fetch(REST_URL, { cache: "default" }).then(function (r) { return r.ok ? r.json() : Promise.reject(r.status); })
+            .then(function (j) { if (j && j.r && j.r.length) { restData = j.r; drawRest(); } }).catch(function () {});
+    }
+    function LayerControl() {}
+    LayerControl.prototype.onAdd = function () {
+        var c = document.createElement("div"); c.className = "maplibregl-ctrl tm-lay";
+        c.innerHTML = '<button type="button" data-l="ev"><span class="ck"></span><span class="ic">' + triSvg("#e11d2e", "!") + "</span>사고·공사·날씨</button>" +
+            '<button type="button" data-l="ra"><span class="ck"></span><span class="ic ra">' + FORK_SVG + "</span>휴게소·기름값</button>";
+        c.addEventListener("click", function (e) {
+            var b = e.target.closest && e.target.closest("button[data-l]"); if (!b) return;
+            setLayer(b.getAttribute("data-l"), !b.classList.contains("on"));
+        });
+        return c;
+    };
+    LayerControl.prototype.onRemove = function () {};
 
     function addTraffic() {
         map.addSource("trf", { type: "geojson", data: featureCollection(D) });
@@ -800,6 +898,7 @@
                 try { koreanLabels(); } catch (e) {}
                 addTraffic();
                 drawShields();
+                try { map.addControl(new LayerControl(), "top-left"); layerClass(); drawEvents(); loadRest(); map.on("zoom", restVis); } catch (e) {}   // 2026-12-19 돌발상황·휴게소
                 var lastZ = map.getZoom();
                 map.on("zoom", function () { var z = map.getZoom(); shields.forEach(function (m) { m.getElement().style.display = z >= SH_HIDE ? "none" : ""; }); });
                 map.on("zoomend", function () { var z = map.getZoom(); if ((z < 6.6) !== (lastZ < 6.6)) drawShields(); lastZ = z; });
@@ -830,6 +929,7 @@
         drawShields();
         drawTime(d);
         drawList(); drawSel();
+        drawEvents();   // 2026-12-19
     }
 
     window.TrafficMap = { open: open, update: update, close: close, isOpen: function () { return !!modal; }, lineOf: lineOf };
