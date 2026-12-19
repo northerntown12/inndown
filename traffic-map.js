@@ -190,7 +190,6 @@
         /* 2026-12-19: 고른 노선의 정체 구간마다 누르면 그 구간으로 확대 + 막대 안내 말풍선 */
         ".tm-jams li.tm-sj { cursor: pointer; display: flex; align-items: center; gap: 4px; border: 1px solid #f6c9c6; transition: background .15s; }",
         ".tm-jams li.tm-sj:hover, .tm-jams li.tm-sj.on { background: #ffe0de; border-color: #e88d87; }",
-        ".tm-jams li.tm-sj .go { margin-left: auto; color: #b4413b; font-weight: 800; font-size: 11px; white-space: nowrap; }",
         ".tm-tip { position: relative; margin: 9px 0 2px; padding: 6px 28px 6px 9px; background: #1f3b6e; color: #fff; border-radius: 8px; font-size: 11.5px; line-height: 1.4; }",
         ".tm-tip:before { content: ''; position: absolute; left: 22px; top: -6px; border: 6px solid transparent; border-top: 0; border-bottom-color: #1f3b6e; }",
         ".tm-tip b { color: #ffd45c; }",
@@ -456,7 +455,7 @@
             (tipOn() ? '<div class="tm-tip">👆 <b>막대의 구간</b>' + (jams.length ? '이나 <b>정체 구간</b>' : "") + '을 누르면 지도가 확대돼요<button type="button" class="tm-tipx" aria-label="안내 닫기">✕</button></div>' : "") +
             (jams.length ? '<ul class="tm-jams">' + jams.map(function (c) {
                 var k = (D.c || []).indexOf(c);   // 2026-12-19: 누르면 그 정체 구간으로 확대
-                return '<li class="tm-sj' + (k === curJam ? " on" : "") + '" data-j="' + k + '" role="button" tabindex="0">🔴 ' + esc(c[1]) + " <em>" + c[2] + 'km/h</em><span class="go">확대 ›</span></li>';
+                return '<li class="tm-sj' + (k === curJam ? " on" : "") + '" data-j="' + k + '" role="button" tabindex="0">🔴 ' + esc(c[1]) + " <em>" + c[2] + 'km/h</em></li>';
             }).join("") + "</ul>" : "");
         box.classList.add("on");
     }
