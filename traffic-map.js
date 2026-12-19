@@ -163,7 +163,9 @@
         ".tm-none { padding: 18px 8px; text-align: center; color: #4b5868; font-size: 13px; }",
         ".tm-fold { display: none; }",
         /* 2026-12-17: 처음 위치 버튼(확대·축소 버튼 아래) + PC에서 마우스를 올린 도로 이름을 지도 아래에 (누르면 그 노선) */
-        ".tm-home { font: 700 15px/29px Arial,sans-serif !important; color: #1d4f91 !important; }",
+        ".tm-home { display: flex !important; align-items: center; justify-content: center; color: #1d4f91 !important; }",
+        ".tm-home svg { width: 19px; height: 19px; display: block; }",
+        ".tm-home:hover { color: #0f3a73 !important; }",
         ".tm-hv { position: absolute; left: 10px; bottom: 10px; z-index: 3; display: none; align-items: center; gap: 8px; max-width: calc(100% - 120px); border: 1px solid #cfd8e3; background: rgba(255,255,255,.97); border-radius: 22px; padding: 6px 8px 6px 7px; font-family: inherit; font-size: 14px; font-weight: 800; color: #1f2a37; cursor: pointer; box-shadow: 0 2px 10px rgba(0,0,0,.18); text-align: left; }",
         ".tm-hv.on { display: inline-flex; } .tm-hv:hover { border-color: #1d4f91; background: #f1f6fd; }",
         ".tm-hv .nm { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }",
@@ -611,7 +613,7 @@
     function HomeControl() {}
     HomeControl.prototype.onAdd = function () {
         var c = document.createElement("div"); c.className = "maplibregl-ctrl maplibregl-ctrl-group";
-        c.innerHTML = '<button type="button" class="tm-home" title="처음 위치로" aria-label="처음 위치로">⌂</button>';
+        c.innerHTML = '<button type="button" class="tm-home" title="처음 위치로" aria-label="처음 위치로"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 10.5 12 3.5l8.5 7"/><path d="M5.5 9v11h13V9"/><path d="M10 20v-6h4v6"/></svg></button>';   // 2026-12-19: ⌂ 글자 → 집 모양 선 아이콘
         c.querySelector("button").addEventListener("click", goHome);
         return c;
     };
