@@ -353,7 +353,7 @@
     var autoClose = null;
     function armClose() {
         clearTimeout(autoClose);
-        if (panel.hidden || pointerIn || newsQ) return;   // 12-20: 뉴스 상자를 보는 중엔 저절로 안 닫힘
+        if (panel.hidden || pointerIn || newsQ || awayNow) return;   // 12-20: 뉴스 상자를 보는 중·다른 탭에 가 있는 동안엔 저절로 안 닫힘
         autoClose = setTimeout(function () { if (!panel.hidden && !pointerIn) setOpen(false); }, CLOSE_MS);
     }
     function setOpen(open) {
@@ -380,7 +380,8 @@
     document.addEventListener("click", function (e) { if (!panel.hidden && !bar.contains(e.target)) setOpen(false); });
     /* 2026-12-12 20:2x: PC — 펼친 1~10위에서 검색어(또는 N)를 눌러 검색 페이지가 새 탭으로 열리면 펼친 목록은 바로 닫힘 */
     if (finePointer) panel.addEventListener("click", function (e) {
-        if (!e.target.closest || !e.target.closest("a.tr-q, a.tr-n, a.tr-nw-a, a.tr-nw-btn")) return;
+        /* 12-20 08:4x: 뉴스 상자 안 기사·"네이버에서 더 보기"·"구글에서 보기"는 눌러도 목록을 닫지 않음 (새 탭에서 보고 돌아오면 그대로) */
+        if (!e.target.closest || !e.target.closest("a.tr-q, a.tr-n")) return;
         if (e.target.closest("a.tr-q[data-q]")) return;   // 12-20: 뉴스 상자를 여는 검색어
         setTimeout(function () { if (!panel.hidden) setOpen(false); }, 0);
     });
@@ -566,11 +567,28 @@
     }
     /* 12-20 08:0x: 뉴스 상자가 열린 채 10초 동안 아무 움직임(마우스 움직임·누름·휠·터치·키)이 없으면 1~10위와 함께 닫힘 */
     var NEWS_IDLE_MS = 10000, newsIdle = null;
-    function armNewsIdle() {
+    function armNewsIdle(ms) {
         clearTimeout(newsIdle);
         if (!newsQ) return;
-        newsIdle = setTimeout(function () { if (newsQ) setOpen(false); }, NEWS_IDLE_MS);
+        newsIdle = setTimeout(function () { if (newsQ) setOpen(false); }, ms || NEWS_IDLE_MS);
     }
+    /* 12-20 08:4x: 기사를 새 탭·새 창으로 보러 간 동안(이 페이지가 숨겨지거나 창에서 초점이 빠진 동안)은 저절로 닫히지 않음.
+       돌아오면 적어도 5초(BACK_KEEP_MS)는 목록·뉴스 상자가 그대로, 그동안 움직이면 다시 10초 */
+    var BACK_KEEP_MS = 5000, awayNow = false;
+    function goneAway() {
+        if (panel.hidden) return;
+        awayNow = true; clearTimeout(newsIdle); clearTimeout(autoClose);
+    }
+    function cameBack() {
+        if (!awayNow) return;
+        awayNow = false;
+        if (panel.hidden) return;
+        if (newsQ) armNewsIdle(BACK_KEEP_MS);
+        else { clearTimeout(autoClose); if (!pointerIn) autoClose = setTimeout(function () { if (!panel.hidden && !pointerIn) setOpen(false); }, BACK_KEEP_MS); }
+    }
+    document.addEventListener("visibilitychange", function () { if (document.hidden) goneAway(); else cameBack(); });
+    window.addEventListener("blur", goneAway);
+    window.addEventListener("focus", cameBack);
     ["mousemove", "mousedown", "wheel", "touchstart", "keydown", "focusin"].forEach(function (t) {
         bar.addEventListener(t, function () { if (newsQ) armNewsIdle(); }, { passive: true });
     });
