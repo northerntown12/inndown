@@ -679,6 +679,8 @@
         if (c) { c.querySelector('[data-l="ev"]').classList.toggle("on", v.ev); c.querySelector('[data-l="ra"]').classList.toggle("on", v.ra); }
     }
     function roadName(nm) { return String(nm || "").replace(/선(\(|$)/, "고속도로$1"); }
+    /* 21:2x: 휴게소·돌발 아이콘(또는 말풍선) 위를 누르거나 마우스를 올렸으면 아래 도로는 무시 — 그 아이콘 말풍선만 */
+    function onIcon(e) { var t = e && e.originalEvent && e.originalEvent.target; return !!(t && t.closest && t.closest(".tm-ev, .tm-ra, .maplibregl-popup")); }
     function drawEvents() {
         evMarks.forEach(function (m) { m.remove(); }); evMarks = [];
         if (!map || !D || !D.ev) return;
@@ -760,12 +762,13 @@
             paint: { "text-color": "#b4231d", "text-halo-color": "#ffffff", "text-halo-width": 2 } });
         map.on("mouseenter", "jam-dot", function () { map.getCanvas().style.cursor = "pointer"; });
         map.on("mouseleave", "jam-dot", function () { map.getCanvas().style.cursor = ""; });
-        map.on("click", "jam-dot", function (e) { var f = e.features && e.features[0]; if (f) { e.preventDefault(); showJam(+f.properties.k); } });
+        map.on("click", "jam-dot", function (e) { if (onIcon(e)) return; var f = e.features && e.features[0]; if (f) { e.preventDefault(); showJam(+f.properties.k); } });
         map.on("mouseenter", "trf-line", function () { map.getCanvas().style.cursor = "pointer"; });
         map.on("mouseleave", "trf-line", function () { map.getCanvas().style.cursor = ""; if (hoverPop) hoverPop.remove(); });
         if (window.matchMedia && window.matchMedia("(hover: hover)").matches) {
             var hoverPop = new maplibregl.Popup({ closeButton: false, closeOnClick: false, offset: 10, className: "tm-hover", maxWidth: "260px" });
             map.on("mousemove", "trf-line", function (e) {
+                if (onIcon(e)) { hoverPop.remove(); return; }   // 21:2x 아이콘 위에선 도로 안내 안 띄움
                 var f = e.features && e.features[0]; if (!f) return;
                 var s = D.s[f.properties.i], r = R[s[5]];
                 hoverPop.setLngLat(e.lngLat).setHTML('<div class="tm-pop"><b>' + esc(r ? r.name : s[5]) + "</b> " + esc((nameA(s) || "?") + " → " + (nameB(s) || "?")) +
@@ -774,7 +777,7 @@
             });
         }
         map.on("click", "trf-line", function (e) {
-            if (e.defaultPrevented) return;   // 빨간 점을 누른 경우
+            if (e.defaultPrevented || onIcon(e)) return;   // 빨간 점·휴게소·돌발 아이콘을 누른 경우
             var f = e.features && e.features[0]; if (!f) return;
             var s = D.s[f.properties.i], r = R[s[5]];
             var a = nameA(s) || "?", b = nameB(s) || "?";
@@ -883,6 +886,7 @@
             /* 2026-12-17 18:5x: 도로 위(둘레 7px) 더블클릭 = 그 노선으로 (확대 안 함), 빈 곳 더블클릭 = 확대 (그대로) */
             map.on("dblclick", function (e) {
                 if (!pcDbl) return;   // 폰은 그대로(두 번 톡 = 확대)
+                if (onIcon(e)) { e.preventDefault(); return; }   // 21:2x 아이콘 위 더블클릭은 무시
                 var c = map.getLayer("trf-line") ? roadAt(e.point) : "";
                 if (!c || !R[c]) {   // 빈 곳: 기본 더블클릭 확대와 같게 (Shift면 축소)
                     var oe = e.originalEvent || {};
@@ -893,7 +897,7 @@
                 hoverBar("");
                 if (c === sel) goHome(); else pickRoute(c);
             });
-            map.on("mousemove", function (e) { if (!isPhone() && map.getLayer("trf-line") && window.matchMedia && window.matchMedia("(hover: hover)").matches) hoverSeen(roadAt(e.point)); });
+            map.on("mousemove", function (e) { if (onIcon(e)) return; if (!isPhone() && map.getLayer("trf-line") && window.matchMedia && window.matchMedia("(hover: hover)").matches) hoverSeen(roadAt(e.point)); });
             ["zoomstart", "dragstart"].forEach(function (ev) { map.on(ev, function (e) { if (e && e.originalEvent && isPhone()) setMini(true); }); });
             map.on("moveend", function () { if (modal && modal.querySelector(".tm-dlg.mini")) drawMini(); });
             map.on("load", function () {
