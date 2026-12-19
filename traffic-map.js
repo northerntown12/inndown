@@ -249,7 +249,7 @@
         ".tm-lay { display: flex; flex-direction: column; gap: 4px; }",
         ".tm-lay button { display: flex; align-items: center; gap: 5px; border: 1px solid #d5dde7; background: rgba(255,255,255,.96); border-radius: 8px; padding: 4px 8px 4px 6px; font: 700 12px 'Noto Sans KR','Malgun Gothic',sans-serif; color: #1f2a37; cursor: pointer; box-shadow: 0 1px 4px rgba(0,0,0,.12); }",
         ".tm-lay button .ck { width: 13px; height: 13px; border-radius: 3px; border: 1.5px solid #9aa6b5; display: inline-flex; align-items: center; justify-content: center; font-size: 10px; line-height: 1; color: #fff; }",
-        ".tm-lay button.on .ck { background: #1d4f91; border-color: #1d4f91; }",
+        ".tm-lay button.on .ck { background: #84cc16; border-color: #84cc16; }",   /* 21:1x 밝은 연두 */
         ".tm-lay button.on .ck:after { content: '✓'; }",
         ".tm-lay button:not(.on) { color: #8a94a3; }",
         ".tm-lay .ic { width: 15px; height: 14px; display: inline-flex; } .tm-lay .ic svg { width: 15px; height: 14px; }",
@@ -719,8 +719,8 @@
     function LayerControl() {}
     LayerControl.prototype.onAdd = function () {
         var c = document.createElement("div"); c.className = "maplibregl-ctrl tm-lay";
-        c.innerHTML = '<button type="button" data-l="ev"><span class="ck"></span><span class="ic">' + triSvg("#e11d2e", "!") + "</span>사고·공사·날씨</button>" +
-            '<button type="button" data-l="ra"><span class="ck"></span><span class="ic ra">' + FORK_SVG + "</span>휴게소·기름값</button>";
+        c.innerHTML = '<button type="button" data-l="ra"><span class="ck"></span><span class="ic ra">' + FORK_SVG + "</span>휴게소·기름값</button>" +   // 21:0x: 휴게소 위, 사고·공사 아래
+            '<button type="button" data-l="ev"><span class="ck"></span><span class="ic">' + triSvg("#e11d2e", "!") + "</span>사고·공사·날씨</button>";
         c.addEventListener("click", function (e) {
             var b = e.target.closest && e.target.closest("button[data-l]"); if (!b) return;
             setLayer(b.getAttribute("data-l"), !b.classList.contains("on"));
