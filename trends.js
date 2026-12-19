@@ -255,7 +255,7 @@
        - 닫혀 있으면: 그 나라 1~10위를 펼침
        - 펼쳐 있고 다른 나라: 펼친 채 그 나라로
        - 펼쳐 있고 보고 있는 나라: "급상승"에 마우스를 올려 저절로 열린 것이면 닫지 않고 그대로, 그 외(단추·▾로 연 것)는 닫힘 */
-    var ROLL_OPEN_MS = 0;   // 2026-12-10: 검색어에 마우스를 두고 펼쳐지기까지 (12-12 18:3x: 1초 → 바로, 사용자 요청)
+    var ROLL_OPEN_MS = 0;   // (2026-12-19부터 안 씀 — 검색어에 마우스 올려 펼치기 없앰)
     var openBy = "";   // "hover" = 급상승에 마우스를 올려 저절로 열림, "btn" = 단추·▾·이름표를 눌러 엶
     if (geoBox) geoBox.addEventListener("click", function (e) {
         var b = e.target.closest("button[data-geo]");
@@ -398,10 +398,8 @@
            지금 보이는 나라 목록 그대로 펼침. 검색어를 누르면 펼치지 않고 바로 검색 페이지로(원래대로). KR·US·JP 단추는 올려도 안 열림 */
         var roll = bar.querySelector(".tr-roll"), rollTimer = null;
         if (roll) {
-            roll.addEventListener("mouseenter", function () {
-                clearTimeout(rollTimer);
-                if (panel.hidden) rollTimer = setTimeout(function () { if (panel.hidden) { setOpen(true); openBy = "hover"; } }, ROLL_OPEN_MS);
-            });
+            /* 2026-12-19 22:5x: 굴러가는 검색어 위를 마우스가 지나가도 1~10위를 펼치지 않음 (아래 뉴스 칸이 가려져서, 사용자 요청).
+               펼치기: "급상승"에 마우스 올림·누름, 나라 단추·▾ 누름 (그대로). 검색어를 누르면 검색 페이지 */
             roll.addEventListener("mouseleave", function () { clearTimeout(rollTimer); });
             roll.addEventListener("click", function () { clearTimeout(rollTimer); });
         }
