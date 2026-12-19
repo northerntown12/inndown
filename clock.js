@@ -165,9 +165,21 @@ window.T = window.T || function (ko) { return ko; };   /* lang.js가 없어도 �
        그림처럼 진한 파랑, 작은 시계에서도 뚜렷하게 굵게 */
     var SEC_C = "#1747b5";
     var secHand = el("g", { filter: "url(#dcHandShadow)" }, anaSvg);
-    el("polygon", { points: [CX - 3.2, CY + 62, CX + 3.2, CY + 62, CX + 2.2, CY - 196, CX - 2.2, CY - 196].join(" "), fill: SEC_C, stroke: "#0f327f", "stroke-width": 0.8, "stroke-linejoin": "round" }, secHand);
-    el("rect", { x: CX - 5.5, y: CY + 26, width: 11, height: 40, rx: 4, fill: SEC_C, stroke: "#0f327f", "stroke-width": 0.8 }, secHand);
-    el("circle", { cx: CX, cy: CY, r: 10, fill: SEC_C, stroke: "#c9ced5", "stroke-width": 1.8 }, anaSvg);
+    var secParts = [   // 2026-12-19: 낮(9시~15시 전)엔 연두, 그 밖엔 파랑 — update()에서 바꿈
+        el("polygon", { points: [CX - 3.2, CY + 62, CX + 3.2, CY + 62, CX + 2.2, CY - 196, CX - 2.2, CY - 196].join(" "), fill: SEC_C, stroke: "#0f327f", "stroke-width": 0.8, "stroke-linejoin": "round" }, secHand),
+        el("rect", { x: CX - 5.5, y: CY + 26, width: 11, height: 40, rx: 4, fill: SEC_C, stroke: "#0f327f", "stroke-width": 0.8 }, secHand)
+    ];
+    var secCap = el("circle", { cx: CX, cy: CY, r: 10, fill: SEC_C, stroke: "#c9ced5", "stroke-width": 1.8 }, anaSvg);
+    var SEC_DAY = "#7cfc00", SEC_DAY_LINE = "#3f6212", secDay = null;   // 23:1x 라임 연두 (사용자 선택 E)
+    var SEC_TEST_DAY = "2026-12-19";   // 시험: 이날은 오후 3시 뒤(자정까지)도 라임 — 다음 날부터는 저절로 9시~15시만
+    function secColor(h24, now) {
+        var ymd = now ? now.getFullYear() + "-" + ("0" + (now.getMonth() + 1)).slice(-2) + "-" + ("0" + now.getDate()).slice(-2) : "";
+        var day = (h24 >= 9 && h24 < 15) || (ymd === SEC_TEST_DAY && h24 >= 9);
+        if (day === secDay) return;
+        secDay = day;
+        secParts.forEach(function (p) { p.setAttribute("fill", day ? SEC_DAY : SEC_C); p.setAttribute("stroke", day ? SEC_DAY_LINE : "#0f327f"); });
+        secCap.setAttribute("fill", day ? SEC_DAY : SEC_C);
+    }
     el("circle", { cx: CX, cy: CY, r: 2.6, fill: "#e3e9f5" }, anaSvg);
 
     /* ---------- 디지털 판 (그림의 검은 유리 화면 + 하늘색 숫자) ---------- */
@@ -508,6 +520,7 @@ window.T = window.T || function (ko) { return ko; };   /* lang.js가 없어도 �
         hourHand.setAttribute("transform", "rotate(" + ((h24 % 12) * 30 + m * 0.5) + " " + CX + " " + CY + ")");
         minHand.setAttribute("transform", "rotate(" + (m * 6 + s * 0.1) + " " + CX + " " + CY + ")");
         secHand.setAttribute("transform", "rotate(" + s * 6 + " " + CX + " " + CY + ")");
+        secColor(h24, now);
         dateWin.textContent = now.getDate();
 
         timeTxt.textContent = h12 + ":" + (m < 10 ? "0" : "") + m + ":" + (s < 10 ? "0" : "") + s;
