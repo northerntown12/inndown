@@ -15,7 +15,11 @@ window.T = window.T || function (ko) { return ko; };   /* lang.js가 없어도 �
     const PICS = [
         { id: "balloons", src: "puzzle-img/balloons.svg", ko: "열기구 언덕", en: "Balloon hills", a: 4 / 3 },
         { id: "village", src: "puzzle-img/village.svg", ko: "바닷가 마을", en: "Seaside village", a: 4 / 3 },
-        { id: "winter", src: "puzzle-img/winter.svg", ko: "눈 오는 마을", en: "Snowy village", a: 4 / 3 }
+        { id: "winter", src: "puzzle-img/winter.svg", ko: "눈 오는 마을", en: "Snowy village", a: 4 / 3 },
+        /* 2026-12-20 사용자: 중간 1장 + 아주 복잡한 2장 더함 */
+        { id: "tulips", src: "puzzle-img/tulips.svg", ko: "튤립 풍차", en: "Tulip windmill", a: 4 / 3 },
+        { id: "reef", src: "puzzle-img/reef.svg", ko: "바닷속 산호초", en: "Coral reef", a: 4 / 3 },
+        { id: "candy", src: "puzzle-img/candy.svg", ko: "사탕 가게", en: "Candy shop", a: 4 / 3 }
     ];   /* 2026-12-08 사용자: 그림은 이 3장만 (사진 3장 뺌). 그림을 더하려면 여기에 한 줄 (a = 가로÷세로, 4/3 또는 3/4) */
     const SIZES = [
         { n: 12, ko: "쉬움", en: "Easy", land: [4, 3], port: [3, 4] },
@@ -367,7 +371,8 @@ window.T = window.T || function (ko) { return ko; };   /* lang.js가 없어도 �
         $("pDoneTitle").textContent = T("완성! 🎉", "Complete! 🎉");
         $("pDoneSub").innerHTML = (EN ? pic.en : pic.ko) + " · " + game.n + T("조각", " pieces") + " · " + T("걸린 시간 ", "Time ") + "<b>" + fmtTime(game.t) + "</b>" +
             (isBest && prev ? T(" · 최고 기록!", " · New best!") : (prev && game.pic !== "own" ? T(" · 최고 ", " · Best ") + fmtTime(prev) : ""));
-        $("pDone").hidden = false;
+        $("pDone").hidden = false; $("pAfter").hidden = true;
+        playBtns(false);
         store(STATE_KEY, null);
         paintRecord();
     }
@@ -387,6 +392,9 @@ window.T = window.T || function (ko) { return ko; };   /* lang.js가 없어도 �
         setTimeout(() => { box.innerHTML = ""; }, 4200);
     }
 
+    /* 2026-12-20: 다 맞춘 뒤엔 정리하기·밑그림·그림 보기가 할 일이 없어서 흐리게(못 누름), 새로 시작하면 다시 켬 */
+    function playBtns(on) { ["pTidy", "pGhostBtn", "pPeekBtn"].forEach(id => { const b = $(id); if (b) b.disabled = !on; }); }
+
     /* ---------- 새 퍼즐 / 이어서 ---------- */
     function loadImage(pic) {
         return new Promise((res, rej) => {
@@ -404,7 +412,8 @@ window.T = window.T || function (ko) { return ko; };   /* lang.js가 없어도 �
         const pic = picById(picId);
         if (!pic) return;
         stopTimer();
-        $("pDone").hidden = true; $("pConfetti").innerHTML = ""; peek.classList.remove("keep", "show");
+        $("pDone").hidden = true; $("pAfter").hidden = true; $("pConfetti").innerHTML = "";
+        playBtns(true); peek.classList.remove("keep", "show");
         try { srcImg = await loadImage(pic); } catch (e) { $("pHint").textContent = T("그림을 불러오지 못했어요. 잠시 뒤 다시 해 보세요.", "Couldn't load the picture. Please try again."); return; }
         const sz = sizeOf(n), [cols, rows] = pic.a >= 1 ? sz.land : sz.port;
         if (saved) game = saved;
@@ -446,6 +455,7 @@ window.T = window.T || function (ko) { return ko; };   /* lang.js가 없어도 �
             layout(); if (L.phone) slots(game.pieces.filter(p => !p.done).length);
             game.pieces.forEach(p => { if (!p.done) clampPiece(p); }); renderPieces();
             if (peek.classList.contains("keep")) showPeek(true);
+            if (!$("pAfter").hidden) placeAfter();
         }, 180);
     });
 
@@ -533,6 +543,25 @@ window.T = window.T || function (ko) { return ko; };   /* lang.js가 없어도 �
     });
     $("pAgain").addEventListener("click", function () { sndClick(); begin(game.pic, game.n, null); });
     $("pOther").addEventListener("click", function () { sndClick(); openPick(); });
+    /* 2026-12-20: 판 보기 — 완성 창을 내리고 맞춘 그림 전체를 봄. 그림 바로 아래(자리가 없으면 그림 아래쪽 안)에 작은 단추 줄:
+       결과 보기(완성 창 다시) · 다시 하기(같은 그림·같은 조각 수) · 다른 그림(그림 고르기) */
+    function placeAfter() {
+        const bar = $("pAfter");
+        if (!L) return;
+        const h = bar.offsetHeight || 52, below = L.by + L.bh + 10;
+        bar.style.top = (below + h <= stage.clientHeight - 4 ? below : Math.max(4, L.by + L.bh - h - 10)) + "px";
+    }
+    function viewBoard(on) {
+        if (!game || !game.finished) return;
+        $("pDone").hidden = on; $("pAfter").hidden = !on;
+        $("pConfetti").innerHTML = "";
+        if (on) { placeAfter(); $("pAfterRes").focus({ preventScroll: true }); }
+        else $("pView").focus({ preventScroll: true });
+    }
+    $("pView").addEventListener("click", function () { sndClick(); viewBoard(true); });
+    $("pAfterRes").addEventListener("click", function () { sndClick(); viewBoard(false); });
+    $("pAfterAgain").addEventListener("click", function () { sndClick(); begin(game.pic, game.n, null); });
+    $("pAfterOther").addEventListener("click", function () { sndClick(); openPick(); });
     const mBtn = $("pSound");
     function paintMute() {
         mBtn.classList.toggle("muted", muted);

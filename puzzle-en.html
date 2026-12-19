@@ -25,7 +25,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Chewy&family=Noto+Sans+KR:wght@400;600;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="puzzle.css?v=1">
+    <link rel="stylesheet" href="puzzle.css?v=2">
 </head>
 <body>
     <header class="p-top">
@@ -67,10 +67,17 @@
                     <h2 id="pDoneTitle">Complete! 🎉</h2>
                     <p id="pDoneSub"></p>
                     <div class="p-pick-btns">
-                        <button type="button" class="p-btn" id="pAgain">Same picture again</button>
+                        <button type="button" class="p-btn" id="pView">🖼 View board</button>
+                        <button type="button" class="p-btn" id="pAgain">Play again</button>
                         <button type="button" class="p-btn p-primary" id="pOther">Another picture</button>
                     </div>
                 </div>
+            </div>
+            <!-- 판 보기 중: 완성 그림 아래 작은 단추 줄 (2026-12-20) -->
+            <div class="p-after" id="pAfter" hidden>
+                <button type="button" class="p-btn" id="pAfterRes">Results</button>
+                <button type="button" class="p-btn" id="pAfterAgain">↺ Play again</button>
+                <button type="button" class="p-btn p-primary" id="pAfterOther">Another picture</button>
             </div>
         </section>
         <p class="p-hint" id="pHint">Drag a piece near its spot and it snaps in.</p>
@@ -119,13 +126,13 @@
                 <dt>Where does my photo go?</dt>
                 <dd>Nowhere. It is cut into pieces right in your browser and never uploaded.</dd>
                 <dt>Who made the pictures?</dt>
-                <dd>The balloon hills, seaside village and snowy village pictures were all drawn especially for this game.</dd>
+                <dd>The balloon hills, seaside village, snowy village, tulip windmill, coral reef and candy shop pictures were all drawn especially for this game.</dd>
             </dl>
         </div>
     </section>
 
     <footer class="p-foot">Copyright © 2026 WowEzBox<img src="apple-touch-icon.png" alt="" aria-hidden="true" width="15" height="15" style="width:15px;height:15px;margin-left:4px;vertical-align:-2px;border-radius:3px">. All rights reserved.</footer>
 
-    <script src="puzzle.js?v=1"></script>
+    <script src="puzzle.js?v=4"></script>
 </body>
 </html>

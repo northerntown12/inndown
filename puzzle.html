@@ -25,7 +25,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Chewy&family=Noto+Sans+KR:wght@400;600;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="puzzle.css?v=1">
+    <link rel="stylesheet" href="puzzle.css?v=2">
 </head>
 <body>
     <header class="p-top">
@@ -67,10 +67,17 @@
                     <h2 id="pDoneTitle">완성! 🎉</h2>
                     <p id="pDoneSub"></p>
                     <div class="p-pick-btns">
-                        <button type="button" class="p-btn" id="pAgain">같은 그림 다시</button>
+                        <button type="button" class="p-btn" id="pView">🖼 판 보기</button>
+                        <button type="button" class="p-btn" id="pAgain">다시 하기</button>
                         <button type="button" class="p-btn p-primary" id="pOther">다른 그림</button>
                     </div>
                 </div>
+            </div>
+            <!-- 판 보기 중: 완성 그림 아래 작은 단추 줄 (2026-12-20) -->
+            <div class="p-after" id="pAfter" hidden>
+                <button type="button" class="p-btn" id="pAfterRes">결과 보기</button>
+                <button type="button" class="p-btn" id="pAfterAgain">↺ 다시 하기</button>
+                <button type="button" class="p-btn p-primary" id="pAfterOther">다른 그림</button>
             </div>
         </section>
         <p class="p-hint" id="pHint">조각을 끌어 제자리 가까이 놓으면 착 붙어요.</p>
@@ -119,13 +126,13 @@
                 <dt>내 사진은 어디로 가나요?</dt>
                 <dd>어디로도 보내지 않아요. 고른 사진은 이 브라우저 안에서만 조각으로 잘라 써요.</dd>
                 <dt>그림은 누가 그렸나요?</dt>
-                <dd>열기구 언덕·바닷가 마을·눈 오는 마을 그림은 모두 이 게임을 위해 새로 그린 거예요.</dd>
+                <dd>열기구 언덕·바닷가 마을·눈 오는 마을·튤립 풍차·바닷속 산호초·사탕 가게 그림은 모두 이 게임을 위해 새로 그린 거예요.</dd>
             </dl>
         </div>
     </section>
 
     <footer class="p-foot">Copyright © 2026 WowEzBox<img src="apple-touch-icon.png" alt="" aria-hidden="true" width="15" height="15" style="width:15px;height:15px;margin-left:4px;vertical-align:-2px;border-radius:3px">. All rights reserved.</footer>
 
-    <script src="puzzle.js?v=1"></script>
+    <script src="puzzle.js?v=4"></script>
 </body>
 </html>

@@ -228,3 +228,18 @@ button { font: inherit; }
 @media (prefers-reduced-motion: reduce) {
     *, *::before, *::after { animation: none !important; transition: none !important; }
 }
+
+/* 2026-12-20: 완성 뒤 "판 보기" — 완성 창을 내리고 그림 아래 작은 단추 줄 */
+.p-after {
+    position: absolute; z-index: 9400; left: 50%; transform: translateX(-50%);
+    display: flex; gap: 8px; flex-wrap: wrap; justify-content: center;
+    padding: 8px 10px; border-radius: 14px;
+    background: rgba(255, 253, 246, 0.94); border: 2px solid var(--p-gold);
+    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.22);
+    animation: pAfterIn 0.25s ease-out;
+    width: max-content; max-width: calc(100% - 16px);
+}
+.p-after .p-btn { white-space: nowrap; }
+.p-after[hidden] { display: none; }
+@keyframes pAfterIn { from { opacity: 0; transform: translate(-50%, 8px); } to { opacity: 1; transform: translate(-50%, 0); } }
+.p-done-card .p-pick-btns .p-btn { white-space: nowrap; }
