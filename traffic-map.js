@@ -243,6 +243,7 @@
         ".tm-ev svg { width: 24px; height: 22px; display: block; }",
         ".tm-ra { width: 22px; height: 22px; border-radius: 50%; background: #1d4f91; border: 2px solid #fff; box-shadow: 0 1px 3px rgba(0,0,0,.35); display: flex; align-items: center; justify-content: center; cursor: pointer; z-index: 1; box-sizing: border-box; }",
         ".tm-ra svg { width: 12px; height: 12px; display: block; }",
+        ".tm-modal .maplibregl-popup { z-index: 6; }",   /* 21:2x 말풍선이 다른 휴게소·돌발 아이콘보다 위에 (아이콘에 가려지지 않게) */
         /* 20:5x: 전체 보기·노선을 막 고른 화면에선 숨기고, 사용자가 직접 확대(줌 8 이상)했을 때만 보임 */
         ".tm-map.lay-hide .tm-ev, .tm-map.lay-hide .tm-ra { display: none; }",
         ".tm-map.ev-off .tm-ev, .tm-map.ra-off .tm-ra { display: none; }",
@@ -670,8 +671,10 @@
     function layers() { try { var v = JSON.parse(localStorage.getItem(LAY_KEY) || "{}"); return { ev: v.ev !== false, ra: v.ra !== false }; } catch (e) { return { ev: true, ra: true }; } }
     function setLayer(k, on) {
         var v = layers(); v[k] = on; try { localStorage.setItem(LAY_KEY, JSON.stringify(v)); } catch (e) {}
+        if (!on) iconPops(k === "ev" ? evMarks : raMarks);   // 21:3x 끈 쪽 말풍선도 닫기
         layerClass();
     }
+    function iconPops(list) { list.forEach(function (m) { var p = m.getPopup && m.getPopup(); if (p && p.isOpen()) p.remove(); }); }
     function layerClass() {
         if (!map) return; var v = layers(), box = map.getContainer();
         box.classList.toggle("ev-off", !v.ev); box.classList.toggle("ra-off", !v.ra);
@@ -684,7 +687,9 @@
     function drawEvents() {
         evMarks.forEach(function (m) { m.remove(); }); evMarks = [];
         if (!map || !D || !D.ev) return;
+        var seen = {};
         D.ev.forEach(function (e) {
+            var key = e[0] + "|" + e[1] + "|" + e[2]; if (seen[key]) return; seen[key] = 1;   // 21:3x 같은 자리·같은 종류는 하나만 (글자 띄어쓰기만 다른 것이 겹쳐 쌓이던 것)
             var el = document.createElement("div"); el.className = "tm-ev"; el.innerHTML = evSvg(e[0]);
             el.setAttribute("title", (EV_NAME[e[0]] || "") + " · " + roadName(e[3]));
             var html = '<div class="tm-ip"><b>' + esc(EV_NAME[e[0]] || "알림") + "</b> · " + esc(roadName(e[3])) + (e[4] ? " " + esc(e[4]) : "") +
@@ -710,7 +715,9 @@
     var userZoomed = false, LAY_ZOOM = 8;
     function restVis() {   // 2026-12-19 20:5x: 사용자가 직접 확대했고(버튼·휠·두 손가락·더블클릭) 줌 8 이상일 때만 휴게소·돌발상황 보임
         if (!map) return;
-        map.getContainer().classList.toggle("lay-hide", !(userZoomed && map.getZoom() >= LAY_ZOOM));
+        var hide = !(userZoomed && map.getZoom() >= LAY_ZOOM);
+        map.getContainer().classList.toggle("lay-hide", hide);
+        if (hide) { iconPops(evMarks); iconPops(raMarks); }   // 21:3x 아이콘이 숨으면 그 말풍선도 닫기
     }
     function layReset() { userZoomed = false; restVis(); }   // 전체 보기·노선 고르기·처음 위치·정체 구간 보기 때 다시 숨김
     function loadRest() {
