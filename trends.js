@@ -400,6 +400,8 @@
         if (roll) {
             /* 2026-12-19 22:5x: 굴러가는 검색어 위를 마우스가 지나가도 1~10위를 펼치지 않음 (아래 뉴스 칸이 가려져서, 사용자 요청).
                펼치기: "급상승"에 마우스 올림·누름, 나라 단추·▾ 누름 (그대로). 검색어를 누르면 검색 페이지 */
+            /* 23:0x: "급상승"에 마우스를 올려 저절로 열린 1~10위는, 마우스가 굴러가는 검색어로 지나가는 순간 바로 닫힘 (단추·▾로 연 것은 그대로) */
+            roll.addEventListener("mouseenter", function () { if (!panel.hidden && openBy === "hover") setOpen(false); });
             roll.addEventListener("mouseleave", function () { clearTimeout(rollTimer); });
             roll.addEventListener("click", function () { clearTimeout(rollTimer); });
         }
