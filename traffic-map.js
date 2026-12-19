@@ -243,8 +243,9 @@
         ".tm-ev svg { width: 24px; height: 22px; display: block; }",
         ".tm-ra { width: 22px; height: 22px; border-radius: 50%; background: #1d4f91; border: 2px solid #fff; box-shadow: 0 1px 3px rgba(0,0,0,.35); display: flex; align-items: center; justify-content: center; cursor: pointer; z-index: 1; box-sizing: border-box; }",
         ".tm-ra svg { width: 12px; height: 12px; display: block; }",
-        ".tm-map.ra-low .tm-ra { display: none; } .tm-map.ra-low .tm-ra.sel { display: flex; }",
-        ".tm-map.ev-off .tm-ev, .tm-map.ra-off .tm-ra, .tm-map.ra-off .tm-ra.sel { display: none; }",
+        /* 20:5x: 전체 보기·노선을 막 고른 화면에선 숨기고, 사용자가 직접 확대(줌 8 이상)했을 때만 보임 */
+        ".tm-map.lay-hide .tm-ev, .tm-map.lay-hide .tm-ra { display: none; }",
+        ".tm-map.ev-off .tm-ev, .tm-map.ra-off .tm-ra { display: none; }",
         ".tm-lay { display: flex; flex-direction: column; gap: 4px; }",
         ".tm-lay button { display: flex; align-items: center; gap: 5px; border: 1px solid #d5dde7; background: rgba(255,255,255,.96); border-radius: 8px; padding: 4px 8px 4px 6px; font: 700 12px 'Noto Sans KR','Malgun Gothic',sans-serif; color: #1f2a37; cursor: pointer; box-shadow: 0 1px 4px rgba(0,0,0,.12); }",
         ".tm-lay button .ck { width: 13px; height: 13px; border-radius: 3px; border: 1.5px solid #9aa6b5; display: inline-flex; align-items: center; justify-content: center; font-size: 10px; line-height: 1; color: #fff; }",
@@ -514,7 +515,7 @@
         jamPopFor = null; if (map) map.off("movestart", jamStop);
         jamDots(true);
         drawList(); drawSel(); drawMini(); hoverBar("");
-        restVis();   // 2026-12-19: 고른 노선의 휴게소는 덜 확대해도 보이게
+        layReset();   // 2026-12-19 20:5x: 노선 고르기·전체 보기 땐 휴게소·돌발상황 숨김 (직접 확대하면 보임)
         if (map && map.loaded()) drawShields();
         if (!map || !map.getLayer("trf-line")) return;
         var op = sel ? ["case", ["==", ["get", "c"], sel], 1, solo ? 0 : 0.18] : 1;
@@ -622,6 +623,7 @@
     function goHome() {   // 처음 위치: 전체 보기면 처음 전국 화면, 노선을 보는 중이면 그 노선을 처음 보여 준 화면
         if (!map) return;
         if (popup) { popup.remove(); popup = null; }
+        layReset();
         if (sel && R[sel]) {
             var b = new maplibregl.LngLatBounds();
             R[sel].segs.forEach(function (i) { lineOf(D.s[i]).forEach(function (p) { b.extend(p); }); });
@@ -693,7 +695,7 @@
         raMarks.forEach(function (m) { m.remove(); }); raMarks = [];
         if (!map || !restData) return;
         restData.forEach(function (r) {
-            var el = document.createElement("div"); el.className = "tm-ra" + (sel && r[3] === sel ? " sel" : ""); el.innerHTML = FORK_SVG;
+            var el = document.createElement("div"); el.className = "tm-ra"; el.innerHTML = FORK_SVG;
             el.setAttribute("data-c", r[3]); el.setAttribute("title", r[0]);
             var html = '<div class="tm-ip"><b>' + esc(r[0]) + '</b><br><span class="sub">' + esc(roadName(r[4])) + "</span>" +
                 (r[5] || r[6] ? "<table><tr><td>휘발유</td><td class=\"pr\">" + esc(r[5] || "-") + "</td></tr><tr><td>경유</td><td class=\"pr\">" + esc(r[6] || "-") + "</td></tr>" +
@@ -703,11 +705,12 @@
         });
         restVis();
     }
-    function restVis() {
-        if (!map) return; var z = map.getZoom(), box = map.getContainer();
-        box.classList.toggle("ra-low", z < (8.5));
-        raMarks.forEach(function (m) { var el = m.getElement(); el.classList.toggle("sel", !!sel && el.getAttribute("data-c") === sel && z >= 6.5); });
+    var userZoomed = false, LAY_ZOOM = 8;
+    function restVis() {   // 2026-12-19 20:5x: 사용자가 직접 확대했고(버튼·휠·두 손가락·더블클릭) 줌 8 이상일 때만 휴게소·돌발상황 보임
+        if (!map) return;
+        map.getContainer().classList.toggle("lay-hide", !(userZoomed && map.getZoom() >= LAY_ZOOM));
     }
+    function layReset() { userZoomed = false; restVis(); }   // 전체 보기·노선 고르기·처음 위치·정체 구간 보기 때 다시 숨김
     function loadRest() {
         if (restData) { drawRest(); return; }
         fetch(REST_URL, { cache: "default" }).then(function (r) { return r.ok ? r.json() : Promise.reject(r.status); })
@@ -883,7 +886,7 @@
                 var c = map.getLayer("trf-line") ? roadAt(e.point) : "";
                 if (!c || !R[c]) {   // 빈 곳: 기본 더블클릭 확대와 같게 (Shift면 축소)
                     var oe = e.originalEvent || {};
-                    map.easeTo({ zoom: map.getZoom() + (oe.shiftKey ? -1 : 1), around: e.lngLat, duration: 300 });
+                    map.easeTo({ zoom: map.getZoom() + (oe.shiftKey ? -1 : 1), around: e.lngLat, duration: 300 }, { originalEvent: oe });
                     return;
                 }
                 if (popup) { popup.remove(); popup = null; }
@@ -898,7 +901,7 @@
                 try { koreanLabels(); } catch (e) {}
                 addTraffic();
                 drawShields();
-                try { map.addControl(new LayerControl(), "top-left"); layerClass(); drawEvents(); loadRest(); map.on("zoom", restVis); } catch (e) {}   // 2026-12-19 돌발상황·휴게소
+                try { map.addControl(new LayerControl(), "top-left"); layerClass(); drawEvents(); loadRest(); var z0 = map.getZoom(); map.on("zoomstart", function () { z0 = map.getZoom(); }); map.on("zoom", function (e) { if (e && e.originalEvent && map.getZoom() > z0) userZoomed = true; restVis(); }); restVis(); } catch (e) {}   // 2026-12-19 돌발상황·휴게소
                 var lastZ = map.getZoom();
                 map.on("zoom", function () { var z = map.getZoom(); shields.forEach(function (m) { m.getElement().style.display = z >= SH_HIDE ? "none" : ""; }); });
                 map.on("zoomend", function () { var z = map.getZoom(); if ((z < 6.6) !== (lastZ < 6.6)) drawShields(); lastZ = z; });
