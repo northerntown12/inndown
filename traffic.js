@@ -165,7 +165,7 @@
         '<div class="trf-foot"><span><span class="trf-ftime"></span>5분마다 새로 고침</span><a href="https://data.ex.co.kr/" target="_blank" rel="noopener noreferrer">출처: 한국도로공사</a></div>';
     square.appendChild(panel);
 
-    var timer = null, lastData = null, lastAt = 0;
+    var timer = null, lateTimer = null, LATE_POLL = 60 * 1000, lastData = null, lastAt = 0;
     function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
 
     /* ---------- 지도 그리기 ----------
@@ -254,6 +254,7 @@
         var m = Math.floor((Date.now() - t) / 60000);
         return m >= LATE_MIN && m < 60 * 24 * 3 ? m : 0;
     }
+    function isLate(d) { return !!(d && (d.stale || d.thin || lateMin(d))); }
     function lateText(m) { return m >= 60 ? Math.floor(m / 60) + "시간 " + (m % 60 ? (m % 60) + "분 " : "") : m + "분 "; }
     /* 2026-12-16: 도로공사 데이터가 비정상일 때 안내 (Worker가 stale·thin 표시를 붙여 보내요) */
     function warnHTML(d, big) {
@@ -331,7 +332,8 @@
     }
     function load(force) {
         if (!WORKER) { fail(); return; }
-        if (!force && lastData && Date.now() - lastAt < REFRESH - 5000) { render(lastData); return; }
+        /* 22:5x: 늦거나(lateMin) 비정상(stale·thin) 자료면 기억해 둔 것을 쓰지 않고 바로 새로 받아요 */
+        if (!force && lastData && !isLate(lastData) && Date.now() - lastAt < REFRESH - 5000) { render(lastData); return; }
         fetch(WORKER, { cache: "no-store" }).then(function (r) { return r.ok ? r.json() : Promise.reject(r.status); })
             .then(function (d) { if (!d || !d.s) throw 0; onlyMapped(d); lastData = d; lastAt = Date.now(); render(d); if (modal) drawBig(); if (window.TrafficMap && window.TrafficMap.isOpen()) window.TrafficMap.update(d); })
             .catch(fail);
@@ -342,7 +344,7 @@
     var TOUCH = !!(window.matchMedia && window.matchMedia("(hover: none) and (pointer: coarse)").matches);
     /* 2026-12-16: 새 큰 지도 (OpenFreeMap 바탕 + 실제 도로 모양) — 처음 필요할 때만 불러와요
        traffic-geo.js = 도로 모양(약 140KB), traffic-map.js = 큰 지도. 불러오기에 실패하면 아래 예전 SVG 큰 지도로 열려요 */
-    var GEO_JS = "traffic-geo.js?v=3", MAP_JS = "traffic-map.js?v=38";
+    var GEO_JS = "traffic-geo.js?v=3", MAP_JS = "traffic-map.js?v=40";
     function loadJS(src) {
         return new Promise(function (ok, no) {
             var el = document.querySelector('script[data-trf="' + src + '"]');
@@ -364,6 +366,7 @@
         if (!lastData || bigOpen()) return;
         clearTimeout(idleT);
         loadGeo();
+        if (isLate(lastData) || Date.now() - lastAt > REFRESH) load(true);   // 22:5x 늦은·오래된 자료면 열면서 새로 받기 (오면 큰 지도도 바뀜)
         (geoReady || Promise.reject()).then(function () {
             if (!window.TrafficMap) throw 0;
             return window.TrafficMap.open(lastData, { onClose: armIdle });
@@ -511,8 +514,12 @@
         var head = panel.querySelector(".trf-head");
         if (trf && head) head.insertBefore(tabs, head.querySelector(".trf-big"));
         else if (tabs.parentNode !== square) square.appendChild(tabs);
-        clearInterval(timer);
-        if (trf) { load(); loadGeo(); timer = setInterval(function () { if (!document.hidden) load(true); }, REFRESH); }
+        clearInterval(timer); clearInterval(lateTimer);
+        if (trf) {
+            load(); loadGeo(); timer = setInterval(function () { if (!document.hidden) load(true); }, REFRESH);
+            /* 22:5x: 도로공사 정보가 늦어지는 동안은 1분마다 다시 확인 → 새 정보가 오면 바로(작은 칸·큰 지도 모두) 바뀜 */
+            lateTimer = setInterval(function () { if (!document.hidden && isLate(lastData)) load(true); }, LATE_POLL);
+        }
         try { sessionStorage.setItem("wxTab.v1", which); } catch (e) {}
         if (trf) armIdle(); else clearTimeout(idleT);
     }

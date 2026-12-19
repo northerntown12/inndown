@@ -245,7 +245,7 @@
         ".tm-ra svg { width: 12px; height: 12px; display: block; }",
         ".tm-modal .maplibregl-popup { z-index: 6; }",   /* 21:2x 말풍선이 다른 휴게소·돌발 아이콘보다 위에 (아이콘에 가려지지 않게) */
         /* 20:5x: 전체 보기·노선을 막 고른 화면에선 숨기고, 사용자가 직접 확대(줌 8 이상)했을 때만 보임 */
-        ".tm-map.lay-hide .tm-ev, .tm-map.lay-hide .tm-ra { display: none; }",
+        ".tm-map.ev-hide .tm-ev, .tm-map.ra-hide .tm-ra { display: none; }",   /* 22:4x 사고·공사·날씨는 줌 7부터, 휴게소는 8부터 */
         ".tm-map.ev-off .tm-ev, .tm-map.ra-off .tm-ra { display: none; }",
         ".tm-lay { display: flex; flex-direction: column; gap: 4px; }",
         ".tm-lay button { display: flex; align-items: center; gap: 5px; border: 1px solid #d5dde7; background: rgba(255,255,255,.96); border-radius: 8px; padding: 4px 8px 4px 6px; font: 700 12px 'Noto Sans KR','Malgun Gothic',sans-serif; color: #1f2a37; cursor: pointer; box-shadow: 0 1px 4px rgba(0,0,0,.12); }",
@@ -658,7 +658,7 @@
     var EV_NAME = { acc: "사고", brk: "고장차", jam: "정체", ped: "보행자", work: "작업", wx: "날씨 주의" };
     function triSvg(c, t) { return '<svg viewBox="0 0 24 22"><path d="M12 1.5 23 20.5H1z" fill="' + c + '" stroke="#fff" stroke-width="1.6" stroke-linejoin="round"/><text x="12" y="17.6" text-anchor="middle" font-size="11" font-weight="900" fill="#fff" font-family="Arial,sans-serif">' + t + "</text></svg>"; }
     var CONE_SVG = '<svg viewBox="0 0 24 22"><path d="M12 1.5 23 20.5H1z" fill="#f59e0b" stroke="#fff" stroke-width="1.6" stroke-linejoin="round"/><path d="M9.2 9.5h5.6l2.2 7H7z" fill="#fff"/><path d="M8.2 13h7.6" stroke="#f59e0b" stroke-width="1.6"/></svg>';
-    var WX_SVG = '<svg viewBox="0 0 24 22"><circle cx="12" cy="11" r="10" fill="#2563eb" stroke="#fff" stroke-width="1.6"/><path d="M12 5.5c2.4 3.2 3.6 5.2 3.6 6.8a3.6 3.6 0 0 1-7.2 0c0-1.6 1.2-3.6 3.6-6.8z" fill="#fff"/></svg>';
+    var WX_SVG = '<svg viewBox="0 0 24 22"><circle cx="12" cy="11" r="10" fill="#2563eb" stroke="#fff" stroke-width="1.6"/><path d="M12 5.5c2.4 3.2 3.6 5.2 3.6 6.8a3.6 3.6 0 0 1-7.2 0c0-1.6 1.2-3.6 3.6-6.8z" fill="#fff"/></svg>';   // 날씨(비·눈·안개·강풍)
     var FORK_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round"><path d="M7 3v8M4.5 3v5a2.5 2.5 0 0 0 5 0V3M7 11v10M16.5 21V3c-2.2 1.5-3.2 4-3.2 7.5h3.2"/></svg>';
     function evSvg(k) {
         if (k === "acc") return triSvg("#e11d2e", "!");
@@ -666,7 +666,8 @@
         if (k === "jam") return triSvg("#e11d2e", "≋");
         if (k === "ped") return triSvg("#7c3aed", "!");
         if (k === "work") return CONE_SVG;
-        return WX_SVG;
+        if (k === "wx") return WX_SVG;
+        return triSvg("#f97316", "!");
     }
     function layers() { try { var v = JSON.parse(localStorage.getItem(LAY_KEY) || "{}"); return { ev: v.ev !== false, ra: v.ra !== false }; } catch (e) { return { ev: true, ra: true }; } }
     function setLayer(k, on) {
@@ -719,12 +720,12 @@
         });
         restVis();
     }
-    var userZoomed = false, LAY_ZOOM = 8;
+    var userZoomed = false, LAY_ZOOM = 8, EV_ZOOM = 7;   // 22:4x 폰은 처음 줌이 5.5쯤이라 사고·공사·날씨는 조금 덜 확대해도 보이게
     function restVis() {   // 2026-12-19 20:5x: 사용자가 직접 확대했고(버튼·휠·두 손가락·더블클릭) 줌 8 이상일 때만 휴게소·돌발상황 보임
         if (!map) return;
-        var hide = !(userZoomed && map.getZoom() >= LAY_ZOOM);
-        map.getContainer().classList.toggle("lay-hide", hide);
-        if (hide) { iconPops(evMarks); iconPops(raMarks); }   // 21:3x 아이콘이 숨으면 그 말풍선도 닫기
+        var z = map.getZoom(), evHide = !(userZoomed && z >= EV_ZOOM), raHide = !(userZoomed && z >= LAY_ZOOM), box = map.getContainer();
+        box.classList.toggle("ev-hide", evHide); box.classList.toggle("ra-hide", raHide);
+        if (evHide) iconPops(evMarks); if (raHide) iconPops(raMarks);   // 21:3x 아이콘이 숨으면 그 말풍선도 닫기
     }
     function layReset() { userZoomed = false; restVis(); }   // 전체 보기·노선 고르기·처음 위치·정체 구간 보기 때 다시 숨김
     function loadRest() {
