@@ -320,6 +320,7 @@
         try { if (hs() === 2) history.replaceState({ tm: 2, r: s[5] }, ""); else if (hs() === 1) history.pushState({ tm: 2, r: s[5] }, ""); } catch (e) {}   // 폰 뒤로가기 = 전체 보기로 (노선 고를 때와 같게)
         if (map.getLayer("trf-line")) select(s[5], false, true);   // 그 도로만 남기고 다른 도로는 숨김 (노선 고른 것과 같게 기점·종점 표시)
         curJam = k; drawSel();   // 2026-12-19: 누른 정체 구간 표시
+        jamDots(false);
         if (popup) { popup.remove(); popup = null; }
         var whole = new maplibregl.LngLatBounds();
         if (r && r.segs) r.segs.forEach(function (j) { lineOf(D.s[j]).forEach(function (p) { whole.extend(p); }); });
@@ -345,6 +346,7 @@
             popup = new maplibregl.Popup({ closeButton: true, maxWidth: narrow() ? "220px" : "260px", anchor: m.anchor, offset: m.offset, focusAfterOpen: false })
                 .setLngLat(map.unproject(m.at)).setHTML(html).addTo(map);
             var pp = popup;
+            pp.on("close", function () { if (popup === pp || !popup) jamDots(true); });
             requestAnimationFrame(function () { inView(pp); });
         }
         function zoomIn() {
@@ -356,6 +358,11 @@
             function () { setTimeout(function () { if (live()) zoomIn(); }, 900); });
     }
     var jamStop = function () {};
+    /* 2026-12-19 19:0x: 정체 구간으로 확대해 보는 동안은 빨간 점·속도 글씨를 숨김(도로·말풍선을 가려서). 말풍선을 닫거나 전체 보기·다른 노선으로 가면 다시 */
+    function jamDots(on) {
+        if (!map) return;
+        ["jam-dot", "jam-label"].forEach(function (id) { if (map.getLayer(id)) map.setLayoutProperty(id, "visibility", on ? "visible" : "none"); });
+    }
     function narrow() { return !!map && map.getContainer().clientWidth < 600; }
     /* 2026-12-18 20:1x: 말풍선이 지도 밖으로 잘리면(폰) 잘린 만큼 지도를 밀어서 다 보이게 */
     function inView(pp) {
@@ -483,6 +490,7 @@
         sel = code || "";
         if (popup) { popup.remove(); popup = null; }   // 2026-12-18 20:0x: 전체 보기·다른 노선으로 바꾸면 정체 말풍선도 닫기 (확대 중이던 것도 멈춤)
         jamPopFor = null; if (map) map.off("movestart", jamStop);
+        jamDots(true);
         drawList(); drawSel(); drawMini(); hoverBar("");
         if (map && map.loaded()) drawShields();
         if (!map || !map.getLayer("trf-line")) return;
