@@ -228,6 +228,8 @@
         "  .tm-list .tm-j { width: 100%; border-radius: 10px; padding: 6px 9px 6px 6px; } .tm-list .tm-none { width: 100%; }",
         "  .tm-tabs button { font-size: 12px; }",
         /* 17:0x: 탭 줄 오른쪽 끝 ▼ — 누르면 지도 만질 때처럼 한 줄로 접힘 */
+        /* 2026-12-19: 노선 고른 칸(전체 보기 옆)에도 같은 ▼ — 누르면 한 줄로 접힘 */
+        "  .tm-sel-h .tm-fold { display: inline-flex; flex: 0 0 30px; height: 25px; align-items: center; justify-content: center; border: 1px solid #cfd8e3; background: #fff; color: #1d4f91; border-radius: 6px; font-size: 12px; padding: 0; cursor: pointer; }",
         "  .tm-tabs .tm-fold { display: inline-flex; flex: 0 0 34px; align-items: center; justify-content: center; border: 1px solid #d5dde7; background: #fff; color: #1d4f91; border-radius: 8px; font-size: 13px; padding: 0; cursor: pointer; }",
         "  .tm-mini { align-items: center; gap: 9px; width: 100%; border: 0; background: #fff; padding: 9px 14px; font: 800 15px inherit; color: #1f2a37; cursor: pointer; text-align: left; }",
         "  .tm-mini .nm { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }",
@@ -456,7 +458,7 @@
         var r = R[sel], S = D.s;
         var jams = (D.c || []).filter(function (c) { return c[3] === sel; });
         box.innerHTML =
-            '<div class="tm-sel-h">' + shieldHTML(sel) + "<b>" + esc(r.name) + '</b><button type="button" class="tm-all">전체 보기</button></div>' +
+            '<div class="tm-sel-h">' + shieldHTML(sel) + "<b>" + esc(r.name) + '</b><button type="button" class="tm-all">전체 보기</button><button type="button" class="tm-fold" aria-label="목록 접기">▼</button></div>' +
             '<div class="tm-se">기점 <em>' + esc(r.from || "-") + "</em> → 종점 <em>" + esc(r.to || "-") + "</em>" + (r.km ? " · 약 " + r.km + "km" : "") + "</div>" +
             barHTML(r, "E") + barHTML(r, "S") +
             (tipOn() ? '<div class="tm-tip">👆 <b>막대의 구간</b>' + (jams.length ? '이나 <b>정체 구간</b>' : "") + '을 누르면 지도가 확대돼요<button type="button" class="tm-tipx" aria-label="안내 닫기">✕</button></div>' : "") +
