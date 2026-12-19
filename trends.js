@@ -262,6 +262,7 @@
        - 닫혀 있으면: 그 나라 1~10위를 펼침
        - 펼쳐 있고 다른 나라: 펼친 채 그 나라로
        - 펼쳐 있고 보고 있는 나라: "급상승"에 마우스를 올려 저절로 열린 것이면 닫지 않고 그대로, 그 외(단추·▾로 연 것)는 닫힘 */
+    var ROLL_CLOSE_MS = 700;   // 12-20: 급상승으로 저절로 열린 1~10위 — 마우스가 굴러가는 검색어로 지나가면 0.7초 뒤 닫힘
     var ROLL_OPEN_MS = 0;   // (2026-12-19부터 안 씀 — 검색어에 마우스 올려 펼치기 없앰)
     var openBy = "";   // "hover" = 급상승에 마우스를 올려 저절로 열림, "btn" = 단추·▾·이름표를 눌러 엶
     if (geoBox) geoBox.addEventListener("click", function (e) {
@@ -412,8 +413,17 @@
             /* 2026-12-19 22:5x: 굴러가는 검색어 위를 마우스가 지나가도 1~10위를 펼치지 않음 (아래 뉴스 칸이 가려져서, 사용자 요청).
                펼치기: "급상승"에 마우스 올림·누름, 나라 단추·▾ 누름 (그대로). 검색어를 누르면 검색 페이지 */
             /* 23:0x: "급상승"에 마우스를 올려 저절로 열린 1~10위는, 마우스가 굴러가는 검색어로 지나가는 순간 바로 닫힘 (단추·▾로 연 것은 그대로) */
-            roll.addEventListener("mouseenter", function () { if (!panel.hidden && openBy === "hover") setOpen(false); });
-            roll.addEventListener("mouseleave", function () { clearTimeout(rollTimer); });
+            /* 12-20 08:0x: 바로 닫지 않고 0.7초 뒤 닫힘 (ROLL_CLOSE_MS). 0.7초 안에 펼친 1~10위·급상승·▾로 옮기면 안 닫힘,
+               검색어를 누르면(뉴스 상자) 안 닫힘. 바깥으로 나가도 0.7초 뒤 닫힘 */
+            roll.addEventListener("mouseenter", function () {
+                clearTimeout(rollTimer);
+                if (panel.hidden || openBy !== "hover") return;
+                rollTimer = setTimeout(function () { if (!panel.hidden && openBy === "hover") setOpen(false); }, ROLL_CLOSE_MS);
+            });
+            roll.addEventListener("mouseleave", function (e) {
+                var to = e.relatedTarget;
+                if (to && (panel.contains(to) || btnLabel.contains(to) || btnMore.contains(to))) clearTimeout(rollTimer);
+            });
             roll.addEventListener("click", function () { clearTimeout(rollTimer); });
         }
     } else {
@@ -554,7 +564,18 @@
         }
         panel.classList.add("tr-has-news");
     }
+    /* 12-20 08:0x: 뉴스 상자가 열린 채 10초 동안 아무 움직임(마우스 움직임·누름·휠·터치·키)이 없으면 1~10위와 함께 닫힘 */
+    var NEWS_IDLE_MS = 10000, newsIdle = null;
+    function armNewsIdle() {
+        clearTimeout(newsIdle);
+        if (!newsQ) return;
+        newsIdle = setTimeout(function () { if (newsQ) setOpen(false); }, NEWS_IDLE_MS);
+    }
+    ["mousemove", "mousedown", "wheel", "touchstart", "keydown", "focusin"].forEach(function (t) {
+        bar.addEventListener(t, function () { if (newsQ) armNewsIdle(); }, { passive: true });
+    });
     function closeNews() {
+        clearTimeout(newsIdle);
         if (!newsBox || (!newsQ && !newsBox.parentNode)) return;
         newsQ = ""; newsSeq++;
         if (newsBox.parentNode) newsBox.parentNode.removeChild(newsBox);
@@ -579,6 +600,7 @@
         }
         placeNews();
         clearTimeout(autoClose);
+        armNewsIdle();
     }
     newsBox.addEventListener("click", function (e) {
         if (e.target.closest(".tr-nw-x")) { e.stopPropagation(); var q = newsQ; closeNews(); var a = rowOf(q); if (a) a.focus(); }
