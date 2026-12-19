@@ -684,6 +684,13 @@
     function roadName(nm) { return String(nm || "").replace(/선(\(|$)/, "고속도로$1"); }
     /* 21:2x: 휴게소·돌발 아이콘(또는 말풍선) 위를 누르거나 마우스를 올렸으면 아래 도로는 무시 — 그 아이콘 말풍선만 */
     function onIcon(e) { var t = e && e.originalEvent && e.originalEvent.target; return !!(t && t.closest && t.closest(".tm-ev, .tm-ra, .maplibregl-popup")); }
+    /* 22:1x: 아이콘 말풍선은 저절로 닫힘 — 사고·공사·날씨 10초, 휴게소·기름값 5초 (✕로 바로 닫아도 됨) */
+    function autoClose(pp, ms) {
+        var t = null;
+        pp.on("open", function () { clearTimeout(t); t = setTimeout(function () { if (pp.isOpen()) pp.remove(); }, ms); });
+        pp.on("close", function () { clearTimeout(t); t = null; });
+        return pp;
+    }
     function drawEvents() {
         evMarks.forEach(function (m) { m.remove(); }); evMarks = [];
         if (!map || !D || !D.ev) return;
@@ -695,7 +702,7 @@
             var html = '<div class="tm-ip"><b>' + esc(EV_NAME[e[0]] || "알림") + "</b> · " + esc(roadName(e[3])) + (e[4] ? " " + esc(e[4]) : "") +
                 (e[5] ? "<br>" + esc(e[5]) : "") + (e[6] ? '<br><span class="sub">' + esc(e[6]) + "부터</span>" : "") + "</div>";
             evMarks.push(new maplibregl.Marker({ element: el }).setLngLat([e[1], e[2]])
-                .setPopup(new maplibregl.Popup({ offset: 14, maxWidth: narrow() ? "210px" : "260px", focusAfterOpen: false }).setHTML(html)).addTo(map));
+                .setPopup(autoClose(new maplibregl.Popup({ offset: 14, maxWidth: narrow() ? "210px" : "260px", focusAfterOpen: false }).setHTML(html), 10000)).addTo(map));
         });
     }
     function drawRest() {
@@ -708,7 +715,7 @@
                 (r[5] || r[6] ? "<table><tr><td>휘발유</td><td class=\"pr\">" + esc(r[5] || "-") + "</td></tr><tr><td>경유</td><td class=\"pr\">" + esc(r[6] || "-") + "</td></tr>" +
                     (r[7] ? "<tr><td>LPG</td><td class=\"pr\">" + esc(r[7]) + "</td></tr>" : "") + "</table>" : '<br><span class="sub">주유소 정보 없음</span>') + "</div>";
             raMarks.push(new maplibregl.Marker({ element: el }).setLngLat([r[1], r[2]])
-                .setPopup(new maplibregl.Popup({ offset: 13, maxWidth: narrow() ? "200px" : "240px", focusAfterOpen: false }).setHTML(html)).addTo(map));
+                .setPopup(autoClose(new maplibregl.Popup({ offset: 13, maxWidth: narrow() ? "200px" : "240px", focusAfterOpen: false }).setHTML(html), 5000)).addTo(map));
         });
         restVis();
     }
