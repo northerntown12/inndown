@@ -170,7 +170,7 @@ window.T = window.T || function (ko) { return ko; };   /* lang.js가 없어도 �
         el("rect", { x: CX - 5.5, y: CY + 26, width: 11, height: 40, rx: 4, fill: SEC_C, stroke: "#0f327f", "stroke-width": 0.8 }, secHand)
     ];
     var secCap = el("circle", { cx: CX, cy: CY, r: 10, fill: SEC_C, stroke: "#c9ced5", "stroke-width": 1.8 }, anaSvg);
-    var SEC_DAY = "#7cfc00", SEC_DAY_LINE = "#3f6212", secDay = null;   // 23:1x 라임 연두 (사용자 선택 E)
+    var SEC_DAY = "#84cc16", SEC_DAY_LINE = "#4d7c0f", secDay = null;   // 23:2x 밝은 연두 (사용자 선택 A, 라임에서 바꿈)
     var SEC_TEST_DAY = "2026-12-19";   // 시험: 이날은 오후 3시 뒤(자정까지)도 라임 — 다음 날부터는 저절로 9시~15시만
     function secColor(h24, now) {
         var ymd = now ? now.getFullYear() + "-" + ("0" + (now.getMonth() + 1)).slice(-2) + "-" + ("0" + now.getDate()).slice(-2) : "";
