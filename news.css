@@ -407,3 +407,47 @@ html[lang^="en"] .tr-geo button.tr-count::after {
     .news-bar-label .news-src { position: absolute; right: 19px; bottom: 7px; font-size: 0.62rem; line-height: 1; }   /* 19:37 한 글자(약 10px) 왼쪽으로 */
     html[lang^="en"] .news-bar-label .news-src { right: 9px; }   /* 영문 홈 "The Korea Times"는 그대로 */
 }
+
+/* 2026-12-20: 급상승 검색어 → 네이버 뉴스 상자 (trends.js .tr-news)
+   PC = 1~10위 아래 가로로 넓게, 폰 = 누른 줄 바로 밑. 고른 검색어 줄은 살구색 */
+.tr-top .tr-item.tr-sel { background: #fde3c0; }
+.tr-top .tr-item.tr-sel .tr-word { color: #b4430a; }
+.tr-news {
+    margin: 8px 6px 2px; padding: 8px 10px 10px;
+    background: #fff; border: 1px solid #ecd9b5; border-radius: 8px;
+    color: #1d2b4a;
+}
+.tr-nw-head { display: flex; align-items: center; gap: 8px; margin: 0 0 4px; font-size: 0.72rem; color: #8a7d68; }
+.tr-nw-src { font-weight: 800; color: #073BA6; }
+.tr-nw-q { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tr-nw-x {
+    flex: none; width: 22px; height: 22px; padding: 0; border: 0; border-radius: 4px; cursor: pointer;
+    background: transparent; color: #8a7d68; font-size: 0.8rem; line-height: 1;
+}
+.tr-nw-x:hover { background: #f3eadb; color: #5c4a2e; }
+.tr-nw-list { list-style: none; margin: 0; padding: 0; }
+.tr-nw-list li { border-top: 1px solid #f1e6d2; }
+.tr-nw-a { display: block; padding: 6px 2px; color: inherit; text-decoration: none; }
+.tr-nw-t {
+    display: -webkit-box; -webkit-line-clamp: 1; -webkit-box-orient: vertical; overflow: hidden;
+    font-size: 0.84rem; font-weight: 700; line-height: 1.4;
+}
+.tr-nw-a:hover .tr-nw-t, .tr-nw-a:focus-visible .tr-nw-t { text-decoration: underline; text-underline-offset: 3px; }
+.tr-nw-m { display: block; margin-top: 1px; font-size: 0.7rem; color: #8a7d68; }
+.tr-nw-msg { margin: 8px 2px; font-size: 0.8rem; color: #6b5d45; }
+.tr-nw-btns { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0 0; }
+.tr-nw-btn {
+    display: inline-flex; align-items: center; height: 26px; padding: 0 10px; border-radius: 6px;
+    border: 1px solid #e2d3b6; background: #fffaf0; color: #073BA6;
+    font-size: 0.74rem; font-weight: 700; text-decoration: none;
+}
+.tr-nw-btn::after { content: "↗"; margin-left: 4px; font-size: 0.7rem; }
+.tr-nw-btn:hover { background: #fdf0d8; }
+.tr-news-li { list-style: none; }
+@media screen and (max-width: 768px), screen and (hover: none) and (pointer: coarse) and (max-width: 1000px) {
+    .tr-news { margin: 2px 4px 8px; }
+    .tr-nw-t { -webkit-line-clamp: 2; font-size: 0.9rem; }
+    .tr-nw-a { padding: 8px 2px; }
+    .tr-nw-btn { height: 32px; font-size: 0.8rem; }
+    .tr-nw-x { width: 30px; height: 30px; font-size: 0.95rem; }
+}

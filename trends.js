@@ -71,6 +71,12 @@
     function geoName(g) { return en ? g : ({ KR: "한국", US: "미국", JP: "일본" })[g] || g; }
     function gUrlKo(q) { return "https://www.google.com/search?q=" + encodeURIComponent(q) + "&hl=ko&gl=kr"; }
     function nUrl(q) { return "https://search.naver.com/search.naver?query=" + encodeURIComponent(q); }
+    /* 2026-12-20: 한국 검색어를 누르면 바로 밑에 네이버 뉴스 상자 (Worker /news, NAVER API HUB 뉴스 검색).
+       Worker에 네이버 키가 들어가 있을 때만 켜짐(/news?ping=1). 꺼져 있으면 예전처럼 누르면 구글·N은 네이버 */
+    var NEWS_URL = url ? url.replace(/\/?(\?.*)?$/, "") + "/news" : "";
+    var newsOn = false;
+    function nNewsUrl(q) { return "https://search.naver.com/search.naver?where=news&query=" + encodeURIComponent(q); }
+    function newsMode() { return newsOn && !en && geo === "KR"; }
     function esc(s) {
         return String(s).replace(/[&<>"']/g, function (c) {
             return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
@@ -124,11 +130,12 @@
         var tip = geo === "JP" ? "구글에서 검색: " + (tr || orig)
                 : !en && geo === "US" ? "구글에서 검색: " + (tr || orig) + (tr ? " (영어 원문: " + orig + ")" : "")
                 : tr ? ("Korean: " + orig + " (search Google in Korean)")
+                     : newsMode() ? "누르면 관련 뉴스 (네이버): " + orig
                      : T("구글에서 검색: ", "Search Google: ") + orig;
         return "<" + tag + ' class="tr-item">' +
-            '<a class="tr-q" href="' + (geo === "JP" || (!en && geo === "US") ? gUrlKo(tr || orig) : gUrl(orig))   /* 12-12: 미국도 한글 번역어로 한국어 구글 (번역 없으면 원문) */   /* 12-07 18:5x: 한국어 홈의 일본 검색어는 한글 번역어로, 미국 검색어는 원문으로 한국어 구글 (18:2x 일본 구글 방식은 번거로워서 되돌림) */ + '" target="_blank" rel="noopener noreferrer" title="' + esc(tip) + '">' +
+            '<a class="tr-q" href="' + (geo === "JP" || (!en && geo === "US") ? gUrlKo(tr || orig) : gUrl(orig))   /* 12-12: 미국도 한글 번역어로 한국어 구글 (번역 없으면 원문) */   /* 12-07 18:5x: 한국어 홈의 일본 검색어는 한글 번역어로, 미국 검색어는 원문으로 한국어 구글 (18:2x 일본 구글 방식은 번거로워서 되돌림) */ + '" target="_blank" rel="noopener noreferrer" title="' + esc(tip) + '"' + (newsMode() ? ' data-q="' + esc(it.q) + '" aria-expanded="false"' : "") + '>' +
             '<b class="tr-rank">' + (i + 1) + "</b>" + word + "</a>" +
-            (en || geo !== "KR" ? "" : '<a class="tr-n" href="' + nUrl(nice(it.q)) + '" target="_blank" rel="noopener noreferrer" title="' + esc("네이버에서 검색: " + nice(it.q)) + '" aria-label="' + esc("네이버에서 검색: " + nice(it.q)) + '">N</a>') +
+            (en || geo !== "KR" || newsMode() ? "" : '<a class="tr-n" href="' + nUrl(nice(it.q)) + '" target="_blank" rel="noopener noreferrer" title="' + esc("네이버에서 검색: " + nice(it.q)) + '" aria-label="' + esc("네이버에서 검색: " + nice(it.q)) + '">N</a>') +
             "</" + tag + ">";
     }
     function timeLabel(iso) {
@@ -301,6 +308,7 @@
         var t = "";
         items.forEach(function (it, i) { t += rowHtml(it, i, "li"); });
         top.innerHTML = t;
+        placeNews();
         elTime.textContent = timeLabel(data.updated) + " " + T("기준 · ", "· ");
         bar.querySelector(".tr-head-geo").textContent = T(timeLabel(data.updated) + " 기준", "Updated " + timeLabel(data.updated));   // 12-07: 나라는 가운데 제목에 있어서 시각만 (폰)
         bar.querySelector(".tr-note-t").innerHTML = noteText(items);
@@ -320,6 +328,7 @@
                                              : "Tap a word to search it on Google · Updates every 10 minutes";
         if (geo === "JP") return (hasTr ? "한글은 자동 번역이에요 · 누르면 한글로 구글에서 검색해요" : "글자를 누르면 구글에서 검색해요") + " · 10분마다 바뀌어요";
         if (geo === "US") return (hasTr ? "한글은 자동 번역이에요 · 마우스를 올리면 영어 원문 · 누르면 한글로 구글에서 검색해요" : "글자를 누르면 구글에서 검색해요") + " · 10분마다 바뀌어요";
+        if (newsMode()) return "검색어를 누르면 관련 뉴스가 보여요 · 10분마다 바뀌어요";
         return "글자를 누르면 구글, <b>N</b>을 누르면 네이버에서 검색해요 · 10분마다 바뀌어요";
     }
     function setPos(anim) {
@@ -343,7 +352,7 @@
     var autoClose = null;
     function armClose() {
         clearTimeout(autoClose);
-        if (panel.hidden || pointerIn) return;
+        if (panel.hidden || pointerIn || newsQ) return;   // 12-20: 뉴스 상자를 보는 중엔 저절로 안 닫힘
         autoClose = setTimeout(function () { if (!panel.hidden && !pointerIn) setOpen(false); }, CLOSE_MS);
     }
     function setOpen(open) {
@@ -355,6 +364,7 @@
         btnLabel.setAttribute("aria-expanded", open ? "true" : "false");
         paused = open;
         if (!open && typeof setHot === "function") setHot(null);
+        if (!open) closeNews();
         if (geo !== HOME) scheduleBack();   // 펼치면 멈추고, 닫으면 다시 10초
     }
     function toggle() { var o = panel.hidden; setOpen(o); if (o) openBy = "btn"; }
@@ -369,7 +379,8 @@
     document.addEventListener("click", function (e) { if (!panel.hidden && !bar.contains(e.target)) setOpen(false); });
     /* 2026-12-12 20:2x: PC — 펼친 1~10위에서 검색어(또는 N)를 눌러 검색 페이지가 새 탭으로 열리면 펼친 목록은 바로 닫힘 */
     if (finePointer) panel.addEventListener("click", function (e) {
-        if (!e.target.closest || !e.target.closest("a.tr-q, a.tr-n")) return;
+        if (!e.target.closest || !e.target.closest("a.tr-q, a.tr-n, a.tr-nw-a, a.tr-nw-btn")) return;
+        if (e.target.closest("a.tr-q[data-q]")) return;   // 12-20: 뉴스 상자를 여는 검색어
         setTimeout(function () { if (!panel.hidden) setOpen(false); }, 0);
     });
     document.addEventListener("keydown", function (e) { if (e.key === "Escape" && !panel.hidden) { setOpen(false); btnMore.focus(); } });
@@ -418,6 +429,7 @@
     function switchTo(g) {
         if (!g || g === geo) return;
         clearTimeout(pendingClose);
+        closeNews();
         if (g === HOME) { goHome(); return; }
         geo = g; syncGeo();
         if (cache[geo] && Date.now() - cache[geo].at < REFRESH_MS) show(cache[geo]); else load(true);
@@ -454,6 +466,150 @@
         if (items.length) start();
         checkFresh();   // 돌아오면 바로 "오래됐나" 확인
     });
+
+    /* ---------- 네이버 뉴스 상자 (2026-12-20) ----------
+       - 펼친 1~10위에서 한국 검색어를 누르면: PC는 목록 아래, 폰은 누른 줄 바로 밑에 기사 5개
+       - PC 굴러가는 줄의 검색어를 누르면 1~10위를 펼치고 그 검색어 뉴스
+       - 같은 검색어를 다시 누르면 닫힘. 기사·단추를 누르면 새 탭
+       - 네이버 약관: "네이버 뉴스 검색 결과" 표시, 순서 그대로, 상자 안에 다른 내용·광고 넣지 않음 */
+    var newsQ = "", newsSeq = 0, newsCache = {};
+    var NEWS_KEEP_MS = 10 * 60000;
+    var phoneMq = window.matchMedia ? window.matchMedia("screen and (max-width: 768px), screen and (hover: none) and (pointer: coarse) and (max-width: 1000px)") : null;
+    var newsBox = document.createElement("div");
+    newsBox.className = "tr-news";
+    newsBox.setAttribute("aria-live", "polite");
+    var newsLi = document.createElement("li");
+    newsLi.className = "tr-news-li";
+    var PRESS = {
+        "yna.co.kr": "연합뉴스", "yonhapnewstv.co.kr": "연합뉴스TV", "chosun.com": "조선일보", "joongang.co.kr": "중앙일보", "donga.com": "동아일보",
+        "hani.co.kr": "한겨레", "khan.co.kr": "경향신문", "hankookilbo.com": "한국일보", "kmib.co.kr": "국민일보", "seoul.co.kr": "서울신문",
+        "segye.com": "세계일보", "munhwa.com": "문화일보", "mk.co.kr": "매일경제", "hankyung.com": "한국경제", "sedaily.com": "서울경제",
+        "mt.co.kr": "머니투데이", "edaily.co.kr": "이데일리", "asiae.co.kr": "아시아경제", "fnnews.com": "파이낸셜뉴스", "heraldcorp.com": "헤럴드경제",
+        "news1.kr": "뉴스1", "newsis.com": "뉴시스", "nocutnews.co.kr": "노컷뉴스", "ohmynews.com": "오마이뉴스", "pressian.com": "프레시안",
+        "kbs.co.kr": "KBS", "imbc.com": "MBC", "sbs.co.kr": "SBS", "jtbc.co.kr": "JTBC", "ytn.co.kr": "YTN", "mbn.co.kr": "MBN",
+        "ichannela.com": "채널A", "tvchosun.com": "TV조선", "etnews.com": "전자신문", "zdnet.co.kr": "지디넷코리아", "dt.co.kr": "디지털타임스",
+        "inews24.com": "아이뉴스24", "bloter.net": "블로터", "sportschosun.com": "스포츠조선", "osen.co.kr": "OSEN", "xportsnews.com": "엑스포츠뉴스",
+        "starnewskorea.com": "스타뉴스", "sportsseoul.com": "스포츠서울", "spotvnews.co.kr": "스포티비뉴스", "mydaily.co.kr": "마이데일리",
+        "newsen.com": "뉴스엔", "tenasia.co.kr": "텐아시아", "isplus.com": "일간스포츠", "sports.khan.co.kr": "스포츠경향", "dispatch.co.kr": "디스패치"
+    };
+    function pressOf(host) {
+        if (!host) return "";
+        if (/(^|\.)naver\.com$/.test(host)) return "네이버 뉴스";
+        for (var h = host; h.indexOf(".") > 0; h = h.slice(h.indexOf(".") + 1)) { if (PRESS[h]) return PRESS[h]; }
+        return host;
+    }
+    function agoText(iso) {
+        var t = Date.parse(iso); if (isNaN(t)) return "";
+        var m = Math.floor((Date.now() - t) / 60000);
+        if (m < 1) return "방금";
+        if (m < 60) return m + "분 전";
+        if (m < 1440) return Math.floor(m / 60) + "시간 전";
+        var d = new Date(t);
+        return Math.floor(m / 1440) < 7 ? Math.floor(m / 1440) + "일 전" : (d.getMonth() + 1) + "월 " + d.getDate() + "일";
+    }
+    function newsBtns(q) {
+        return '<p class="tr-nw-btns"><a class="tr-nw-btn" href="' + nNewsUrl(q) + '" target="_blank" rel="noopener noreferrer">네이버에서 더 보기</a>' +
+            '<a class="tr-nw-btn" href="' + gUrl(q) + '" target="_blank" rel="noopener noreferrer">구글에서 보기</a></p>';
+    }
+    function newsHead(q) {
+        return '<p class="tr-nw-head"><span class="tr-nw-src">네이버 뉴스 검색 결과</span><span class="tr-nw-q">\'' + esc(q) + '\'</span>' +
+            '<button type="button" class="tr-nw-x" aria-label="뉴스 닫기">✕</button></p>';
+    }
+    function drawNews(q, data, err) {
+        var h = newsHead(q);
+        if (err) h += '<p class="tr-nw-msg">지금은 기사를 불러오지 못했어요. 아래 단추로 볼 수 있어요.</p>';
+        else if (!data.items || !data.items.length) h += '<p class="tr-nw-msg">관련 기사를 찾지 못했어요.</p>';
+        else {
+            h += '<ul class="tr-nw-list">';
+            data.items.forEach(function (it) {
+                var meta = [pressOf(it.host), agoText(it.date)].filter(Boolean).join(" · ");
+                h += '<li><a class="tr-nw-a" href="' + esc(it.link) + '" target="_blank" rel="noopener noreferrer">' +
+                    '<span class="tr-nw-t">' + esc(it.title) + '</span>' + (meta ? '<span class="tr-nw-m">' + esc(meta) + "</span>" : "") + "</a></li>";
+            });
+            h += "</ul>";
+        }
+        newsBox.innerHTML = h + newsBtns(q);
+    }
+    function rowOf(q) {
+        var rows = top.querySelectorAll("a.tr-q[data-q]");
+        for (var i = 0; i < rows.length; i++) if (rows[i].getAttribute("data-q") === q) return rows[i];
+        return null;
+    }
+    function placeNews() {
+        if (!newsBox) return;
+        top.querySelectorAll(".tr-sel").forEach(function (r) { r.classList.remove("tr-sel"); });
+        top.querySelectorAll("a.tr-q[aria-expanded]").forEach(function (a) { a.setAttribute("aria-expanded", "false"); });
+        if (!newsQ) return;
+        var a = newsMode() ? rowOf(newsQ) : null;
+        if (!a) { closeNews(); return; }
+        var li = a.closest(".tr-item");
+        li.classList.add("tr-sel");
+        a.setAttribute("aria-expanded", "true");
+        if (phoneMq && phoneMq.matches) {
+            newsLi.appendChild(newsBox);
+            li.parentNode.insertBefore(newsLi, li.nextSibling);
+        } else {
+            if (newsLi.parentNode) newsLi.parentNode.removeChild(newsLi);
+            top.parentNode.insertBefore(newsBox, top.nextSibling);
+        }
+        panel.classList.add("tr-has-news");
+    }
+    function closeNews() {
+        if (!newsBox || (!newsQ && !newsBox.parentNode)) return;
+        newsQ = ""; newsSeq++;
+        if (newsBox.parentNode) newsBox.parentNode.removeChild(newsBox);
+        if (newsLi.parentNode) newsLi.parentNode.removeChild(newsLi);
+        panel.classList.remove("tr-has-news");
+        top.querySelectorAll(".tr-sel").forEach(function (r) { r.classList.remove("tr-sel"); });
+        top.querySelectorAll("a.tr-q[aria-expanded]").forEach(function (a) { a.setAttribute("aria-expanded", "false"); });
+        armClose();
+    }
+    function openNews(q) {
+        if (newsQ === q) { closeNews(); return; }
+        newsQ = q;
+        var my = ++newsSeq;
+        var c = newsCache[q];
+        if (c && Date.now() - c.at < NEWS_KEEP_MS) drawNews(q, c.data, false);
+        else {
+            newsBox.innerHTML = newsHead(q) + '<p class="tr-nw-msg">기사를 불러오는 중…</p>';
+            fetch(NEWS_URL + "?q=" + encodeURIComponent(q))
+                .then(function (r) { return r.json().then(function (d) { if (!r.ok || !d || d.kind !== "news") throw new Error(r.status); return d; }); })
+                .then(function (d) { newsCache[q] = { data: d, at: Date.now() }; if (my === newsSeq) drawNews(q, d, false); })
+                .catch(function () { if (my === newsSeq) drawNews(q, null, true); });
+        }
+        placeNews();
+        clearTimeout(autoClose);
+    }
+    newsBox.addEventListener("click", function (e) {
+        if (e.target.closest(".tr-nw-x")) { e.stopPropagation(); var q = newsQ; closeNews(); var a = rowOf(q); if (a) a.focus(); }
+    });
+    /* 검색어 누르기: 뉴스 상자 (폰의 굴러가는 줄은 위 코드가 먼저 1~10위를 펼침) */
+    bar.addEventListener("click", function (e) {
+        var a = e.target.closest && e.target.closest("a.tr-q[data-q]");
+        if (!a || !newsMode()) return;
+        if (e.ctrlKey || e.metaKey || e.shiftKey || e.button === 1) return;   // 새 탭으로 열기는 예전처럼 구글
+        e.preventDefault();
+        var q = a.getAttribute("data-q");
+        if (a.closest(".tr-roll")) {   // PC 굴러가는 줄
+            e.stopPropagation();
+            if (panel.hidden) { setOpen(true); openBy = "btn"; }
+            newsQ = ""; openNews(q);
+            return;
+        }
+        openNews(q);
+    });
+    if (phoneMq && phoneMq.addEventListener) phoneMq.addEventListener("change", function () { if (newsQ) placeNews(); });
+    if (NEWS_URL && !en && !demo) {
+        fetch(NEWS_URL + "?ping=1")
+            .then(function (r) { return r.json(); })
+            .then(function (d) {
+                if (!d || d.kind !== "news-ping" || !d.news) return;
+                newsOn = true;
+                if (cache[geo] && geo === "KR") render(cache[geo].data);
+            })
+            .catch(function () { /* 예전처럼 */ });
+    }
+    if (window.__TRENDS_NEWS_DEMO) { newsOn = true; NEWS_URL = window.__TRENDS_NEWS_DEMO; }
 
     /* ---------- 받아 오기 ---------- */
     var RETRY_MS = 60000;    // 못 받았을 때 다시 시도 간격 (1분)
