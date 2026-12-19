@@ -187,6 +187,14 @@
         ".tm-ics span:first-child { transform: none; } .tm-ics span:last-child { transform: translateX(-100%); }",
         ".tm-jams { margin: 8px 0 0; padding: 0; list-style: none; font-size: 12px; max-height: 120px; overflow: auto; }",
         ".tm-jams li { padding: 4px 6px; background: #fff1f1; border-radius: 6px; margin-bottom: 4px; }",
+        /* 2026-12-19: 고른 노선의 정체 구간마다 누르면 그 구간으로 확대 + 막대 안내 말풍선 */
+        ".tm-jams li.tm-sj { cursor: pointer; display: flex; align-items: center; gap: 4px; border: 1px solid #f6c9c6; transition: background .15s; }",
+        ".tm-jams li.tm-sj:hover, .tm-jams li.tm-sj.on { background: #ffe0de; border-color: #e88d87; }",
+        ".tm-jams li.tm-sj .go { margin-left: auto; color: #b4413b; font-weight: 800; font-size: 11px; white-space: nowrap; }",
+        ".tm-tip { position: relative; margin: 9px 0 2px; padding: 6px 28px 6px 9px; background: #1f3b6e; color: #fff; border-radius: 8px; font-size: 11.5px; line-height: 1.4; }",
+        ".tm-tip:before { content: ''; position: absolute; left: 22px; top: -6px; border: 6px solid transparent; border-top: 0; border-bottom-color: #1f3b6e; }",
+        ".tm-tip b { color: #ffd45c; }",
+        ".tm-tip button { position: absolute; right: 4px; top: 50%; transform: translateY(-50%); width: 22px; height: 22px; border: 0; background: transparent; color: #cdd9ee; font-size: 13px; cursor: pointer; border-radius: 4px; }",
         ".tm-jams em { font-style: normal; color: #c62b25; font-weight: 700; }",
         /* 지도 위 고속도로 번호 표지 */
         ".tm-shm { pointer-events: auto; cursor: pointer; } .tm-shm .tm-sh { width: 22px; height: 22px; font-size: 10px; box-shadow: inset 0 4px 0 #e23b32, 0 1px 3px rgba(0,0,0,.35); border: 1px solid #fff; }",
@@ -303,6 +311,7 @@
         var c = (D.c || [])[k]; if (!c || !map) return;
         var i = jamSeg(c); if (i < 0) return;
         var s = D.s[i], r = R[s[5]], to = s[6] === "E" ? (r && r.to) : (r && r.from);
+        var already = sel === s[5];   // 2026-12-19: 이미 그 도로를 보고 있으면 "도로 전체" 단계 없이 바로 확대
         var b = new maplibregl.LngLatBounds(); lineOf(s).forEach(function (p) { b.extend(p); });
         /* 2026-12-18 19:3x: 말풍선이 정체 구간 선을 가리지 않게 — 구간을 다 보이게 맞춘 뒤, 화면에서 선의 가운데 점을 찾아
            선과 직각 방향(지도 가운데 쪽)으로 말풍선을 띄워요. 위·아래 여백은 말풍선 자리만큼 더 줌 */
@@ -311,6 +320,7 @@
            중간에 사용자가 지도를 끌거나 확대하면 거기서 멈춰요 */
         try { if (hs() === 2) history.replaceState({ tm: 2, r: s[5] }, ""); else if (hs() === 1) history.pushState({ tm: 2, r: s[5] }, ""); } catch (e) {}   // 폰 뒤로가기 = 전체 보기로 (노선 고를 때와 같게)
         if (map.getLayer("trf-line")) select(s[5], false, true);   // 그 도로만 남기고 다른 도로는 숨김 (노선 고른 것과 같게 기점·종점 표시)
+        curJam = k; drawSel();   // 2026-12-19: 누른 정체 구간 표시
         if (popup) { popup.remove(); popup = null; }
         var whole = new maplibregl.LngLatBounds();
         if (r && r.segs) r.segs.forEach(function (j) { lineOf(D.s[j]).forEach(function (p) { whole.extend(p); }); });
@@ -342,7 +352,7 @@
             var pad = narrow() ? { top: 60, bottom: 60, left: 50, right: 50 } : { top: 110, bottom: 110, left: 150, right: 150 };   // 폰(좁은 지도)은 여백 작게
             step(function () { map.fitBounds(b, { padding: pad, maxZoom: 12, duration: 2000, essential: true }); }, 2300, place);
         }
-        if (whole.isEmpty()) { zoomIn(); return; }
+        if (whole.isEmpty() || already) { zoomIn(); return; }
         step(function () { map.fitBounds(whole, { padding: { top: 50, bottom: 40, left: 40, right: 40 }, maxZoom: 11, duration: 1200, essential: true }); }, 1450,
             function () { setTimeout(function () { if (live()) zoomIn(); }, 900); });
     }
@@ -430,6 +440,10 @@
         return '<div class="tm-bar-t"><span>' + esc(lab) + "</span></div>" + '<div class="tm-bar" data-dir="' + dir + '">' + cells + "</div>" + '<div class="tm-ics">' + ics.join("") + "</div>";
     }
 
+    /* 2026-12-19: 막대 안내 말풍선 — 막대 칸이나 정체 구간을 한 번 눌러 보면(또는 ✕) 다음부터 안 보여요 */
+    var TIP_KEY = "tm-bar-tip-v1", curJam = -1;
+    function tipOn() { try { return localStorage.getItem(TIP_KEY) !== "1"; } catch (e) { return true; } }
+    function tipDone() { try { localStorage.setItem(TIP_KEY, "1"); } catch (e) {} var t = modal && modal.querySelector(".tm-tip"); if (t) t.remove(); }
     function drawSel() {
         var box = modal.querySelector(".tm-sel");
         if (!sel || !R[sel]) { box.classList.remove("on"); box.innerHTML = ""; return; }
@@ -439,7 +453,11 @@
             '<div class="tm-sel-h">' + shieldHTML(sel) + "<b>" + esc(r.name) + '</b><button type="button" class="tm-all">전체 보기</button></div>' +
             '<div class="tm-se">기점 <em>' + esc(r.from || "-") + "</em> → 종점 <em>" + esc(r.to || "-") + "</em>" + (r.km ? " · 약 " + r.km + "km" : "") + "</div>" +
             barHTML(r, "E") + barHTML(r, "S") +
-            (jams.length ? '<ul class="tm-jams">' + jams.map(function (c) { return "<li>🔴 " + esc(c[1]) + " <em>" + c[2] + "km/h</em></li>"; }).join("") + "</ul>" : "");
+            (tipOn() ? '<div class="tm-tip">👆 <b>막대의 구간</b>' + (jams.length ? '이나 <b>정체 구간</b>' : "") + '을 누르면 지도가 확대돼요<button type="button" class="tm-tipx" aria-label="안내 닫기">✕</button></div>' : "") +
+            (jams.length ? '<ul class="tm-jams">' + jams.map(function (c) {
+                var k = (D.c || []).indexOf(c);   // 2026-12-19: 누르면 그 정체 구간으로 확대
+                return '<li class="tm-sj' + (k === curJam ? " on" : "") + '" data-j="' + k + '" role="button" tabindex="0">🔴 ' + esc(c[1]) + " <em>" + c[2] + 'km/h</em><span class="go">확대 ›</span></li>';
+            }).join("") + "</ul>" : "");
         box.classList.add("on");
     }
 
@@ -462,6 +480,7 @@
         close(true);                                              // 전체 보기 → 큰 지도 닫기
     }
     function select(code, fit, solo) {   // solo: 다른 도로는 아예 숨김 (정체 구간 보여 줄 때, 2026-12-18 19:5x)
+        if ((code || "") !== sel) curJam = -1;
         sel = code || "";
         if (popup) { popup.remove(); popup = null; }   // 2026-12-18 20:0x: 전체 보기·다른 노선으로 바꾸면 정체 말풍선도 닫기 (확대 중이던 것도 멈춤)
         jamPopFor = null; if (map) map.off("movestart", jamStop);
@@ -726,11 +745,13 @@
             }
             if (t.closest && t.closest(".tm-fold")) { setMini(true); return; }
             var hv = t.closest && t.closest(".tm-hv"); if (hv) { var hc = hv.getAttribute("data-c"); hoverBar(""); if (hc && R[hc] && hc !== sel) pickRoute(hc); return; }
+            if (t.closest && t.closest(".tm-tipx")) { tipDone(); return; }
+            var sj = t.closest && t.closest(".tm-sj"); if (sj) { tipDone(); showJam(+sj.getAttribute("data-j")); return; }   // 2026-12-19: 고른 노선의 정체 구간 → 바로 확대
             var jb = t.closest && t.closest(".tm-j"); if (jb) { showJam(+jb.getAttribute("data-j")); return; }
             var b = t.closest && t.closest(".tm-r"); if (b) { var c = b.getAttribute("data-c"); if (c === sel) unpick(); else pickRoute(c); return; }
             var tb = t.closest && t.closest(".tm-tabs button[data-t]"); if (tb) { tab = tb.getAttribute("data-t"); drawList(); return; }
             if (t.closest && t.closest(".tm-all")) { unpick(); return; }
-            var cell = t.closest && t.closest(".tm-bar i"); if (cell) flash(+cell.getAttribute("data-i"));
+            var cell = t.closest && t.closest(".tm-bar i"); if (cell) { tipDone(); flash(+cell.getAttribute("data-i")); }
         });
         dragSetup();
         document.addEventListener("keydown", onKey);
