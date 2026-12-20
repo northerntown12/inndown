@@ -243,3 +243,22 @@ button { font: inherit; }
 .p-after[hidden] { display: none; }
 @keyframes pAfterIn { from { opacity: 0; transform: translate(-50%, 8px); } to { opacity: 1; transform: translate(-50%, 0); } }
 .p-done-card .p-pick-btns .p-btn { white-space: nowrap; }
+
+/* 2026-12-20: 놀이 화면 조각 수 단추 (12·24·48) */
+.p-seg {
+    display: inline-flex; align-items: stretch; border-radius: 10px; overflow: hidden;
+    border: 1px solid #c3c1f0; background: #fff; box-shadow: 0 2px 0 rgba(54, 52, 122, 0.12);
+}
+.p-seg span {
+    display: flex; align-items: center; padding: 0 8px 0 10px;
+    font-size: 0.72rem; font-weight: 700; color: var(--p-link); background: var(--p-lav2);
+}
+.p-seg button {
+    border: 0; border-left: 1px solid #e0dff8; background: #fff; color: var(--p-plum);
+    padding: 9px 10px; min-width: 38px; font-weight: 700; font-size: 0.88rem; cursor: pointer;
+    font-variant-numeric: tabular-nums;
+}
+.p-seg button:hover { background: #f4f3ff; }
+.p-seg button.on { background: var(--p-plum); color: #fff; }
+.p-seg button:focus-visible { outline: 3px solid #b3b1f2; outline-offset: -3px; }
+@media (max-width: 700px) { .p-seg button { padding: 9px 8px; min-width: 34px; font-size: 0.84rem; } .p-seg span { padding: 0 6px 0 8px; } }

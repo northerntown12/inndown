@@ -25,7 +25,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Chewy&family=Noto+Sans+KR:wght@400;600;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="puzzle.css?v=2">
+    <link rel="stylesheet" href="puzzle.css?v=3">
 </head>
 <body>
     <header class="p-top">
@@ -39,6 +39,8 @@
         <div class="p-bar">
             <div class="p-stat"><span>시간</span><b id="pTime">0:00</b></div>
             <div class="p-stat p-count"><span>맞춘 조각</span><b id="pCount">0 / 0</b></div>
+            <!-- 2026-12-20: 놀이 화면에서 바로 조각 수 바꾸기 (같은 그림으로 새로 시작) -->
+            <div class="p-seg" id="pSeg" role="group" aria-label="조각 수"><span>조각</span><button type="button" data-n="12">12</button><button type="button" data-n="24">24</button><button type="button" data-n="48">48</button></div>
             <span class="p-gap"></span>
             <button type="button" class="p-btn p-primary" id="pNew">새 퍼즐</button>
             <button type="button" class="p-btn" id="pTidy" title="흩어진 조각을 가지런히 늘어놓아요 (가장자리 조각 먼저)">정리하기</button>
@@ -107,6 +109,7 @@
             <h3>버튼 설명</h3>
             <ul>
                 <li><b>새 퍼즐</b> — 다른 그림이나 조각 수를 골라 새로 시작해요.</li>
+                <li><b>조각 12·24·48</b> — 지금 그림 그대로 조각 수만 바꿔 바로 새로 시작해요.</li>
                 <li><b>정리하기</b> — 흩어진 조각을 판 둘레에 가지런히 늘어놓아요. 테두리가 반듯한 가장자리 조각이 먼저 와요.</li>
                 <li><b>밑그림</b> — 판에 흐린 그림을 깔아 두거나 치워요. 밑그림을 끄면 조금 더 어려워져요.</li>
                 <li><b>그림 보기</b> — 누르고 있는 동안 완성 그림을 판 위에 보여 줘요.</li>
@@ -133,6 +136,6 @@
 
     <footer class="p-foot">Copyright © 2026 WowEzBox<img src="apple-touch-icon.png" alt="" aria-hidden="true" width="15" height="15" style="width:15px;height:15px;margin-left:4px;vertical-align:-2px;border-radius:3px">. All rights reserved.</footer>
 
-    <script src="puzzle.js?v=4"></script>
+    <script src="puzzle.js?v=5"></script>
 </body>
 </html>

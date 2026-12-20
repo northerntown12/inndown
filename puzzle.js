@@ -434,6 +434,7 @@ window.T = window.T || function (ko) { return ko; };   /* lang.js가 없어도 �
         $("pHint").textContent = L.phone ? T("조각을 손가락으로 끌어 제자리에 놓으면 착 붙어요. 빈 곳을 밀면 화면이 움직여요.", "Drag a piece onto its spot and it snaps in. Swipe empty space to scroll.")
                                          : T("조각을 끌어 제자리 가까이 놓으면 착 붙어요. 시간 제한 없이 천천히 즐기세요.", "Drag a piece near its spot and it snaps in. No time limit — take it easy.");
         settings.pic = picId; settings.n = n; store(SET_KEY, settings);
+        paintSeg();
         save();
         if (saved && game.t > 0) startTimer();
     }
@@ -562,6 +563,26 @@ window.T = window.T || function (ko) { return ko; };   /* lang.js가 없어도 �
     $("pAfterRes").addEventListener("click", function () { sndClick(); viewBoard(false); });
     $("pAfterAgain").addEventListener("click", function () { sndClick(); begin(game.pic, game.n, null); });
     $("pAfterOther").addEventListener("click", function () { sndClick(); openPick(); });
+    /* 2026-12-20: 위 막대 조각 수 단추 — 지금 그림 그대로 조각 수만 바꿔 새로 시작.
+       맞춘 조각이 있으면(완성 전) 한 번 물어봄 */
+    const seg = $("pSeg");
+    function paintSeg() {
+        if (!seg) return;
+        const n = game ? game.n : settings.n;
+        seg.querySelectorAll("button").forEach(b => { const on = +b.dataset.n === n; b.classList.toggle("on", on); b.setAttribute("aria-pressed", on ? "true" : "false"); });
+    }
+    if (seg) seg.addEventListener("click", function (e) {
+        const b = e.target.closest("button[data-n]"); if (!b) return;
+        const n = +b.dataset.n;
+        sndClick();
+        if (!game) { settings.n = n; store(SET_KEY, settings); pickN = n; paintSeg(); if (!$("pPick").hidden) paintPick(); return; }
+        if (n === game.n && !game.finished) return;
+        const placed = game.pieces.filter(p => p.done).length;
+        if (!game.finished && placed > 0 &&
+            !window.confirm(T("지금 퍼즐은 처음부터 다시 시작돼요. " + n + "조각으로 바꿀까요?", "Your current puzzle will start over. Switch to " + n + " pieces?"))) return;
+        closePick();
+        begin(game.pic, n, null);
+    });
     const mBtn = $("pSound");
     function paintMute() {
         mBtn.classList.toggle("muted", muted);
@@ -576,7 +597,7 @@ window.T = window.T || function (ko) { return ko; };   /* lang.js가 없어도 �
     }
 
     /* 처음: 하던 퍼즐이 있으면 이어서, 없으면 그림 고르기 */
-    paintMute(); paintGhostBtn(); paintRecord();
+    paintMute(); paintGhostBtn(); paintRecord(); paintSeg();
     const saved = load(STATE_KEY, null);
     lastW = stage.clientWidth;
     if (saved && saved.v === 1 && picById(saved.pic) && saved.pieces && saved.pieces.length === saved.cols * saved.rows) {

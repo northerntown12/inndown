@@ -25,7 +25,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Chewy&family=Noto+Sans+KR:wght@400;600;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="puzzle.css?v=2">
+    <link rel="stylesheet" href="puzzle.css?v=3">
 </head>
 <body>
     <header class="p-top">
@@ -39,6 +39,8 @@
         <div class="p-bar">
             <div class="p-stat"><span>Time</span><b id="pTime">0:00</b></div>
             <div class="p-stat p-count"><span>Placed</span><b id="pCount">0 / 0</b></div>
+            <!-- 2026-12-20: 놀이 화면에서 바로 조각 수 바꾸기 (같은 그림으로 새로 시작) -->
+            <div class="p-seg" id="pSeg" role="group" aria-label="Piece count"><span>Pieces</span><button type="button" data-n="12">12</button><button type="button" data-n="24">24</button><button type="button" data-n="48">48</button></div>
             <span class="p-gap"></span>
             <button type="button" class="p-btn p-primary" id="pNew">New puzzle</button>
             <button type="button" class="p-btn" id="pTidy" title="Line up the loose pieces neatly (edge pieces first)">Tidy up</button>
@@ -107,6 +109,7 @@
             <h3>Buttons</h3>
             <ul>
                 <li><b>New puzzle</b> — choose another picture or piece count.</li>
+                <li><b>Pieces 12·24·48</b> — restart the same picture right away with a different piece count.</li>
                 <li><b>Tidy up</b> — lines up the loose pieces neatly around the board, straight-edged pieces first.</li>
                 <li><b>Guide</b> — shows or hides the faint picture on the board. Without it the puzzle is a little harder.</li>
                 <li><b>Peek</b> — hold it to see the finished picture over the board.</li>
@@ -133,6 +136,6 @@
 
     <footer class="p-foot">Copyright © 2026 WowEzBox<img src="apple-touch-icon.png" alt="" aria-hidden="true" width="15" height="15" style="width:15px;height:15px;margin-left:4px;vertical-align:-2px;border-radius:3px">. All rights reserved.</footer>
 
-    <script src="puzzle.js?v=4"></script>
+    <script src="puzzle.js?v=5"></script>
 </body>
 </html>
