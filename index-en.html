@@ -461,6 +461,19 @@
                 if (rules && /blog\.css/.test(sh.href || "")) copyRules(rules, sh);
             }
             var bars = document.querySelectorAll(".info-bar .ib-tools, .info-bar .ib-game");
+            /* 2026-12-20: 막대나 펼친 칸을 눌러 새 창(게임·도구)이 열리면 펼친 칸을 바로 닫음.
+               새 창이 막대 위에 걸쳐 있으면 홈 페이지가 마우스가 떠난 걸 몰라서(:hover가 남아) 칸이 계속 펼쳐져 있었음.
+               마우스가 막대를 한 번 떠났다가 다시 올라오면 예전처럼 펼쳐짐 */
+            var st = document.createElement("style");
+            st.textContent = ".info-bar .ib-bar.ib-shut .ib-pop{clip-path:inset(0 100% 0 0)!important;pointer-events:none!important;transition:none!important}" +
+                             ".info-bar .ib-bar.ib-shut::before,.info-bar .ib-bar.ib-shut::after{clip-path:inset(0 100% 0 0)!important;transition:none!important}";
+            document.head.appendChild(st);
+            document.addEventListener("click", function (e) {
+                var bar = e.target.closest && e.target.closest(".info-bar .ib-tools, .info-bar .ib-game");
+                if (!bar) return;
+                clearTimeout(bar._ibT); bar.classList.remove("ib-hold"); bar.classList.add("ib-shut");
+                if (document.activeElement && bar.contains(document.activeElement)) document.activeElement.blur();
+            }, true);
             bars.forEach(function (bar) {
                 var t = null;
                 bar.addEventListener("mouseenter", function () {
@@ -468,6 +481,7 @@
                     bars.forEach(function (o) { if (o !== bar) { clearTimeout(o._ibT); o.classList.remove("ib-hold"); } });   // 다른 막대 칸은 바로 닫기
                 });
                 bar.addEventListener("mouseleave", function () {
+                    if (bar.classList.contains("ib-shut")) { bar.classList.remove("ib-shut"); return; }   // 눌러서 닫은 뒤 떠나면 다시 열리지 않게
                     bar.classList.add("ib-hold");
                     clearTimeout(t);
                     t = bar._ibT = setTimeout(function () { bar.classList.remove("ib-hold"); }, HOLD_MS);
