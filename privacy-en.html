@@ -76,6 +76,7 @@
                 <tr><td>GitHub Pages</td><td>Site hosting</td></tr>
                 <tr><td>Cloudflare Workers · D1</td><td>Relaying data such as lottery results, stock quotes, weather and trending searches; machine translation of trending search terms (Workers AI, only the search terms are translated and no visitor information is sent); online Omok and Janggi server (rooms, moves, chat)</td></tr>
                 <tr><td>Open-Meteo</td><td>Weather and fine-dust information, city search</td></tr>
+                <tr><td>Naver Search API (news)</td><td>The related-news box that opens when a search term is tapped on the Korean home page (Cloudflare Workers send only that search term to Naver and receive up to 5 article titles, links and short summaries; no visitor information is passed to Naver. Results for the same term are kept for 10 minutes only. Clicking an article opens the news site, whose own policy then applies)</td></tr>
                 <tr><td>Google Trends</td><td>The "Trending now" list on the home pages (Korea; on the Korean home page also the US and Japan; on the English home page also the US) (fetched for us by Cloudflare Workers, so no visitor information is passed to Google. Clicking a search term opens a Google or Naver search page, whose own policy then applies)</td></tr>
                 <tr><td>BigDataCloud</td><td>Finding the place name for your location when you use "My location"</td></tr>
                 <tr><td>ExchangeRate-API</td><td>Exchange-rate information</td></tr>
@@ -130,7 +131,7 @@
             <h2>12. Changes to this policy</h2>
             <p>This Privacy Policy may change due to changes in law or in our services. Any changes will be announced on this page.</p>
 
-            <p class="ip-date">Effective date: November 9, 2026 · Last updated: December 21, 2026 (the "Today's YouTube" page — YouTube videos and thumbnails, YouTube API popular-video lists, the last category viewed kept in your browser, video details checked when picking the lists) · Previous update: December 16, 2026 (the Christmas collection is now fetched twice a week) · Previous update: December 14, 2026 (added Daily Trivia Quiz records to the information stored only in your browser) · Previous update: December 11, 2026 (added the personality test result to the information stored only in your browser; added WNYC to the home radio stations)</p>
+            <p class="ip-date">Effective date: November 9, 2026 · Last updated: December 22, 2026 (the Naver Search API behind the search-term news box) · Previous updates: December 21, 2026 (the "Today's YouTube" page — YouTube videos and thumbnails, YouTube API popular-video lists, the last category viewed kept in your browser, video details checked when picking the lists) · December 16, 2026 (the Christmas collection is now fetched twice a week) · Previous update: December 14, 2026 (added Daily Trivia Quiz records to the information stored only in your browser) · Previous update: December 11, 2026 (added the personality test result to the information stored only in your browser; added WNYC to the home radio stations)</p>
         </article>
     </main>
 
