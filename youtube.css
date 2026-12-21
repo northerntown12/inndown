@@ -109,3 +109,12 @@ button { font: inherit; }
     .yt-tabs { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; overflow: visible; }
     .yt-tab { justify-content: center; padding: 6px 8px; }
 }
+
+/* 12-22 07:36: 머리띠 작은 글씨 "가장 뜨는🐤 영상들" — 뜨는(날아오르는) 작은 새, 날개 파닥 + 둥실 */
+.yt-title small { display: inline-flex; align-items: center; }
+.yt-title .yt-bird { width: 30px; height: 24px; margin: -4px 2px 0 3px; overflow: visible; filter: drop-shadow(0 1px 1px rgba(0,0,0,.25)); }
+.yt-bird-b { animation: ytBirdBob 1.6s ease-in-out infinite; transform-origin: 17px 14px; }
+.yt-bird-w { animation: ytBirdFlap .32s ease-in-out infinite alternate; transform-origin: 15.5px 13.2px; transform-box: view-box; }
+@keyframes ytBirdBob { 0%, 100% { transform: translateY(1.5px) rotate(-4deg); } 50% { transform: translateY(-2.5px) rotate(5deg); } }
+@keyframes ytBirdFlap { from { transform: rotate(18deg); } to { transform: rotate(-32deg); } }
+@media (prefers-reduced-motion: reduce) { .yt-bird-b, .yt-bird-w { animation: none; } }
