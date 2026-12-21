@@ -345,11 +345,17 @@
             <a class="gw-item tw-item" href="tools.html" target="_blank" rel="noopener"><svg class="gw-board" viewBox="0 0 40 40" aria-hidden="true"><rect width="40" height="40" rx="7" fill="#10372f"/><rect x="7" y="7" width="11.5" height="11.5" rx="2.6" fill="#ffd166"/><rect x="21.5" y="7" width="11.5" height="11.5" rx="2.6" fill="#f7f1e1"/><rect x="7" y="21.5" width="11.5" height="11.5" rx="2.6" fill="#f7f1e1"/><rect x="21.5" y="21.5" width="11.5" height="11.5" rx="2.6" fill="#d8c08a"/></svg><span class="gw-text"><b>전체 도구 보기</b><small>모든 생활 도구와 게임 한눈에</small></span><span class="gw-go" aria-hidden="true">›</span></a>
         </nav>
         <!-- 2026-12-21: 오늘의 유튜브 (폰, PC는 왼쪽 주황 막대) -->
+        <style>   /* 2026-12-21: 폰 "오늘의 유튜브" 카드 — 노을색(시안 C), 다른 칸과 다르게 */
+            .yt-widget { background: linear-gradient(135deg, #ffecd2 0%, #fcb69f 55%, #ff9a8b 100%) !important; border-color: #f38f6f !important; }
+            .yt-widget .ql-title { color: #9a2f12 !important; }
+            .yt-widget .ql-title::before, .yt-widget .ql-title::after { background: #d9603c !important; }
+            .yt-widget .gw-item { background: rgba(255, 255, 255, 0.88) !important; border-color: #fff !important; box-shadow: 0 3px 10px rgba(160, 60, 30, 0.18) !important; }
+        </style>
         <nav class="ad-banner game-widget yt-widget" aria-label="오늘의 유튜브">
             <h3 class="ql-title">오늘의 유튜브</h3>
             <a class="gw-item" href="youtube.html" target="_blank" rel="noopener">
                 <svg class="gw-board" viewBox="0 0 40 40" aria-hidden="true"><rect width="40" height="40" rx="7" fill="#f5891f"/><path d="M14 6.5 20 11.5l6-5" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><rect x="5" y="11.5" width="30" height="22" rx="5" fill="#fff"/><rect x="8.5" y="14.8" width="23" height="15.4" rx="3" fill="#e0700f"/><path d="M17.5 18.2v8.6l7.4-4.3z" fill="#fff"/></svg>
-                <span class="gw-text"><b>지금 인기 영상</b><small style="color:#b8480c">인기·예능·게임·스포츠·뉴스·여행·차박</small></span>
+                <span class="gw-text"><b>지금 인기 영상</b><small style="color:#b8480c">인기·예능·여행·차박·요리 등 10가지 분야</small></span>
                 <span class="gw-go" aria-hidden="true" style="color:#b8480c">›</span>
             </a>
         </nav>

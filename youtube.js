@@ -1,5 +1,5 @@
 /* ===== 오늘의 유튜브 (youtube.html) — 2026-12-21 =====
-   - 탭: 인기 · 예능 · 게임 · 스포츠 · 뉴스 · 여행 · 차박 (한국)
+   - 탭: 인기 · 예능 · 여행 · 차박 · 게임 · 스포츠 · 뉴스 · 요리·먹방 · 반려동물 · 과학·기술 (한국)
    - 목록은 Worker(square-hill-7399) /youtube?cat=… 에서 받아요. AI로 만든 영상은 서버에서 뺍니다
      (유튜브의 "변경되거나 합성된 콘텐츠" 표시 + 제목·설명·태그 낱말)
    - 누르면 이 창 위쪽에서 공식 유튜브 플레이어로 재생 (새 창·새 탭을 열지 않음)
@@ -10,13 +10,16 @@
     var API = window.YT_API || "https://square-hill-7399.sumerboy.workers.dev/youtube";
     var EN = document.documentElement.lang === "en";
     var TABS = [
-        ["pop", "🔥", "인기", "Trending"],
+        ["pop", "🔥", "인기", "Trending"],          /* 12-21 17:29 순서: 인기 예능 여행 차박 게임 스포츠 뉴스 */
         ["ent", "😂", "예능", "Entertainment"],
+        ["travel", "✈️", "여행", "Travel"],
+        ["camp", "🚐", "차박", "Car camping"],
         ["game", "🎮", "게임", "Gaming"],
         ["sports", "⚽", "스포츠", "Sports"],
         ["news", "📰", "뉴스", "News"],
-        ["travel", "✈️", "여행", "Travel"],
-        ["camp", "🚐", "차박", "Car camping"]
+        ["food", "🍳", "요리·먹방", "Food"],            /* 12-21 17:36 추가 */
+        ["pets", "🐶", "반려동물", "Pets"],
+        ["tech", "🔬", "과학·기술", "Science & Tech"]   /* AI를 다룬 영상은 됨, AI로 만든 영상만 뺌 */
     ];
     var KEY = "ytTab.v1";
     var SHOW = 12;   /* 몇 개 보여 줄지 (PC 3칸에 맞춰 12) */
