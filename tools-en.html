@@ -31,7 +31,7 @@
     <style>
         /* 2026-12-11: 우편번호 검색 칸 (홈에서 옮김, 모양은 홈 stock.css의 녹색 칸과 같게 + 크게) */
         .tp-postal { max-width: 300px; padding: 12px 14px 9px;   /* 12-12 20:3x: 칸만 작게(420→300), 글씨 크기는 그대로 */ border-radius: 12px; background: linear-gradient(160deg, #4c8a68 0%, #67a882 100%); border: 1px solid #417a5b; color: #fff; font-size: 0.95rem; }
-        #postal { scroll-margin-top: 72px; }   /* 12-12 23:2x: 우편번호 탭으로 올 때 위 머리띠에 제목이 가리지 않게 */
+        #postal, #uszip { scroll-margin-top: 72px; }   /* 12-12 23:2x: 우편번호 탭으로 올 때 위 머리띠에 제목이 가리지 않게 */
         .tp-postal .pst-title { margin: 0 0 8px; font-size: 1.05rem; text-align: center; color: #fff; }
         .tp-postal .pst-btn { width: 100%; min-height: 38px; padding: 7px 0; font: inherit; font-size: 1rem; font-weight: 700; color: #24364b; background: #f1dcae; border: 0; border-radius: 8px; cursor: pointer; }
         .tp-postal .pst-btn:hover { background: #f7e6c0; }
@@ -97,6 +97,13 @@
             <div class="postal-widget tp-postal" id="postal-widget" aria-label="Korean postcode search"></div>
         </section>
 
+        <!-- 2026-12-21: US ZIP code lookup (uszip.js + uszip/*.json, data GeoNames CC BY 4.0) -->
+        <section class="th-section" id="uszip" aria-labelledby="th-uszip">
+            <h2 id="th-uszip">US ZIP Code Lookup</h2>
+            <p>Type a 5-digit ZIP code to see its city, state, county and the local time there — or pick a state and city to list all of its ZIP codes. The lookup runs in your browser; nothing you type is sent anywhere.</p>
+            <div id="uszip-widget" aria-label="US ZIP code lookup"></div>
+        </section>
+
         <section class="th-section" aria-labelledby="th-home">
             <h2 id="th-home">Tools on the home page</h2>
             <p>These live together on the home page. Tap one to jump straight to it.</p>
@@ -149,5 +156,6 @@
         <div>Copyright © 2026 WowEzBox<img src="apple-touch-icon.png" alt="" aria-hidden="true" width="15" height="15" style="width:15px;height:15px;margin-left:4px;vertical-align:-2px;border-radius:3px">. All rights reserved.</div>
     </footer>
     <script src="postal.js?v=3"></script>   <!-- 2026-12-12: Korean postcode search -->
+    <script src="uszip.js?v=2"></script>   <!-- 2026-12-21: US ZIP code lookup -->
 </body>
 </html>
