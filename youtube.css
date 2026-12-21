@@ -103,3 +103,9 @@ button { font: inherit; }
     .yt-item:first-child .yt-info { padding: 0 12px; }
     .yt-item:first-child .yt-t { font-size: 1.02rem; }
 }
+
+/* 12-21 17:47: PC는 분야 10개가 두 줄로 다 보이게 (5개씩). 폰은 지금처럼 옆으로 밀기 */
+@media (min-width: 601px) {
+    .yt-tabs { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; overflow: visible; }
+    .yt-tab { justify-content: center; padding: 6px 8px; }
+}
