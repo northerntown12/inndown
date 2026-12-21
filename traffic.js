@@ -82,6 +82,7 @@
         ".trf-foot a { color: inherit; }",
         ".trf-warn { background: #fff5dc; border: 1px solid #f0c75e; color: #7a5200; border-radius: 6px; padding: 3px 6px; font-size: .92em; line-height: 1.35; word-break: keep-all; }",
         ".trf-warn b { color: #5c3d00; }",
+        ".trf-warn.trf-off { background: #eef2f6; border-color: #b8c4d2; color: #33475e; } .trf-warn.trf-off b { color: #1b2c44; }",   /* 2026-12-21 점검 중 */
         ".trf-warn .trf-wl { display: none; }",   /* 2026-12-16: PC 작은 칸은 짧은 문장(.trf-ws), 폰은 긴 문장(.trf-wl) */
         ".trf-dlg-s .trf-warn { padding: 7px 9px; font-size: 12.5px; }",
         ".trf-msg { margin: auto; font-size: 12px; color: #6a7686; text-align: center; line-height: 1.5; }",
@@ -255,10 +256,32 @@
         return m >= LATE_MIN && m < 60 * 24 * 3 ? m : 0;
     }
     function isLate(d) { return !!(d && (d.stale || d.thin || lateMin(d))); }
+    /* 2026-12-21: 도로공사 자료가 1시간(OFF_MIN) 넘게 멈추면 옛 정체 색이 헷갈리니까 모든 도로를 회색(정보 없음)으로,
+       정체 목록도 비우고 "도로공사 자료 점검 중" 안내만 (d.off). 새 정상 자료가 오면 저절로 원래대로 */
+    var OFF_MIN = 60;
+    function ageMin(d) {
+        if (!(d && d.t && d.t.length >= 12)) return 0;
+        var t = Date.UTC(+d.t.slice(0, 4), +d.t.slice(4, 6) - 1, +d.t.slice(6, 8), +d.t.slice(8, 10) - 9, +d.t.slice(10, 12));   // 한국 시각
+        return Math.floor((Date.now() - t) / 60000);
+    }
+    function blankIfDead(d) {
+        if (!d || d.off || !d.s) return d;
+        if ((d.stale || d.thin || lateMin(d)) && ageMin(d) >= OFF_MIN) {
+            d.off = 1;
+            d.s = d.s.map(function (x) { var y = x.slice(); y[4] = 0; return y; });
+            d.c = [];
+            d.n = { 0: d.s.length, 1: 0, 2: 0, 3: 0 };
+        }
+        return d;
+    }
+    window.__trafficBlank = blankIfDead;   // 큰 지도(traffic-map.js)도 같은 기준
     function lateText(m) { return m >= 60 ? Math.floor(m / 60) + "시간 " + (m % 60 ? (m % 60) + "분 " : "") : m + "분 "; }
     /* 2026-12-16: 도로공사 데이터가 비정상일 때 안내 (Worker가 stale·thin 표시를 붙여 보내요) */
     function warnHTML(d, big) {
         var tm = esc(timeText(d).replace(" 기준", "")), lm = lateMin(d);
+        if (d.off) return big
+            ? '<div class="trf-warn trf-off">🛠 <b>도로공사 자료 점검 중이에요.</b><br><b>' + tm + '</b> 이후 도로공사에서 새 정보가 오지 않아 도로를 회색으로 보여 드려요. 정보가 다시 오면 저절로 바뀌어요.</div>'
+            : '<div class="trf-warn trf-off" title="' + tm + ' 이후 도로공사에서 새 정보가 오지 않아요. 정보가 다시 오면 저절로 바뀌어요"><span class="trf-wl">🛠 <b>도로공사 자료 점검 중</b> · ' + tm + ' 이후 정보 없음</span><span class="trf-ws">🛠 <b>도로공사 자료 점검 중</b> · ' + tm + ' 이후</span></div>';
         if (!big) {   /* 2026-12-16: 작은 칸은 짧게 (긴 문장이 범례를 밀어내던 것) */
             if (d.stale) return '<div class="trf-warn" title="도로공사에서 데이터가 오고 있지 않아요. 마지막 정상 정보를 보여 드려요"><span class="trf-wl">⚠️ 도로공사에서 데이터가 오고 있지 않아요 · <b>' + tm + '</b> 정보</span><span class="trf-ws">⚠️ 도로공사 데이터가 오고 있지 않아요 · <b>' + tm + '</b></span></div>';
             if (d.thin) return '<div class="trf-warn" title="도로공사에서 데이터가 오고 있지 않아요. 일부 구간만 보여요. 잠시 뒤 다시 확인해 주세요"><span class="trf-wl">⚠️ 도로공사에서 데이터가 오고 있지 않아요 · 일부만 보여요</span><span class="trf-ws">⚠️ 도로공사 데이터가 오고 있지 않아요 · 일부만</span></div>';
@@ -293,7 +316,7 @@
         var ft = panel.querySelector(".trf-ftime"); if (ft) ft.textContent = timeText(d) ? timeText(d) + " · " : "";
         var h = body.clientHeight || 200, w = Math.round(h * MAP.W / MAP.H), sc = h / MAP.H;
         var side = '<div class="trf-side">' + warnHTML(d, false) + legendHTML(d);
-        if (d.thin) { /* 일부만 와서 정체 목록·"정체 없어요"는 안 보여요 */ }
+        if (d.thin || d.off) { /* 일부만 왔거나(thin) 점검 중(off)이면 정체 목록·"정체 없어요"는 안 보여요 */ }
         else if (d.c && d.c.length) side += '<div class="trf-jam-t">🔴 정체 구간</div><ul class="trf-jams">' + d.c.slice(0, 5).map(jamItem).join("") + "</ul>";
         else side += '<div class="trf-ok">👍 지금 정체 구간이 없어요</div>';
         side += "</div>";
@@ -335,7 +358,7 @@
         /* 22:5x: 늦거나(lateMin) 비정상(stale·thin) 자료면 기억해 둔 것을 쓰지 않고 바로 새로 받아요 */
         if (!force && lastData && !isLate(lastData) && Date.now() - lastAt < REFRESH - 5000) { render(lastData); return; }
         fetch(WORKER, { cache: "no-store" }).then(function (r) { return r.ok ? r.json() : Promise.reject(r.status); })
-            .then(function (d) { if (!d || !d.s) throw 0; onlyMapped(d); lastData = d; lastAt = Date.now(); render(d); if (modal) drawBig(); if (window.TrafficMap && window.TrafficMap.isOpen()) window.TrafficMap.update(d); })
+            .then(function (d) { if (!d || !d.s) throw 0; onlyMapped(d); blankIfDead(d); lastData = d; lastAt = Date.now(); render(d); if (modal) drawBig(); if (window.TrafficMap && window.TrafficMap.isOpen()) window.TrafficMap.update(d); })
             .catch(fail);
     }
 
@@ -344,7 +367,7 @@
     var TOUCH = !!(window.matchMedia && window.matchMedia("(hover: none) and (pointer: coarse)").matches);
     /* 2026-12-16: 새 큰 지도 (OpenFreeMap 바탕 + 실제 도로 모양) — 처음 필요할 때만 불러와요
        traffic-geo.js = 도로 모양(약 140KB), traffic-map.js = 큰 지도. 불러오기에 실패하면 아래 예전 SVG 큰 지도로 열려요 */
-    var GEO_JS = "traffic-geo.js?v=3", MAP_JS = "traffic-map.js?v=40";
+    var GEO_JS = "traffic-geo.js?v=3", MAP_JS = "traffic-map.js?v=41";
     function loadJS(src) {
         return new Promise(function (ok, no) {
             var el = document.querySelector('script[data-trf="' + src + '"]');
@@ -483,7 +506,7 @@
         modal.querySelector("svg").innerHTML = '<rect x="-400" y="-400" width="1200" height="1300" fill="#cfe5f6"/>' + baseSVG() + roadsSVG(d, s, true) + labelsSVG(d, s, true);
         var side = warnHTML(d, true) + legendHTML(d) +
             '<div class="trf-dir">🧭 도로마다 선이 두 줄이에요. <b>진행 방향의 오른쪽 줄</b>이 그 방향 차로예요 (우리나라는 우측통행).</div>';
-        if (d.thin) { /* 일부만 와서 정체 목록·"정체 없어요"는 안 보여요 */ }
+        if (d.thin || d.off) { /* 일부만 왔거나(thin) 점검 중(off)이면 정체 목록·"정체 없어요"는 안 보여요 */ }
         else if (d.c && d.c.length) side += '<div class="trf-jam-t">🔴 정체 구간 ' + d.c.length + "곳</div><ul class=\"trf-jams\">" + d.c.map(jamItem).join("") + "</ul>";
         else side += '<div class="trf-ok">👍 지금 정체 구간이 없어요</div>';
         modal.querySelector(".trf-dlg-s").innerHTML = side;
@@ -536,5 +559,5 @@
     try { saved = sessionStorage.getItem("wxTab.v1") || "wx"; } catch (e) {}
     if (saved === "trf") show("trf");
 
-    window.__traffic = { render: render, show: show, openBig: openBig, closeBig: closeBig, setData: function (d) { lastData = d; lastAt = Date.now(); render(d); } };   // 시험용
+    window.__traffic = { render: render, show: show, openBig: openBig, closeBig: closeBig, setData: function (d) { blankIfDead(d); lastData = d; lastAt = Date.now(); render(d); } };   // 시험용
 })();
