@@ -1,0 +1,105 @@
+/* ===== 오늘의 유튜브 (youtube.html) — 2026-12-21 ===== */
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body {
+    font-family: "Noto Sans KR", system-ui, -apple-system, "Malgun Gothic", sans-serif;
+    color: #2b2118;
+    background: #fff7ee;
+    min-height: 100vh;
+}
+button { font: inherit; }
+
+/* 머리띠 — 홈 왼쪽 주황 막대와 같은 색 */
+.yt-top {
+    position: sticky; top: 0; z-index: 5;
+    background: linear-gradient(180deg, rgba(255,255,255,.22), transparent 55%), linear-gradient(110deg, #b8480c, #f5891f 55%, #ffb347);
+    color: #fff;
+    box-shadow: 0 2px 8px rgba(120, 50, 0, .18);
+}
+.yt-top-in { display: flex; align-items: center; gap: 10px; max-width: 760px; margin: 0 auto; padding: 10px 14px 8px; }
+.yt-title { display: flex; align-items: center; gap: 8px; margin: 0; font-size: 1.15rem; font-weight: 800; text-shadow: 0 1px 2px rgba(0,0,0,.25); }
+.yt-title svg { width: 26px; height: 26px; flex: none; }
+.yt-title small { font-size: .74rem; font-weight: 600; opacity: .92; }
+.yt-brand { margin-left: auto; font-size: .8rem; font-weight: 700; opacity: .9; }
+
+/* 탭 */
+.yt-tabs { display: flex; gap: 6px; max-width: 760px; margin: 0 auto; padding: 0 14px 10px; overflow-x: auto; scrollbar-width: none; }
+.yt-tabs::-webkit-scrollbar { display: none; }
+.yt-tab {
+    flex: none; display: inline-flex; align-items: center; gap: 4px;
+    padding: 6px 12px; border: 0; border-radius: 999px; cursor: pointer;
+    font-size: .88rem; font-weight: 700; color: #fff; background: rgba(255,255,255,.2);
+    white-space: nowrap;
+}
+.yt-tab:hover { background: rgba(255,255,255,.32); }
+.yt-tab.on { color: #b8480c; background: #fff; box-shadow: 0 1px 3px rgba(0,0,0,.15); }
+
+.yt-main { max-width: 760px; margin: 0 auto; padding: 12px 14px 20px; }
+
+/* 플레이어 (누르면 위에 열림) */
+.yt-stage { margin: 0 0 12px; border-radius: 12px; overflow: hidden; background: #000; box-shadow: 0 3px 12px rgba(0,0,0,.18); }
+.yt-stage[hidden] { display: none; }
+.yt-frame { position: relative; width: 100%; aspect-ratio: 16 / 9; background: #111; }
+.yt-frame iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
+.yt-now { display: flex; align-items: center; gap: 10px; padding: 8px 10px; background: #2b2118; color: #fff; }
+.yt-now-t { flex: 1; min-width: 0; font-size: .9rem; font-weight: 700; line-height: 1.3; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.yt-now-c { font-size: .76rem; opacity: .75; white-space: nowrap; }
+.yt-close { flex: none; padding: 4px 10px; border: 1px solid rgba(255,255,255,.4); border-radius: 14px; background: transparent; color: #fff; font-size: .8rem; cursor: pointer; }
+.yt-close:hover { background: rgba(255,255,255,.15); }
+
+/* 목록 */
+.yt-head { display: flex; align-items: baseline; gap: 8px; margin: 2px 2px 8px; }
+.yt-head b { font-size: 1rem; color: #b8480c; }
+.yt-head span { font-size: .78rem; color: #8a6d55; }
+.yt-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.yt-item {
+    display: grid; grid-template-columns: 26px 160px 1fr; gap: 10px; align-items: center;
+    padding: 8px; border-radius: 12px; background: #fff; border: 1px solid #f3dcc6; cursor: pointer;
+    transition: border-color .15s, box-shadow .15s, transform .15s;
+}
+.yt-item:hover { border-color: #f5a35a; box-shadow: 0 3px 10px rgba(184,72,12,.12); transform: translateY(-1px); }
+.yt-item.on { border-color: #f5891f; background: #fff3e6; }
+.yt-rank { text-align: center; font-size: 1.05rem; font-weight: 900; color: #f5891f; font-variant-numeric: tabular-nums; }
+.yt-item:nth-child(-n+3) .yt-rank { color: #d9480f; }
+.yt-thumb { position: relative; width: 160px; aspect-ratio: 16 / 9; border-radius: 8px; overflow: hidden; background: #f1e4d6; }
+.yt-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.yt-dur { position: absolute; right: 4px; bottom: 4px; padding: 1px 5px; border-radius: 4px; background: rgba(0,0,0,.78); color: #fff; font-size: .7rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+.yt-info { min-width: 0; }
+.yt-t { margin: 0 0 4px; font-size: .92rem; font-weight: 700; line-height: 1.35; color: #2b2118; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.yt-m { font-size: .78rem; color: #7a6450; line-height: 1.4; }
+.yt-m b { font-weight: 600; color: #5a4535; }
+.yt-msg { padding: 30px 10px; text-align: center; color: #8a6d55; font-size: .9rem; }
+
+.yt-foot { margin-top: 14px; padding-top: 10px; border-top: 1px dashed #e8cdb3; font-size: .74rem; line-height: 1.6; color: #8a6d55; text-align: center; }
+.yt-foot a { color: #b8480c; }
+
+@media (max-width: 600px) {
+    .yt-top-in { padding: 9px 12px 7px; }
+    .yt-title { font-size: 1.05rem; }
+    .yt-title small, .yt-brand { display: none; }
+    .yt-tabs { padding: 0 12px 9px; }
+    .yt-main { padding: 10px 10px 18px; }
+    .yt-item { grid-template-columns: 20px 124px 1fr; gap: 8px; padding: 6px; }
+    .yt-thumb { width: 124px; }
+    .yt-t { font-size: .88rem; }
+    .yt-stage { margin-left: -10px; margin-right: -10px; border-radius: 0; }
+}
+
+/* ===== 2026-12-21 결정: PC = 바둑판(B), 폰 = 1위 크게 + 줄 목록(C) — 바꾸려면 아래 두 묶음만 ===== */
+/* PC (601px 이상): 바둑판 — 창 폭 820 이상 3칸, 그보다 좁으면 2칸 */
+@media (min-width: 601px) {
+    .yt-list { grid-template-columns: 1fr 1fr; gap: 10px; }
+    .yt-item { grid-template-columns: 1fr; padding: 0 0 8px; overflow: hidden; align-items: start; position: relative; }
+    .yt-thumb { width: 100%; border-radius: 12px 12px 0 0; }
+    .yt-rank { position: absolute; left: 6px; top: 6px; z-index: 1; min-width: 24px; padding: 1px 6px; border-radius: 7px; background: rgba(184,72,12,.92); color: #fff !important; font-size: .85rem; }
+    .yt-info { padding: 0 9px; }
+}
+@media (min-width: 820px) { .yt-list { grid-template-columns: 1fr 1fr 1fr; } }
+/* 폰 (600px 이하): 1위 크게, 2위부터 줄 목록 */
+@media (max-width: 600px) {
+    .yt-item:first-child { grid-template-columns: 1fr; padding: 0 0 10px; overflow: hidden; position: relative; }
+    .yt-item:first-child .yt-thumb { width: 100%; border-radius: 12px 12px 0 0; }
+    .yt-item:first-child .yt-rank { position: absolute; left: 8px; top: 8px; z-index: 1; padding: 2px 9px; border-radius: 8px; background: #d9480f; color: #fff; font-size: 1rem; }
+    .yt-item:first-child .yt-info { padding: 0 12px; }
+    .yt-item:first-child .yt-t { font-size: 1.02rem; }
+}

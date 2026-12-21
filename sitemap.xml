@@ -331,4 +331,18 @@
     <xhtml:link rel="alternate" hreflang="en" href="https://wowezbox.com/puzzle-en.html"/>
     <lastmod>2026-12-08</lastmod>
   </url>
+  <url>
+    <loc>https://wowezbox.com/youtube.html</loc>
+    <xhtml:link rel="alternate" hreflang="ko" href="https://wowezbox.com/youtube.html"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://wowezbox.com/youtube-en.html"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://wowezbox.com/youtube.html"/>
+    <lastmod>2026-12-21</lastmod>
+  </url>
+  <url>
+    <loc>https://wowezbox.com/youtube-en.html</loc>
+    <xhtml:link rel="alternate" hreflang="ko" href="https://wowezbox.com/youtube.html"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://wowezbox.com/youtube-en.html"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://wowezbox.com/youtube.html"/>
+    <lastmod>2026-12-21</lastmod>
+  </url>
 </urlset>

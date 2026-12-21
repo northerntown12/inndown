@@ -1,0 +1,152 @@
+/* ===== 오늘의 유튜브 (youtube.html) — 2026-12-21 =====
+   - 탭: 인기 · 예능 · 게임 · 스포츠 · 뉴스 · 여행 · 차박 (한국)
+   - 목록은 Worker(square-hill-7399) /youtube?cat=… 에서 받아요. AI로 만든 영상은 서버에서 뺍니다
+     (유튜브의 "변경되거나 합성된 콘텐츠" 표시 + 제목·설명·태그 낱말)
+   - 누르면 이 창 위쪽에서 공식 유튜브 플레이어로 재생 (새 창·새 탭을 열지 않음)
+   - 마지막으로 본 탭은 이 브라우저에 기억 (ytTab.v1)
+   ================================================================== */
+(function () {
+    "use strict";
+    var API = window.YT_API || "https://square-hill-7399.sumerboy.workers.dev/youtube";
+    var EN = document.documentElement.lang === "en";
+    var TABS = [
+        ["pop", "🔥", "인기", "Trending"],
+        ["ent", "😂", "예능", "Entertainment"],
+        ["game", "🎮", "게임", "Gaming"],
+        ["sports", "⚽", "스포츠", "Sports"],
+        ["news", "📰", "뉴스", "News"],
+        ["travel", "✈️", "여행", "Travel"],
+        ["camp", "🚐", "차박", "Car camping"]
+    ];
+    var KEY = "ytTab.v1";
+    var SHOW = 12;   /* 몇 개 보여 줄지 (PC 3칸에 맞춰 12) */
+    var $ = function (id) { return document.getElementById(id); };
+    var tabsEl = $("ytTabs"), listEl = $("ytList"), headEl = $("ytHead"), stage = $("ytStage");
+    var cache = {}, cur = null, playing = null;
+
+    function T(ko, en) { return EN ? en : ko; }
+    function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
+
+    /* 조회수: 12,345 → 1.2만회 / 3,400,000 → 340만회 (영문 1.2K views) */
+    function views(n) {
+        n = +n || 0;
+        if (EN) return (n >= 1e6 ? (n / 1e6).toFixed(n < 1e7 ? 1 : 0) + "M" : n >= 1e3 ? (n / 1e3).toFixed(n < 1e4 ? 1 : 0) + "K" : n) + " views";
+        if (n >= 1e8) return (n / 1e8).toFixed(n < 1e9 ? 1 : 0).replace(/\.0$/, "") + "억회";
+        if (n >= 1e4) return (n / 1e4).toFixed(n < 1e5 ? 1 : 0).replace(/\.0$/, "") + "만회";
+        if (n >= 1e3) return (n / 1e3).toFixed(1).replace(/\.0$/, "") + "천회";
+        return n + "회";
+    }
+    function ago(iso) {
+        var s = (Date.now() - Date.parse(iso)) / 1000;
+        if (!(s >= 0)) return "";
+        var m = s / 60, h = m / 60, d = h / 24;
+        if (EN) return m < 60 ? Math.max(1, Math.floor(m)) + " min ago" : h < 24 ? Math.floor(h) + " hr ago" : d < 30 ? Math.floor(d) + " days ago" : Math.floor(d / 30) + " mo ago";
+        return m < 60 ? Math.max(1, Math.floor(m)) + "분 전" : h < 24 ? Math.floor(h) + "시간 전" : d < 30 ? Math.floor(d) + "일 전" : Math.floor(d / 30) + "개월 전";
+    }
+    function dur(iso) {   /* PT1H2M3S → 1:02:03 */
+        var m = /PT(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?/.exec(iso || "");
+        if (!m) return "";
+        var h = +m[1] || 0, mi = +m[2] || 0, s = +m[3] || 0;
+        var p = function (x) { return (x < 10 ? "0" : "") + x; };
+        return h ? h + ":" + p(mi) + ":" + p(s) : mi + ":" + p(s);
+    }
+    function updatedText(iso) {
+        try {
+            var d = new Date(iso);
+            var t = new Intl.DateTimeFormat(EN ? "en-US" : "ko-KR", { timeZone: EN ? "America/New_York" : "Asia/Seoul", month: "numeric", day: "numeric", hour: "numeric", minute: "2-digit" }).format(d);
+            return T(t + " 기준", "as of " + t + " ET");
+        } catch (e) { return ""; }
+    }
+
+    /* 탭 그리기 */
+    TABS.forEach(function (t) {
+        var b = el("button", "yt-tab"); b.type = "button"; b.setAttribute("role", "tab"); b.dataset.cat = t[0];
+        b.textContent = t[1] + " " + (EN ? t[3] : t[2]);
+        b.addEventListener("click", function () { show(t[0]); });
+        tabsEl.appendChild(b);
+    });
+
+    function load(cat) {
+        if (window.YT_DEMO) return Promise.resolve(window.YT_DEMO[cat] || { items: [] });
+        if (cache[cat] && Date.now() - cache[cat].at < 10 * 60 * 1000) return Promise.resolve(cache[cat].d);
+        return fetch(API + "?cat=" + cat + (EN ? "&geo=US" : "")).then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
+            .then(function (d) { cache[cat] = { at: Date.now(), d: d }; return d; });
+    }
+
+    function show(cat) {
+        cur = cat;
+        try { localStorage.setItem(KEY, cat); } catch (e) {}
+        [].forEach.call(tabsEl.children, function (b) { var on = b.dataset.cat === cat; b.classList.toggle("on", on); b.setAttribute("aria-selected", on); });
+        var tab = TABS.filter(function (t) { return t[0] === cat; })[0];
+        headEl.innerHTML = "";
+        headEl.appendChild(el("b", "", cat === "pop" ? T("🔥 지금 인기 영상", "🔥 Trending now") : tab[1] + " " + (EN ? tab[3] : tab[2]) + T(" 인기 영상", " — popular now")));
+        listEl.innerHTML = "";
+        listEl.appendChild(el("li", "yt-msg", T("불러오는 중…", "Loading…")));
+        load(cat).then(function (d) {
+            if (cur !== cat) return;
+            listEl.innerHTML = "";
+            if (d.updated) headEl.appendChild(el("span", "", updatedText(d.updated)));
+            var items = (d.items || []).slice(0, SHOW);
+            if (!items.length) { listEl.appendChild(el("li", "yt-msg", T("지금은 보여 드릴 영상이 없어요.", "Nothing to show right now."))); return; }
+            items.forEach(function (v, i) { listEl.appendChild(row(v, i)); });
+        }, function () {
+            if (cur !== cat) return;
+            listEl.innerHTML = "";
+            listEl.appendChild(el("li", "yt-msg", T("지금은 목록을 불러오지 못했어요. 잠시 뒤 다시 눌러 주세요.", "Couldn't load the list. Please try again soon.")));
+        });
+    }
+
+    function row(v, i) {
+        var li = el("li", "yt-item"); li.tabIndex = 0; li.setAttribute("role", "button");
+        li.dataset.id = v.id;
+        if (playing === v.id) li.classList.add("on");
+        li.appendChild(el("span", "yt-rank", String(i + 1)));
+        var th = el("span", "yt-thumb");
+        var img = el("img"); img.loading = "lazy"; img.alt = ""; img.onerror = function () { img.style.visibility = "hidden"; }; img.src = v.thumb || ("https://i.ytimg.com/vi/" + v.id + "/mqdefault.jpg");
+        th.appendChild(img);
+        if (v.duration) th.appendChild(el("span", "yt-dur", dur(v.duration)));
+        li.appendChild(th);
+        var info = el("span", "yt-info");
+        info.appendChild(el("p", "yt-t", v.title));
+        var m = el("div", "yt-m");
+        m.appendChild(el("b", "", v.channel || ""));
+        m.appendChild(document.createTextNode(" · " + views(v.views) + (v.published ? " · " + ago(v.published) : "")));
+        info.appendChild(m);
+        li.appendChild(info);
+        var go = function () { play(v); };
+        li.addEventListener("click", go);
+        li.addEventListener("keydown", function (e) { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); go(); } });
+        return li;
+    }
+
+    /* 재생: 이 창 위쪽에서 (공식 유튜브 퍼가기 플레이어) */
+    function play(v) {
+        playing = v.id;
+        var fr = $("ytFrame");
+        fr.innerHTML = "";
+        var f = el("iframe");
+        f.src = "https://www.youtube-nocookie.com/embed/" + encodeURIComponent(v.id) + "?autoplay=1&rel=0&playsinline=1" + (EN ? "" : "&hl=ko");
+        f.title = v.title;
+        f.allow = "accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; fullscreen";
+        f.setAttribute("allowfullscreen", "");
+        f.referrerPolicy = "strict-origin-when-cross-origin";
+        fr.appendChild(f);
+        $("ytNowT").textContent = v.title;
+        $("ytNowC").textContent = v.channel || "";
+        stage.hidden = false;
+        [].forEach.call(listEl.children, function (x) { x.classList.toggle("on", x.dataset.id === v.id); });
+        window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+    function stop() {
+        playing = null;
+        $("ytFrame").innerHTML = "";
+        stage.hidden = true;
+        [].forEach.call(listEl.children, function (x) { x.classList.remove("on"); });
+    }
+    $("ytClose").addEventListener("click", stop);
+    document.addEventListener("keydown", function (e) { if (e.key === "Escape" && !stage.hidden) stop(); });
+
+    var first = "pop";
+    try { var s = localStorage.getItem(KEY); if (s && TABS.some(function (t) { return t[0] === s; })) first = s; } catch (e) {}
+    show(first);
+})();
