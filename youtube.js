@@ -82,7 +82,7 @@
         [].forEach.call(tabsEl.children, function (b) { var on = b.dataset.cat === cat; b.classList.toggle("on", on); b.setAttribute("aria-selected", on); });
         var tab = TABS.filter(function (t) { return t[0] === cat; })[0];
         headEl.innerHTML = "";
-        headEl.appendChild(el("b", "", cat === "pop" ? T("🔥 지금 인기 영상", "🔥 Trending now") : tab[1] + " " + (EN ? tab[3] : tab[2]) + T(" 인기 영상", " — popular now")));
+        headEl.appendChild(el("b", "", cat === "pop" ? T("🔥 지금 인기 영상 순위", "🔥 Top trending videos") : tab[1] + " " + (EN ? tab[3] : tab[2]) + T(" 인기 영상 순위", " — top videos now")));
         listEl.innerHTML = "";
         listEl.appendChild(el("li", "yt-msg", T("불러오는 중…", "Loading…")));
         load(cat).then(function (d) {
