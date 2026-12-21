@@ -89,8 +89,9 @@
         ".uz-chips{display:flex;flex-wrap:wrap;justify-content:center;gap:5px;max-height:132px;overflow:auto;padding:1px}" +
         ".uz-chip{font:inherit;padding:4px 9px;font-size:.9rem;font-weight:700;font-variant-numeric:tabular-nums;color:var(--chipfg);background:var(--chip);border:1px solid var(--chipbd);border-radius:7px;cursor:pointer}" +
         ".uz-chip:hover{background:var(--acc);border-color:var(--acc);color:var(--accfg)}" +
-        ".uz-map{margin-top:9px}.uz-map iframe{display:block;width:100%;height:190px;border:1px solid var(--line);border-radius:9px;background:#eef3ee}" +
-        ".uz-mapf{margin-top:4px;font-size:.7rem;color:var(--sub)}.uz-mapf a{color:var(--acc);font-weight:700}" +
+        ".uz-map{margin-top:9px}.uz-mapc{position:relative;height:200px;border:1px solid var(--line);border-radius:9px;overflow:hidden;background:#eef3ee}" +
+        ".uz-mapw{display:flex;align-items:center;justify-content:center;height:100%;font-size:.8rem;color:var(--sub)}" +
+        ".uz-mapf{margin-top:3px;font-size:.62rem;color:var(--sub);opacity:.85}" +
         ".uz-msg{min-height:1.2em;padding-top:6px;font-size:.78rem;text-align:center;color:var(--sub)}" +
         ".uz-src{margin-top:2px;font-size:.66rem;text-align:center;color:var(--sub);opacity:.8}.uz-src a{color:inherit}" +
         "@media (max-width:600px){.uz{max-width:none;font-size:1rem}.uz-in,.uz-sel,.uz-go{height:44px}.uz-seg button{min-height:38px}}";
@@ -166,6 +167,36 @@
         else msg.textContent = text;
     }
 
+    /* ---------- 작은 지도 (MapLibre + OpenFreeMap, 누를 때만 불러옴) ---------- */
+    var ML_VER = "5.24.1", mlP = null;
+    function loadML() {
+        if (window.maplibregl) return Promise.resolve();
+        if (mlP) return mlP;
+        mlP = new Promise(function (ok, no) {
+            var l = document.createElement("link"); l.rel = "stylesheet";
+            l.href = "https://cdn.jsdelivr.net/npm/maplibre-gl@" + ML_VER + "/dist/maplibre-gl.css";
+            document.head.appendChild(l);
+            var sc = document.createElement("script");
+            sc.src = "https://cdn.jsdelivr.net/npm/maplibre-gl@" + ML_VER + "/dist/maplibre-gl.js";
+            sc.onload = function () { ok(); }; sc.onerror = function () { mlP = null; no(new Error("maplibre")); };
+            document.head.appendChild(sc);
+        });
+        return mlP;
+    }
+    function drawMap(boxEl, lat, lon) {
+        var cv = el("div", "uz-mapc"), cr = el("div", "uz-mapf", "© OpenFreeMap · © OpenMapTiles · © OpenStreetMap contributors");
+        boxEl.appendChild(cv); boxEl.appendChild(cr);
+        cv.appendChild(el("div", "uz-mapw", "Loading map…"));
+        loadML().then(function () {
+            cv.innerHTML = "";
+            var m = new maplibregl.Map({ container: cv, style: window.USZIP_MAP_STYLE || "https://tiles.openfreemap.org/styles/liberty",
+                center: [lon, lat], zoom: 11.5, attributionControl: false, dragRotate: false, pitchWithRotate: false, cooperativeGestures: false });
+            m.touchZoomRotate.disableRotation();
+            m.addControl(new maplibregl.NavigationControl({ showCompass: false }), "top-right");
+            new maplibregl.Marker({ color: "#1f9a6a" }).setLngLat([lon, lat]).addTo(m);
+            boxEl.__map = m;
+        }, function () { cv.innerHTML = ""; cv.appendChild(el("div", "uz-mapw", "Couldn't load the map.")); });
+    }
     /* GeoNames 카운티 이름에는 "County"가 없어서 붙여 줌 (LA는 Parish, AK·"(city)"·이미 붙은 것은 그대로) */
     function countyLabel(c, st) {
         c = String(c || "").trim();
@@ -196,33 +227,20 @@
         var acts = el("div", "uz-acts");
         var cp = el("button", "uz-btn", "Copy"); cp.type = "button";
         cp.addEventListener("click", function () { copy((mil ? r.city : r.city + ", " + r.st) + " " + r.zip); });
-        /* 2026-12-21: 지도는 새 창 대신 칸 안에 작게 (PC에서 새 창이 열리다 바로 닫히던 것). 누르면 펼침/접힘,
-           OpenStreetMap 지도는 누른 뒤에만 불러와요. 아래 "Larger map ↗"는 새 탭 */
+        /* 2026-12-21: 지도는 칸 안에서만 (새 창·새 탭을 열지 않음).
+           홈이 연 도구 창(toolsWin)에서 새 탭이 열리면 홈 창이 앞으로 와서 도구 창이 닫힌 것처럼 보였음 →
+           OpenStreetMap 끼워 넣기(링크가 새 탭으로 열림) 대신 MapLibre + OpenFreeMap 지도(교통 지도와 같은 것), 출처는 글자로만 */
         var map = el("button", "uz-btn", "📍 Map"); map.type = "button";
         map.setAttribute("aria-expanded", "false");
         acts.appendChild(cp); acts.appendChild(map); res.appendChild(acts);
         var mbox = el("div", "uz-map"); mbox.hidden = true; res.appendChild(mbox);
         map.addEventListener("click", function () {
             var open = mbox.hidden;
-            if (open && !mbox.firstChild) {
-                var d = 0.03, la = +r.lat, lo = +r.lon;
-                var fr = el("iframe");
-                fr.title = "Map of " + r.city;
-                fr.loading = "lazy";
-                fr.referrerPolicy = "no-referrer";
-                fr.src = "https://www.openstreetmap.org/export/embed.html?bbox=" + (lo - d * 1.4).toFixed(4) + "%2C" + (la - d).toFixed(4) + "%2C" +
-                    (lo + d * 1.4).toFixed(4) + "%2C" + (la + d).toFixed(4) + "&layer=mapnik&marker=" + la + "%2C" + lo;
-                mbox.appendChild(fr);
-                var big = el("a", "uz-mapbig", "Larger map ↗");
-                big.href = "https://www.openstreetmap.org/?mlat=" + la + "&mlon=" + lo + "#map=13/" + la + "/" + lo;
-                big.target = "_blank"; big.rel = "noopener noreferrer";
-                var cr = el("span", "", " · © OpenStreetMap");
-                var foot = el("div", "uz-mapf"); foot.appendChild(big); foot.appendChild(cr);
-                mbox.appendChild(foot);
-            }
             mbox.hidden = !open;
             map.setAttribute("aria-expanded", String(open));
             map.textContent = open ? "📍 Hide map" : "📍 Map";
+            if (open && !mbox.firstChild) drawMap(mbox, +r.lat, +r.lon);
+            else if (open && mbox.__map) mbox.__map.resize();
         });
         msg.textContent = "";
     }
