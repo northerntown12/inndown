@@ -1,5 +1,5 @@
 /* ===== 오늘의 유튜브 (youtube.html) — 2026-12-21 =====
-   - 탭: 인기 · 예능 · 여행 · 차박 · 게임 · 스포츠 · 뉴스 · 요리·먹방 · 반려동물 · 과학·기술 · 지식·교양 · 자동차 · 운동·건강 · 일상 브이로그 · 기타 Picks(늘 맨 끝) (한국)
+   - 탭: 인기 · 예능 · 여행 · 차박 · 게임 · 스포츠 · 뉴스 · 요리·먹방 · 반려동물 · 과학·기술 · 지식·교양 · 자동차 · 운동·건강 · 일상 브이로그 · 영화·드라마 · 기타 Picks(늘 맨 끝) (한국)
    - 목록은 Worker(square-hill-7399) /youtube?cat=… 에서 받아요. AI로 만든 영상은 서버에서 뺍니다
      (유튜브의 "변경되거나 합성된 콘텐츠" 표시 + 제목·설명·태그 낱말)
    - 누르면 이 창 위쪽에서 공식 유튜브 플레이어로 재생 (새 창·새 탭을 열지 않음)
@@ -24,15 +24,16 @@
         ["autos", "🚗", "자동차", "Cars"],
         ["fit", "💪", "운동·건강", "Fitness"],
         ["daily", "🏡", "일상 브이로그", "Daily vlogs"],   /* 12-23 추가 (한국어 사이트만) */
+        ["movie", "🎬", "영화·드라마", "Movies & TV"],   /* 12-23 추가 (한국어 사이트만): 공식·리뷰 채널 */
         ["picks", "✨", "기타 Picks", "More Picks"]   /* 12-22 17:30: 운영자가 직접 넣는 영상 — Cloudflare KV trends-store 의 yt-picks */
     ];
-    if (EN) TABS = TABS.filter(function (t) { return t[0] !== "picks" && t[0] !== "daily"; });   /* 기타 Picks·일상 브이로그는 한국어 사이트만 */
+    if (EN) TABS = TABS.filter(function (t) { return t[0] !== "picks" && t[0] !== "daily" && t[0] !== "movie"; });   /* 기타 Picks·일상 브이로그·영화·드라마는 한국어 사이트만 */
     /* 12-23 사용자 규칙: 기타 Picks는 항상 맨 끝 — 위 목록 어디에 새 분야를 더해도 */
     TABS = TABS.filter(function (t) { return t[0] !== "picks"; }).concat(TABS.filter(function (t) { return t[0] === "picks"; }));
     var KEY = "ytTab.v1";
     var SHOW = 30;   /* 몇 위까지 보여 줄지 (12-22: 12 → 30, PC 3칸 × 10줄) */
     /* 12-23: 한국어 사이트에서 50위까지 보여 주는 탭 (worker-trends.js 의 show 와 같이) */
-    var SHOW50 = EN ? [] : ["pop", "game", "travel", "food", "daily"];
+    var SHOW50 = EN ? [] : ["pop", "game", "travel", "food", "daily", "movie"];
     var $ = function (id) { return document.getElementById(id); };
     var tabsEl = $("ytTabs"), listEl = $("ytList"), headEl = $("ytHead"), stage = $("ytStage");
     var cache = {}, cur = null, playing = null;
