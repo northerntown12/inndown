@@ -698,6 +698,7 @@
         if (!map || !D || !D.ev) return;
         var seen = {};
         D.ev.forEach(function (e) {
+            if (e[0] === "jam") return;   // 2026-12-23 사용자: 정체 삼각형은 뺌 — 빨간 삼각형은 사고만 (정체는 빨간 선·빨간 점·정체 목록으로 보임)
             var key = e[0] + "|" + e[1] + "|" + e[2]; if (seen[key]) return; seen[key] = 1;   // 21:3x 같은 자리·같은 종류는 하나만 (글자 띄어쓰기만 다른 것이 겹쳐 쌓이던 것)
             var el = document.createElement("div"); el.className = "tm-ev"; el.innerHTML = evSvg(e[0]);
             el.setAttribute("title", (EV_NAME[e[0]] || "") + " · " + roadName(e[3]));
