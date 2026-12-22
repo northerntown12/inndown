@@ -1,5 +1,5 @@
 /* ===== 오늘의 유튜브 (youtube.html) — 2026-12-21 =====
-   - 탭: 인기 · 예능 · 여행 · 차박 · 게임 · 스포츠 · 뉴스 · 요리·먹방 · 반려동물 · 과학·기술 (한국)
+   - 탭: 인기 · 예능 · 여행 · 차박 · 게임 · 스포츠 · 뉴스 · 요리·먹방 · 반려동물 · 과학·기술 · 지식·교양 · 자동차 · 운동·건강 (한국)
    - 목록은 Worker(square-hill-7399) /youtube?cat=… 에서 받아요. AI로 만든 영상은 서버에서 뺍니다
      (유튜브의 "변경되거나 합성된 콘텐츠" 표시 + 제목·설명·태그 낱말)
    - 누르면 이 창 위쪽에서 공식 유튜브 플레이어로 재생 (새 창·새 탭을 열지 않음)
@@ -19,7 +19,11 @@
         ["news", "📰", "뉴스", "News"],
         ["food", "🍳", "요리·먹방", "Food"],            /* 12-21 17:36 추가 */
         ["pets", "🐶", "반려동물", "Pets"],
-        ["tech", "🔬", "과학·기술", "Science & Tech"]   /* AI를 다룬 영상은 됨, AI로 만든 영상만 뺌 */
+        ["tech", "🔬", "과학·기술", "Sci & Tech"],  /* AI를 다룬 영상은 됨, AI로 만든 영상만 뺌 */
+        ["learn", "📚", "지식·교양", "Learn"],           /* 12-22 추가: 정치 이야기는 뺌 */
+        ["autos", "🚗", "자동차", "Cars"],
+        ["fit", "💪", "운동·건강", "Fitness"]
+        /* 12-22 09:36: 운영자 Picks 탭은 일단 뺌 — 다시 넣으려면 ["picks", "⭐", "운영자 Picks", "Our Picks"] (Worker는 준비돼 있음, KV yt-picks / yt-picks-en) */
     ];
     var KEY = "ytTab.v1";
     var SHOW = 12;   /* 몇 개 보여 줄지 (PC 3칸에 맞춰 12) */
@@ -82,7 +86,8 @@
         [].forEach.call(tabsEl.children, function (b) { var on = b.dataset.cat === cat; b.classList.toggle("on", on); b.setAttribute("aria-selected", on); });
         var tab = TABS.filter(function (t) { return t[0] === cat; })[0];
         headEl.innerHTML = "";
-        headEl.appendChild(el("b", "", cat === "pop" ? T("🔥 지금 인기 영상 순위", "🔥 Top trending videos") : tab[1] + " " + (EN ? tab[3] : tab[2]) + T(" 인기 영상 순위", " — top videos now")));
+        headEl.appendChild(el("b", "", cat === "pop" ? T("🔥 지금 인기 영상 순위", "🔥 Top trending videos") : cat === "picks" ? T("⭐ 운영자가 고른 영상", "⭐ Our picks for you") : tab[1] + " " + (EN ? tab[3] : tab[2]) + T(" 인기 영상 순위", " — top videos now")));
+        listEl.classList.toggle("picks", cat === "picks");   /* 운영자 Picks는 순위가 아니라 번호 숨김 */
         listEl.innerHTML = "";
         listEl.appendChild(el("li", "yt-msg", T("불러오는 중…", "Loading…")));
         load(cat).then(function (d) {
@@ -90,7 +95,7 @@
             listEl.innerHTML = "";
             if (d.updated) headEl.appendChild(el("span", "", updatedText(d.updated)));
             var items = (d.items || []).slice(0, SHOW);
-            if (!items.length) { listEl.appendChild(el("li", "yt-msg", T("지금은 보여 드릴 영상이 없어요.", "Nothing to show right now."))); return; }
+            if (!items.length) { listEl.appendChild(el("li", "yt-msg", cat === "picks" ? T("운영자가 고른 영상을 준비하고 있어요. 곧 채워질 거예요!", "Our picks are on the way — check back soon!") : T("지금은 보여 드릴 영상이 없어요.", "Nothing to show right now."))); return; }
             items.forEach(function (v, i) { listEl.appendChild(row(v, i)); });
         }, function () {
             if (cur !== cat) return;
@@ -115,6 +120,7 @@
         m.appendChild(el("b", "", v.channel || ""));
         m.appendChild(document.createTextNode(" · " + views(v.views) + (v.published ? " · " + ago(v.published) : "")));
         info.appendChild(m);
+        if (v.note) info.appendChild(el("p", "yt-note", "💬 " + v.note));   /* 운영자 한마디 */
         li.appendChild(info);
         var go = function () { play(v); };
         li.addEventListener("click", go);

@@ -106,7 +106,7 @@ button { font: inherit; }
 
 /* 12-21 17:47: PC는 분야 10개가 두 줄로 다 보이게 (5개씩). 폰은 지금처럼 옆으로 밀기 */
 @media (min-width: 601px) {
-    .yt-tabs { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; overflow: visible; }
+    .yt-tabs { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; overflow: visible; }   /* 좁은 PC 창: 5개씩 */
     .yt-tab { justify-content: center; padding: 6px 8px; }
 }
 
@@ -118,3 +118,18 @@ button { font: inherit; }
 @keyframes ytBirdBob { 0%, 100% { transform: translateY(1.5px) rotate(-4deg); } 50% { transform: translateY(-2.5px) rotate(5deg); } }
 @keyframes ytBirdFlap { from { transform: rotate(18deg); } to { transform: rotate(-32deg); } }
 @media (prefers-reduced-motion: reduce) { .yt-bird-b, .yt-bird-w { animation: none; } }
+
+/* 12-22: ⭐ 운영자 Picks — 순위 번호 숨김, 운영자 한마디 */
+.yt-list.picks .yt-rank { display: none; }
+.yt-list.picks .yt-item:not(:first-child) { grid-template-columns: 124px 1fr; }
+.yt-note { margin: 5px 0 0; padding: 4px 9px; border-radius: 8px; background: #fff4e6; color: #a3470c; font-size: .8rem; font-weight: 600; line-height: 1.4; display: inline-block; }
+@media (min-width: 601px) {
+    .yt-tab { min-width: 0; padding: 6px 4px; font-size: .84rem; white-space: nowrap; }
+}
+@media (min-width: 880px) {
+    .yt-tabs { grid-template-columns: repeat(7, 1fr); max-width: 860px; }   /* 12-22: 14개 → 7개씩 2줄 (탭 줄만 조금 넓게) */
+}
+/* 12-22 고침: 새를 넣으며 폰에서도 작은 글씨가 보여 언어 단추와 겹쳤음 → 폰은 다시 숨김 */
+@media (max-width: 600px) {
+    .yt-title small { display: none; }
+}
