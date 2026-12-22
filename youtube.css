@@ -121,7 +121,7 @@ button { font: inherit; }
 
 /* 12-22: ⭐ 운영자 Picks — 순위 번호 숨김, 운영자 한마디 */
 .yt-list.picks .yt-rank { display: none; }
-.yt-list.picks .yt-item:not(:first-child) { grid-template-columns: 124px 1fr; }
+@media (max-width: 600px) { .yt-list.picks .yt-item:not(:first-child) { grid-template-columns: 124px 1fr; } }
 .yt-note { margin: 5px 0 0; padding: 4px 9px; border-radius: 8px; background: #fff4e6; color: #a3470c; font-size: .8rem; font-weight: 600; line-height: 1.4; display: inline-block; }
 @media (min-width: 601px) {
     .yt-tab { min-width: 0; padding: 6px 4px; font-size: .84rem; white-space: nowrap; }
@@ -129,6 +129,21 @@ button { font: inherit; }
 @media (min-width: 880px) {
     .yt-tabs { grid-template-columns: repeat(7, 1fr); max-width: 860px; }   /* 12-22: 14개 → 7개씩 2줄 (탭 줄만 조금 넓게) */
 }
+/* 12-22 17:30: 기타 Picks — "Picks" 글자만 발랄하게 */
+.yt-head .yt-fun { font-size: 1.35rem; color: #d9480f; }
+.yt-fun { display: inline-flex; font-family: "Chewy", "Comic Sans MS", cursive; font-weight: 400; font-size: 1.22em; line-height: 1; letter-spacing: .03em; margin-left: 4px; }
+.yt-fun i { font-style: normal; display: inline-block; }
+.yt-fun i:nth-child(1) { transform: rotate(-9deg); }
+.yt-fun i:nth-child(2) { transform: translateY(-2px) rotate(5deg); }
+.yt-fun i:nth-child(3) { transform: translateY(1px) rotate(-4deg); }
+.yt-fun i:nth-child(4) { transform: translateY(-1px) rotate(7deg); }
+.yt-fun i:nth-child(5) { transform: translateY(1px) rotate(-7deg); }
+.yt-tab:hover .yt-fun i { animation: ytFun .45s ease-in-out; }
+.yt-tab:hover .yt-fun i:nth-child(2) { animation-delay: .05s; } .yt-tab:hover .yt-fun i:nth-child(3) { animation-delay: .1s; }
+.yt-tab:hover .yt-fun i:nth-child(4) { animation-delay: .15s; } .yt-tab:hover .yt-fun i:nth-child(5) { animation-delay: .2s; }
+@keyframes ytFun { 50% { transform: translateY(-4px); } }
+@media (prefers-reduced-motion: reduce) { .yt-tab:hover .yt-fun i { animation: none; } }
+
 /* 12-22 고침: 새를 넣으며 폰에서도 작은 글씨가 보여 언어 단추와 겹쳤음 → 폰은 다시 숨김 */
 @media (max-width: 600px) {
     .yt-title small { display: none; }

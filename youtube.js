@@ -22,11 +22,12 @@
         ["tech", "🔬", "과학·기술", "Sci & Tech"],  /* AI를 다룬 영상은 됨, AI로 만든 영상만 뺌 */
         ["learn", "📚", "지식·교양", "Learn"],           /* 12-22 추가: 정치 이야기는 뺌 */
         ["autos", "🚗", "자동차", "Cars"],
-        ["fit", "💪", "운동·건강", "Fitness"]
-        /* 12-22 09:36: 운영자 Picks 탭은 일단 뺌 — 다시 넣으려면 ["picks", "⭐", "운영자 Picks", "Our Picks"] (Worker는 준비돼 있음, KV yt-picks / yt-picks-en) */
+        ["fit", "💪", "운동·건강", "Fitness"],
+        ["picks", "✨", "기타 Picks", "More Picks"]   /* 12-22 17:30: 운영자가 직접 넣는 영상 — Cloudflare KV trends-store 의 yt-picks */
     ];
+    if (EN) TABS = TABS.filter(function (t) { return t[0] !== "picks"; });   /* 기타 Picks는 한국어 사이트만 */
     var KEY = "ytTab.v1";
-    var SHOW = 12;   /* 몇 개 보여 줄지 (PC 3칸에 맞춰 12) */
+    var SHOW = 30;   /* 몇 위까지 보여 줄지 (12-22: 12 → 30, PC 3칸 × 10줄) */
     var $ = function (id) { return document.getElementById(id); };
     var tabsEl = $("ytTabs"), listEl = $("ytList"), headEl = $("ytHead"), stage = $("ytStage");
     var cache = {}, cur = null, playing = null;
@@ -65,10 +66,21 @@
         } catch (e) { return ""; }
     }
 
+    /* 글 속 "Picks"만 발랄한 글씨(Chewy)로, 글자마다 살짝 통통 */
+    function fun(node, text) {
+        var i = text.indexOf("Picks");
+        if (i < 0) { node.textContent = text; return node; }
+        node.appendChild(document.createTextNode(text.slice(0, i)));
+        var w = el("span", "yt-fun"); w.setAttribute("aria-label", "Picks"); w.setAttribute("role", "text");
+        "Picks".split("").forEach(function (c) { var s = el("i", "", c); s.setAttribute("aria-hidden", "true"); w.appendChild(s); });
+        node.appendChild(w);
+        return node;
+    }
+
     /* 탭 그리기 */
     TABS.forEach(function (t) {
         var b = el("button", "yt-tab"); b.type = "button"; b.setAttribute("role", "tab"); b.dataset.cat = t[0];
-        b.textContent = t[1] + " " + (EN ? t[3] : t[2]);
+        fun(b, t[1] + " " + (EN ? t[3] : t[2]));
         b.addEventListener("click", function () { show(t[0]); });
         tabsEl.appendChild(b);
     });
@@ -86,7 +98,7 @@
         [].forEach.call(tabsEl.children, function (b) { var on = b.dataset.cat === cat; b.classList.toggle("on", on); b.setAttribute("aria-selected", on); });
         var tab = TABS.filter(function (t) { return t[0] === cat; })[0];
         headEl.innerHTML = "";
-        headEl.appendChild(el("b", "", cat === "pop" ? T("🔥 지금 인기 영상 순위", "🔥 Top trending videos") : cat === "picks" ? T("⭐ 운영자가 고른 영상", "⭐ Our picks for you") : tab[1] + " " + (EN ? tab[3] : tab[2]) + T(" 인기 영상 순위", " — top videos now")));
+        headEl.appendChild(fun(el("b", ""), cat === "pop" ? T("🔥 지금 인기 영상 순위", "🔥 Top trending videos") : cat === "picks" ? T("✨ 기타 Picks", "✨ More Picks") : tab[1] + " " + (EN ? tab[3] : tab[2]) + T(" 인기 영상 순위", " — top videos now")));
         listEl.classList.toggle("picks", cat === "picks");   /* 운영자 Picks는 순위가 아니라 번호 숨김 */
         listEl.innerHTML = "";
         listEl.appendChild(el("li", "yt-msg", T("불러오는 중…", "Loading…")));
@@ -94,8 +106,8 @@
             if (cur !== cat) return;
             listEl.innerHTML = "";
             if (d.updated) headEl.appendChild(el("span", "", updatedText(d.updated)));
-            var items = (d.items || []).slice(0, SHOW);
-            if (!items.length) { listEl.appendChild(el("li", "yt-msg", cat === "picks" ? T("운영자가 고른 영상을 준비하고 있어요. 곧 채워질 거예요!", "Our picks are on the way — check back soon!") : T("지금은 보여 드릴 영상이 없어요.", "Nothing to show right now."))); return; }
+            var items = (d.items || []).slice(0, cat === "picks" ? 50 : SHOW);
+            if (!items.length) { listEl.appendChild(el("li", "yt-msg", cat === "picks" ? T("영상을 고르고 있어요. 곧 채워질 거예요!", "Our picks are on the way — check back soon!") : T("지금은 보여 드릴 영상이 없어요.", "Nothing to show right now."))); return; }
             items.forEach(function (v, i) { listEl.appendChild(row(v, i)); });
         }, function () {
             if (cur !== cat) return;
