@@ -148,3 +148,7 @@ button { font: inherit; }
 @media (max-width: 600px) {
     .yt-title small { display: none; }
 }
+/* 12-23: 한국어는 탭 15개 — PC 넓은 창 8개 + 7개 두 줄 (칸 폭은 글자 길이에 맞춤), 좁은 창은 5개씩 3줄 */
+@media (min-width: 880px) {
+    html[lang="ko"] .yt-tabs { grid-template-columns: repeat(8, auto); max-width: 900px; gap: 6px 5px; }
+}
