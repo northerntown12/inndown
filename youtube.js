@@ -31,6 +31,8 @@
     TABS = TABS.filter(function (t) { return t[0] !== "picks"; }).concat(TABS.filter(function (t) { return t[0] === "picks"; }));
     var KEY = "ytTab.v1";
     var SHOW = 30;   /* 몇 위까지 보여 줄지 (12-22: 12 → 30, PC 3칸 × 10줄) */
+    /* 12-23: 한국어 사이트에서 50위까지 보여 주는 탭 (worker-trends.js 의 show 와 같이) */
+    var SHOW50 = EN ? [] : ["pop", "game", "travel", "food", "daily"];
     var $ = function (id) { return document.getElementById(id); };
     var tabsEl = $("ytTabs"), listEl = $("ytList"), headEl = $("ytHead"), stage = $("ytStage");
     var cache = {}, cur = null, playing = null;
@@ -109,7 +111,7 @@
             if (cur !== cat) return;
             listEl.innerHTML = "";
             if (d.updated) headEl.appendChild(el("span", "", updatedText(d.updated)));
-            var items = (d.items || []).slice(0, cat === "picks" ? 50 : SHOW);
+            var items = (d.items || []).slice(0, cat === "picks" || SHOW50.indexOf(cat) >= 0 ? 50 : SHOW);
             if (!items.length) { listEl.appendChild(el("li", "yt-msg", cat === "picks" ? T("영상을 고르고 있어요. 곧 채워질 거예요!", "Our picks are on the way — check back soon!") : T("지금은 보여 드릴 영상이 없어요.", "Nothing to show right now."))); return; }
             items.forEach(function (v, i) { listEl.appendChild(row(v, i)); });
         }, function () {
