@@ -364,7 +364,10 @@
         var i = jamSeg(c); if (i < 0) return;
         var s = D.s[i], r = R[s[5]], to = s[6] === "E" ? (r && r.to) : (r && r.from);
         var already = sel === s[5];   // 2026-12-19: 이미 그 도로를 보고 있으면 "도로 전체" 단계 없이 바로 확대
-        var myTour = tour = onTour || (already ? null : tourPlan(k));
+        var back = onTour === "undo";   // ↺로 되돌아온 것: 기록 안 하고, 차례로 돌지도 않음
+        if (onTour && !back) { if (cv.t === "jam") cv.key = jamKey(c); }
+        else if (!back) stepTo({ t: "jam", sel: s[5], key: jamKey(c) });
+        var myTour = tour = back ? null : onTour || (already ? null : tourPlan(k));
         var b = new maplibregl.LngLatBounds(); lineOf(s).forEach(function (p) { b.extend(p); });
         /* 2026-12-18 19:3x: 말풍선이 정체 구간 선을 가리지 않게 — 구간을 다 보이게 맞춘 뒤, 화면에서 선의 가운데 점을 찾아
            선과 직각 방향(지도 가운데 쪽)으로 말풍선을 띄워요. 위·아래 여백은 말풍선 자리만큼 더 줌 */
@@ -408,7 +411,7 @@
             var pad = narrow() ? { top: 60, bottom: 60, left: 50, right: 50 } : { top: 110, bottom: 110, left: 150, right: 150 };   // 폰(좁은 지도)은 여백 작게
             step(function () { map.fitBounds(b, { padding: pad, maxZoom: 12, duration: 2000, essential: true }); }, 2300, place);
         }
-        if (whole.isEmpty() || already) { zoomIn(); return; }
+        if (whole.isEmpty() || already || back) { zoomIn(); return; }
         step(function () { map.fitBounds(whole, { padding: { top: 50, bottom: 40, left: 40, right: 40 }, maxZoom: 11, duration: 1200, essential: true }); }, 1450,
             function () { setTimeout(function () { if (live()) zoomIn(); }, 900); });
     }
@@ -522,27 +525,71 @@
         box.classList.add("on");
     }
 
+    /* 2026-12-23 19:44: ↺ 되돌리기 — 누를 때마다 바로 앞 화면으로 한 단계씩, 다 되돌리면 맨 처음 전국 화면.
+       cv = 지금 화면이 무엇인지: all(전국) / route(노선 전체) / jam(정체 구간) / free(직접 움직였거나 막대로 확대한 자리)
+       한 단계 = 노선 고르기, 정체 구간 보기(차례로 도는 것 모두 합쳐 1), 막대 칸, 직접 움직이기(1.2초 안에 이어서 움직이면 1).
+       "전체 보기"·폰 뒤로가기로 전국 화면에 오면 기록을 비움 */
+    var steps = [], cv = { t: "all" }, isSolo = false, undoGo = null, GEST_MS = 1200;
+    function stepTo(v) { steps.push(cv); if (steps.length > 40) steps.shift(); cv = v; }
+    function stepsClear() { steps = []; cv = { t: "all" }; }
+    function gestStart(e) {   // 사용자가 직접 끌기·확대를 시작할 때
+        if (!e || !e.originalEvent || !map) return;
+        if (cv.t === "free" && cv.g && Date.now() - cv.at < GEST_MS) return;
+        stepTo({ t: "free", g: 1, sel: sel, solo: isSolo, at: Date.now() });
+    }
+    function gestEnd() { if (map && cv.t === "free") { cv.c = map.getCenter(); cv.z = map.getZoom(); cv.at = Date.now(); } }
+    function undo() {
+        if (undoGo) return;   // 앞의 되돌리기가 끝나는 중이면 기다림 (아주 빠른 두 번 누르기)
+        tour = null;
+        var v = steps.length ? steps.pop() : { t: "all" };
+        if (v.t === "all") steps = [];
+        cv = v;
+        var code = v.t === "all" ? "" : v.sel;
+        if (!code && hs() === 2) { undoGo = v; history.back(); return; }   // 폰 뒤로가기 기록도 같이 한 칸 → onPop에서 이어서
+        undoShow(v);
+    }
+    function undoShow(v) {
+        if (!map) return;
+        if (v.t === "all") {
+            var dl = modal && modal.querySelector(".tm-dlg");
+            if (dl && dl.classList.contains("mini")) { setMini(false); setTimeout(function () { if (modal && cv.t === "all") select("", true); }, 80); return; }   // 폰: 접힌 목록도 처음처럼 펴고 전국 화면
+            select("", true); return;
+        }
+        if (v.sel && !R[v.sel]) { stepsClear(); select("", true); return; }
+        if (v.sel) { try { if (hs() === 2) history.replaceState({ tm: 2, r: v.sel }, ""); else if (hs() === 1) history.pushState({ tm: 2, r: v.sel }, ""); } catch (e) {} }
+        if (v.t === "jam") {
+            var k = -1; (D.c || []).forEach(function (c, n) { if (k < 0 && jamKey(c) === v.key) k = n; });
+            if (k >= 0 && jamSeg(D.c[k]) >= 0) { showJam(k, "undo"); return; }
+            select(v.sel, true); return;   // 그사이 풀린 정체면 그 노선 전체
+        }
+        if (v.t === "route" || !v.c) { select(v.sel, true); return; }
+        select(v.sel, false, v.solo);
+        map.easeTo({ center: v.c, zoom: v.z, duration: 600 });
+    }
     /* 2026-12-16: 폰 "뒤로가기" — 큰 지도를 열면 기록 한 칸(tm:1), 노선을 고르면 한 칸 더(tm:2).
        뒤로가기: 노선 보던 중이면 전체 보기로, 전체 보기면 큰 지도 닫기 (홈을 떠나지 않아요) */
     function hs() { return (history.state && history.state.tm) || 0; }
     function pickRoute(code) {   // 목록·선·막대에서 노선을 고를 때
         if (!code) { unpick(); return; }
+        stepTo({ t: "route", sel: code });
         try { if (hs() === 2) history.replaceState({ tm: 2, r: code }, ""); else if (hs() === 1) history.pushState({ tm: 2, r: code }, ""); } catch (e) {}
         select(code, true);
     }
     function unpick() {          // "전체 보기" 버튼·같은 노선 다시 누르기
+        stepsClear();
         if (hs() === 2) { history.back(); return; }   // → popstate에서 전체 보기로
         select("", true);
     }
     function onPop() {
         if (!modal) return;
-        if (hs() === 2 && history.state.r && R[history.state.r]) { select(history.state.r, true); return; }   // 앞으로가기
-        if (hs() === 1) { if (sel) select("", true); return; }   // 노선 → 전체 보기
+        if (undoGo) { var ug = undoGo; undoGo = null; undoShow(ug); return; }   // ↺ 되돌리기
+        if (hs() === 2 && history.state.r && R[history.state.r]) { stepTo({ t: "route", sel: history.state.r }); select(history.state.r, true); return; }   // 앞으로가기
+        if (hs() === 1) { stepsClear(); if (sel) select("", true); return; }   // 노선 → 전체 보기
         close(true);                                              // 전체 보기 → 큰 지도 닫기
     }
     function select(code, fit, solo) {   // solo: 다른 도로는 아예 숨김 (정체 구간 보여 줄 때, 2026-12-18 19:5x)
         if ((code || "") !== sel) curJam = -1;
-        sel = code || "";
+        sel = code || ""; isSolo = !!solo;
         if (popup) { popup.remove(); popup = null; }   // 2026-12-18 20:0x: 전체 보기·다른 노선으로 바꾸면 정체 말풍선도 닫기 (확대 중이던 것도 멈춤)
         jamPopFor = null; if (map) map.off("movestart", jamStop);
         jamDots(true);
@@ -667,8 +714,8 @@
     /* 2026-12-23 19:36: 집 모양 → 되돌아가는 동그라미 화살표 */
     HomeControl.prototype.onAdd = function () {
         var c = document.createElement("div"); c.className = "maplibregl-ctrl maplibregl-ctrl-group";
-        c.innerHTML = '<button type="button" class="tm-home" title="처음 위치로" aria-label="처음 위치로"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.6 8.2A8.4 8.4 0 1 1 3.6 12.6"/><path d="M4 3.4v5h5"/></svg></button>';   // 2026-12-19: ⌂ 글자 → 집 모양 선 아이콘
-        c.querySelector("button").addEventListener("click", goHome);
+        c.innerHTML = '<button type="button" class="tm-home" title="되돌리기 (계속 누르면 전국 화면)" aria-label="되돌리기"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.6 8.2A8.4 8.4 0 1 1 3.6 12.6"/><path d="M4 3.4v5h5"/></svg></button>';   // 2026-12-19: ⌂ 글자 → 집 모양 선 아이콘
+        c.querySelector("button").addEventListener("click", undo);
         return c;
     };
     HomeControl.prototype.onRemove = function () {};
@@ -841,6 +888,7 @@
     function flash(i) {   // 노선 막대 칸을 누르면 그 구간으로 이동
         var s = D.s[i]; if (!s || !map) return;
         var b = new maplibregl.LngLatBounds(); lineOf(s).forEach(function (p) { b.extend(p); });
+        stepTo({ t: "free", sel: sel, solo: isSolo });   // 움직임이 끝나면 gestEnd가 자리를 적음
         map.fitBounds(b, { padding: 80, maxZoom: 13, duration: 600 });
     }
 
@@ -878,6 +926,7 @@
     function open(d, opts) {
         opts = opts || {};
         if (modal) close();
+        stepsClear(); undoGo = null;
         D = d; R = buildRoutes(d); sel = ""; onClose = opts.onClose || null;
         tab = jams().length ? "jam" : "major";   // 19:3x: 정체가 있으면 정체 목록부터
         if (!document.getElementById("tm-css")) { var st = document.createElement("style"); st.id = "tm-css"; st.textContent = css; document.head.appendChild(st); }
@@ -944,10 +993,11 @@
                 }
                 if (popup) { popup.remove(); popup = null; }
                 hoverBar("");
-                if (c === sel) goHome(); else pickRoute(c);
+                if (c === sel) { stepTo({ t: "route", sel: c }); goHome(); } else pickRoute(c);
             });
             map.on("mousemove", function (e) { if (onIcon(e)) return; if (!isPhone() && map.getLayer("trf-line") && window.matchMedia && window.matchMedia("(hover: hover)").matches) hoverSeen(roadAt(e.point)); });
             ["zoomstart", "dragstart"].forEach(function (ev) { map.on(ev, function (e) { if (e && e.originalEvent && isPhone()) setMini(true); }); });
+            map.on("movestart", gestStart); map.on("moveend", gestEnd);   // ↺ 되돌리기용
             map.on("moveend", function () { if (modal && modal.querySelector(".tm-dlg.mini")) drawMini(); });
             map.on("load", function () {
                 var ld = box.querySelector(".tm-load"); if (ld) ld.remove();
