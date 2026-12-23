@@ -23,17 +23,17 @@
         ["learn", "📚", "지식·교양", "Learn"],           /* 12-22 추가: 정치 이야기는 뺌 */
         ["autos", "🚗", "자동차", "Cars"],
         ["fit", "💪", "운동·건강", "Fitness"],
-        ["daily", "🏡", "일상 브이로그", "Daily vlogs"],   /* 12-23 추가 (한국어 사이트만) */
+        ["daily", "🏡", "일상 브이로그", "Daily vlogs"],   /* 12-23 추가 (17:10부터 영어도) */
         ["movie", "🎬", "영화·드라마", "Movies & TV"],   /* 12-23 추가 (한국어 사이트만): 공식·리뷰 채널 */
         ["picks", "✨", "기타 Picks", "More Picks"]   /* 12-22 17:30: 운영자가 직접 넣는 영상 — Cloudflare KV trends-store 의 yt-picks */
     ];
-    if (EN) TABS = TABS.filter(function (t) { return t[0] !== "picks" && t[0] !== "daily" && t[0] !== "movie"; });   /* 기타 Picks·일상 브이로그·영화·드라마는 한국어 사이트만 */
+    if (EN) TABS = TABS.filter(function (t) { return t[0] !== "picks" && t[0] !== "movie"; });   /* 기타 Picks·영화·드라마는 한국어 사이트만 */
     /* 12-23 사용자 규칙: 기타 Picks는 항상 맨 끝 — 위 목록 어디에 새 분야를 더해도 */
     TABS = TABS.filter(function (t) { return t[0] !== "picks"; }).concat(TABS.filter(function (t) { return t[0] === "picks"; }));
     var KEY = "ytTab.v1";
     var SHOW = 30;   /* 몇 위까지 보여 줄지 (12-22: 12 → 30, PC 3칸 × 10줄) */
-    /* 12-23: 한국어 사이트에서 50위까지 보여 주는 탭 (worker-trends.js 의 show 와 같이) */
-    var SHOW50 = EN ? [] : ["pop", "game", "travel", "food", "daily", "movie"];
+    /* 12-23: 50위까지 보여 주는 탭 (worker-trends.js 의 show 와 같이) */
+    var SHOW50 = EN ? ["pop", "game", "sports", "tech", "learn", "daily"] : ["pop", "game", "travel", "food", "daily", "movie"];
     var $ = function (id) { return document.getElementById(id); };
     var tabsEl = $("ytTabs"), listEl = $("ytList"), headEl = $("ytHead"), stage = $("ytStage");
     var cache = {}, cur = null, playing = null;
