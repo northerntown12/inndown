@@ -178,6 +178,8 @@
         ".tm-sel-h { display: flex; align-items: center; gap: 8px; }",
         ".tm-sel-h b { font-size: 15px; flex: 1; min-width: 0; }",
         ".tm-sel-h button { border: 1px solid #cfd8e3; background: #fff; border-radius: 6px; font: 700 11.5px inherit; padding: 3px 8px; cursor: pointer; color: #3b4b5f; }",
+        /* 2026-12-23: "전체 보기" 버튼만 하늘색 바탕 + 흰 글씨 */
+        ".tm-sel-h .tm-all { background: #45aee8; border-color: #45aee8; color: #fff; text-shadow: 0 1px 1px rgba(8,58,105,.5); } .tm-sel-h .tm-all:hover { background: #2b98d6; border-color: #2b98d6; }",
         ".tm-se { font-size: 12px; color: #4b5868; margin: 4px 0 8px; }",
         ".tm-se em { font-style: normal; font-weight: 800; color: #1f2a37; }",
         ".tm-bar-t { font-size: 11px; color: #667385; margin: 6px 0 3px; display: flex; justify-content: space-between; gap: 6px; }",
