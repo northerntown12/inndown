@@ -727,7 +727,7 @@ document.addEventListener("DOMContentLoaded", () => {
     banner.appendChild(btn);
 
     function show() {
-        const paused = video.paused;
+        const paused = video.paused && !video.ended;   // 끝까지 가서 되돌아가는 순간엔 단추 그림을 안 바꿈
         btn.innerHTML = paused ? PLAY_SVG : PAUSE_SVG;
         btn.setAttribute("aria-label", paused ? T("배너 동영상 재생", "Play banner video") : T("배너 동영상 정지", "Pause banner video"));
         btn.title = paused ? T("재생", "Play") : T("정지", "Pause");
@@ -796,11 +796,13 @@ document.addEventListener("DOMContentLoaded", () => {
 })();
 
 
-/* ===== 맨 위 배너: 왼쪽 위 작은 화살표 = 다음 배너로 (2026-12-03: 3개 순환) =====
-   홈을 열면 늘 첫 번째(크리스마스). 화살표를 누를 때마다 크리스마스 → 가을 숲 → 하늘 → 크리스마스 … 계속 돌아요.
+/* ===== 맨 위 배너: 왼쪽 위 작은 화살표 = 다음 배너로 (2026-12-23: 4개 순환) =====
+   홈을 열면 늘 첫 번째(산타). 화살표를 누를 때마다 산타 → 빨간 크리스마스 → 가을 숲 → 하늘 → 산타 … 계속 돌아요.
+   loopFrom: 끝까지 간 뒤 처음이 아니라 이 초(10초)부터 되풀이 — 등장 장면은 한 번만. still: 자동 재생이 막혔을 때 보여 줄 그림. 문구는 영상 속에 있어 title은 비움
    배너를 더하거나 순서를 바꾸려면 아래 BANNERS만 고치면 돼요 (문구 모양은 그대로 .banner-title) */
 (function () {
     const BANNERS = [
+        { src: "santa-banner.mp4", title: "", alt: "Merry Christmas and Happy New Year", poster: "santa-banner-poster.webp", still: "santa-banner-still.webp", loopFrom: 10 },
         { src: "christmas-banner.mp4", title: "Christmas is coming...", poster: "christmas-banner-poster.webp" },
         { src: "fall-banner.mp4", title: "Fall takes us back.", poster: "fall-banner-poster.webp" },
         { src: "sunmovingpic.mp4", title: "Look up to the sky.", poster: "" },
@@ -824,7 +826,10 @@ document.addEventListener("DOMContentLoaded", () => {
 
     const titleEl = banner.querySelector(".banner-title");
     function show() {
-        if (titleEl) titleEl.textContent = BANNERS[idx].title;
+        const b = BANNERS[idx];
+        if (titleEl) titleEl.textContent = b.title;
+        video.setAttribute("aria-label", b.alt || b.title);
+        video.loop = !b.loopFrom;
         btn.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9.5 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
         const label = T2("다음 배너 보기", "Show next banner");
         btn.title = label;
@@ -844,6 +849,7 @@ document.addEventListener("DOMContentLoaded", () => {
             video.load();
             if (!wasPaused) { const p = video.play(); if (p && p.catch) p.catch(function () {}); }
             show();
+            if (wasPaused) stillIfIdle();
         };
         video.classList.add("banner-fading");
         if (titleEl) titleEl.classList.add("banner-fading");
@@ -855,7 +861,20 @@ document.addEventListener("DOMContentLoaded", () => {
         }, 250);
     }
 
+    video.addEventListener("ended", function () {
+        const from = BANNERS[idx].loopFrom;
+        if (!from) return;
+        video.currentTime = from;
+        const p = video.play(); if (p && p.catch) p.catch(function () {});
+    });
+    /* 정지해 두었거나 절전 모드로 못 틀면 빈 언덕(첫 장면) 대신 산타가 있는 그림을 보여 줘요 */
+    function stillIfIdle() {
+        const b = BANNERS[idx];
+        if (b.still && video.paused && video.currentTime === 0) video.setAttribute("poster", b.still);
+    }
     show();
+    if (video.paused && !video.autoplay) stillIfIdle();
+    window.addEventListener("load", function () { setTimeout(stillIfIdle, 2500); });
     btn.addEventListener("click", function () {
         idx = (idx + 1) % BANNERS.length;
         swapTo(BANNERS[idx]);
