@@ -798,11 +798,11 @@ document.addEventListener("DOMContentLoaded", () => {
 
 /* ===== 맨 위 배너: 왼쪽 위 작은 화살표 = 다음 배너로 (2026-12-23: 4개 순환) =====
    홈을 열면 늘 첫 번째(산타). 화살표를 누를 때마다 산타 → 빨간 크리스마스 → 가을 숲 → 하늘 → 산타 … 계속 돌아요.
-   loopFrom: 끝까지 간 뒤 처음이 아니라 이 초(10초)부터 되풀이 — 등장 장면은 한 번만. still: 자동 재생이 막혔을 때 보여 줄 그림. 문구는 영상 속에 있어 title은 비움
+   산타 영상(23초)은 끝나면 맨 처음부터 다시. loopFrom(초)을 적으면 그 초부터 되풀이(지금은 안 씀). still: 자동 재생이 막혔을 때 보여 줄 그림. 문구는 영상 속에 있어 title은 비움
    배너를 더하거나 순서를 바꾸려면 아래 BANNERS만 고치면 돼요 (문구 모양은 그대로 .banner-title) */
 (function () {
     const BANNERS = [
-        { src: "santa-banner.mp4", title: "", alt: "Merry Christmas and Happy New Year", poster: "santa-banner-poster.webp", still: "santa-banner-still.webp", loopFrom: 10 },
+        { src: "santa-banner.mp4", title: "", alt: "Merry Christmas and Happy New Year", poster: "santa-banner-poster.webp", still: "santa-banner-still.webp" },
         { src: "christmas-banner.mp4", title: "Christmas is coming...", poster: "christmas-banner-poster.webp" },
         { src: "fall-banner.mp4", title: "Fall takes us back.", poster: "fall-banner-poster.webp" },
         { src: "sunmovingpic.mp4", title: "Look up to the sky.", poster: "" },
