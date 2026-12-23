@@ -266,7 +266,7 @@
 
     function close(fromPop) {
         if (!modal) return;
-        window.removeEventListener("popstate", onPop);
+        window.removeEventListener("popstate", onPop); tour = null;
         if (!fromPop) { var n = hs(); try { if (n) history.go(-n); } catch (e) {} }   // 큰 지도가 만든 기록 칸 지우기
         try { if (map) map.remove(); } catch (e) {}
         if (modal.__rs) window.removeEventListener("resize", modal.__rs);
@@ -333,11 +333,38 @@
             return { type: "Feature", properties: { k: j.k, c: j.c[3], v: j.c[2] + "km/h" }, geometry: { type: "Point", coordinates: midOf(j.i) } };
         }) };
     }
-    function showJam(k) {   // 정체 목록·빨간 점을 누르면 그 구간으로 + 말풍선
+    /* 2026-12-23 19:30: 한 도로에 정체 구간이 2곳 이상이면 — 누른 곳부터 말풍선을 2초(TOUR_MS) 보여 준 뒤 가까운 다음 정체 구간으로 옮겨 가 확대, 차례로 한 번씩.
+       화면을 만지거나(누르기·끌기·휠·키) 다른 것을 고르면 거기서 멈춤. 이미 그 도로를 보는 중에 정체 구간을 골라 누르면 그곳만 봄 */
+    var TOUR_MS = 2000, tour = null;
+    function tourStop() { tour = null; }
+    function jamKey(c) { return c[3] + "|" + c[1]; }
+    function tourPlan(k) {
+        var L = jams(), code = D.c[k][3], cur = null, rest = [], out = [];
+        L.forEach(function (j) { if (j.c[3] !== code) return; if (j.k === k) cur = j; else rest.push(j); });
+        while (cur && rest.length) {   // 지금 자리에서 가장 가까운 곳부터
+            var p = midOf(cur.i), bi = 0, bd = Infinity;
+            rest.forEach(function (j, n) { var x = km(p, midOf(j.i)); if (x < bd) { bd = x; bi = n; } });
+            cur = rest.splice(bi, 1)[0]; out.push(jamKey(cur.c));
+        }
+        return out.length ? { left: out } : null;
+    }
+    function tourNext(me, pp) {   // 말풍선이 뜬 뒤
+        setTimeout(function () {
+            if (!modal || tour !== me || popup !== pp || !pp.isOpen()) return;
+            while (me.left.length) {
+                var want = me.left.shift(), k = -1;
+                (D.c || []).forEach(function (c, n) { if (k < 0 && jamKey(c) === want) k = n; });   // 그사이 새 정보가 와서 풀린 곳은 건너뜀
+                if (k >= 0 && jamSeg(D.c[k]) >= 0) { showJam(k, me); return; }
+            }
+            tour = null;
+        }, TOUR_MS);
+    }
+    function showJam(k, onTour) {   // 정체 목록·빨간 점을 누르면 그 구간으로 + 말풍선
         var c = (D.c || [])[k]; if (!c || !map) return;
         var i = jamSeg(c); if (i < 0) return;
         var s = D.s[i], r = R[s[5]], to = s[6] === "E" ? (r && r.to) : (r && r.from);
         var already = sel === s[5];   // 2026-12-19: 이미 그 도로를 보고 있으면 "도로 전체" 단계 없이 바로 확대
+        var myTour = tour = onTour || (already ? null : tourPlan(k));
         var b = new maplibregl.LngLatBounds(); lineOf(s).forEach(function (p) { b.extend(p); });
         /* 2026-12-18 19:3x: 말풍선이 정체 구간 선을 가리지 않게 — 구간을 다 보이게 맞춘 뒤, 화면에서 선의 가운데 점을 찾아
            선과 직각 방향(지도 가운데 쪽)으로 말풍선을 띄워요. 위·아래 여백은 말풍선 자리만큼 더 줌 */
@@ -375,6 +402,7 @@
             var pp = popup;
             pp.on("close", function () { if (popup === pp || !popup) jamDots(true); });
             requestAnimationFrame(function () { inView(pp); });
+            if (myTour && tour === myTour && myTour.left.length) tourNext(myTour, pp);
         }
         function zoomIn() {
             var pad = narrow() ? { top: 60, bottom: 60, left: 50, right: 50 } : { top: 110, bottom: 110, left: 150, right: 150 };   // 폰(좁은 지도)은 여백 작게
@@ -636,9 +664,10 @@
         fitAll();
     }
     function HomeControl() {}
+    /* 2026-12-23 19:36: 집 모양 → 되돌아가는 동그라미 화살표 */
     HomeControl.prototype.onAdd = function () {
         var c = document.createElement("div"); c.className = "maplibregl-ctrl maplibregl-ctrl-group";
-        c.innerHTML = '<button type="button" class="tm-home" title="처음 위치로" aria-label="처음 위치로"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 10.5 12 3.5l8.5 7"/><path d="M5.5 9v11h13V9"/><path d="M10 20v-6h4v6"/></svg></button>';   // 2026-12-19: ⌂ 글자 → 집 모양 선 아이콘
+        c.innerHTML = '<button type="button" class="tm-home" title="처음 위치로" aria-label="처음 위치로"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.6 8.2A8.4 8.4 0 1 1 3.6 12.6"/><path d="M4 3.4v5h5"/></svg></button>';   // 2026-12-19: ⌂ 글자 → 집 모양 선 아이콘
         c.querySelector("button").addEventListener("click", goHome);
         return c;
     };
@@ -867,6 +896,7 @@
         drawTime(d);
         modal.__ov = document.body.style.overflow; document.body.style.overflow = "hidden";
         drawList();
+        ["pointerdown", "wheel", "keydown"].forEach(function (ev) { modal.addEventListener(ev, tourStop, { capture: true, passive: true }); });   // 화면을 만지면 정체 구간 차례로 보기 멈춤
         modal.addEventListener("click", function (e) {
             var t = e.target;
             if (t === modal || (t.closest && t.closest(".tm-x"))) { close(); return; }
