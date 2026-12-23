@@ -333,20 +333,32 @@
             return { type: "Feature", properties: { k: j.k, c: j.c[3], v: j.c[2] + "km/h" }, geometry: { type: "Point", coordinates: midOf(j.i) } };
         }) };
     }
-    /* 2026-12-23 19:30: 한 도로에 정체 구간이 2곳 이상이면 — 누른 곳부터 말풍선을 2초(TOUR_MS) 보여 준 뒤 가까운 다음 정체 구간으로 옮겨 가 확대, 차례로 한 번씩.
+    /* 2026-12-23 19:30: 한 도로에 정체 구간이 2곳 이상이면 — 말풍선을 2초(TOUR_MS) 보여 준 뒤 위치순으로 다음 정체 구간으로 옮겨 가 확대, 차례로 한 번씩.
        화면을 만지거나(누르기·끌기·휠·키) 다른 것을 고르면 거기서 멈춤. 이미 그 도로를 보는 중에 정체 구간을 골라 누르면 그곳만 봄 */
     var TOUR_MS = 2000, tour = null;
     function tourStop() { tour = null; }
     function jamKey(c) { return c[3] + "|" + c[1]; }
-    function tourPlan(k) {
-        var L = jams(), code = D.c[k][3], cur = null, rest = [], out = [];
-        L.forEach(function (j) { if (j.c[3] !== code) return; if (j.k === k) cur = j; else rest.push(j); });
-        while (cur && rest.length) {   // 지금 자리에서 가장 가까운 곳부터
-            var p = midOf(cur.i), bi = 0, bd = Infinity;
-            rest.forEach(function (j, n) { var x = km(p, midOf(j.i)); if (x < bd) { bd = x; bi = n; } });
-            cur = rest.splice(bi, 1)[0]; out.push(jamKey(cur.c));
-        }
-        return out.length ? { left: out } : null;
+    /* 2026-12-23 19:55 사용자: 속도순·가까운 순 말고 위치순 — 도로 한쪽 끝에서 다른 쪽 끝으로 차례대로. 누른 곳에서 가까운 쪽 끝부터 시작.
+       roadPos = 기점에서 그 구간 가운데까지의 거리(km). 두 방향 구간을 한 줄로 세우려고 한 방향(E, 없으면 S) 선에 대어 잼 */
+    function roadPos(i) {
+        var r = R[D.s[i][5]]; if (!r) return 0;
+        var fwd = !!(r.dirs.E && r.dirs.E.length), ref = fwd ? r.dirs.E : r.dirs.S || [], m = midOf(i), at = 0, best = 0, bd = Infinity, own = -1, prev = null;
+        ref.forEach(function (n) {
+            var start = at, ln = lineOf(D.s[n]); prev = null;
+            ln.forEach(function (p) { if (prev) at += km(prev, p); prev = p; var x = km(m, p); if (x < bd) { bd = x; best = at; } });
+            if (n === i) own = (start + at) / 2;
+        });
+        if (own >= 0) best = own;
+        return fwd ? best : at - best;
+    }
+    function tourPlan(k) {   // { first: 처음 볼 정체, left: 그다음 것들 }
+        var code = D.c[k][3], L = jams().filter(function (j) { return j.c[3] === code; });
+        if (L.length < 2) return null;
+        L.forEach(function (j) { j.p = roadPos(j.i); });
+        L.sort(function (x, y) { return x.p - y.p; });
+        var at = 0; L.forEach(function (j, n) { if (j.k === k) at = n; });
+        if (at > (L.length - 1) / 2) L.reverse();
+        return { first: L[0].k, left: L.slice(1).map(function (j) { return jamKey(j.c); }) };
     }
     function tourNext(me, pp) {   // 말풍선이 뜬 뒤
         setTimeout(function () {
@@ -362,12 +374,14 @@
     function showJam(k, onTour) {   // 정체 목록·빨간 점을 누르면 그 구간으로 + 말풍선
         var c = (D.c || [])[k]; if (!c || !map) return;
         var i = jamSeg(c); if (i < 0) return;
+        var plan = onTour || sel === c[3] ? null : tourPlan(k);
+        if (plan) { k = plan.first; c = D.c[k]; i = jamSeg(c); }   // 여러 곳이면 도로 끝쪽 정체부터
         var s = D.s[i], r = R[s[5]], to = s[6] === "E" ? (r && r.to) : (r && r.from);
         var already = sel === s[5];   // 2026-12-19: 이미 그 도로를 보고 있으면 "도로 전체" 단계 없이 바로 확대
         var back = onTour === "undo";   // ↺로 되돌아온 것: 기록 안 하고, 차례로 돌지도 않음
         if (onTour && !back) { if (cv.t === "jam") cv.key = jamKey(c); }
         else if (!back) stepTo({ t: "jam", sel: s[5], key: jamKey(c) });
-        var myTour = tour = back ? null : onTour || (already ? null : tourPlan(k));
+        var myTour = tour = back ? null : onTour || plan;
         var b = new maplibregl.LngLatBounds(); lineOf(s).forEach(function (p) { b.extend(p); });
         /* 2026-12-18 19:3x: 말풍선이 정체 구간 선을 가리지 않게 — 구간을 다 보이게 맞춘 뒤, 화면에서 선의 가운데 점을 찾아
            선과 직각 방향(지도 가운데 쪽)으로 말풍선을 띄워요. 위·아래 여백은 말풍선 자리만큼 더 줌 */
