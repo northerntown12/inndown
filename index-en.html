@@ -411,7 +411,7 @@
         var big = page === "omok-en.html";
         var wide = page.indexOf("mines") === 0;   /* 2026-11-17: 지뢰찾기 고급은 넓어서 창도 넓게 */
         var yt = page.indexOf("youtube") === 0;   /* 2026-12-24: 오늘의 유튜브 창은 더 크게 */
-        var w = Math.min(big ? 1040 : wide || yt ? 1200 : 900, screen.availWidth - 40), h = Math.min(yt ? 980 : big ? 900 : 860, screen.availHeight - 60);
+        var w = Math.min(big ? 1040 : yt ? 1320 : wide ? 1200 : 900, screen.availWidth - 40), h = Math.min(yt ? 980 : big ? 900 : 860, screen.availHeight - 60);
         var x = Math.max(0, (screen.availWidth - w) / 2), y = Math.max(0, (screen.availHeight - h) / 2);
         var name = big ? "omokGame" : page.indexOf("game2048") === 0 ? "g2048Game" : page.replace(/[^a-z]/gi, "") + "Game";
         var win = window.open(page, name, "width=" + w + ",height=" + h + ",left=" + x + ",top=" + y + ",resizable=yes,scrollbars=yes");
