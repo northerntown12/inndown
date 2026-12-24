@@ -277,7 +277,10 @@
     window.__trafficBlank = blankIfDead;   // 큰 지도(traffic-map.js)도 같은 기준
     function lateText(m) { return m >= 60 ? Math.floor(m / 60) + "시간 " + (m % 60 ? (m % 60) + "분 " : "") : m + "분 "; }
     /* 2026-12-16: 도로공사 데이터가 비정상일 때 안내 (Worker가 stale·thin 표시를 붙여 보내요) */
+    /* 2026-12-24 16:35 사용자: 자료가 30분(WARN_MIN) 이상 묵었을 때부터만 안내 문구. 그 전에는 문구 없이 기준 시각만 계속 보여 줌 */
+    var WARN_MIN = 30;
     function warnHTML(d, big) {
+        if (!d.thin && !d.off && ageMin(d) < WARN_MIN) return "";
         var tm = esc(timeText(d).replace(" 기준", "")), lm = lateMin(d);
         /* 2026-12-24: 받아 오기가 실패한 것(why "net")은 "도로공사 점검 중"이라고 하지 않아요 */
         if (d.why === "net" && (d.off || d.stale)) {
@@ -377,7 +380,7 @@
     var TOUCH = !!(window.matchMedia && window.matchMedia("(hover: none) and (pointer: coarse)").matches);
     /* 2026-12-16: 새 큰 지도 (OpenFreeMap 바탕 + 실제 도로 모양) — 처음 필요할 때만 불러와요
        traffic-geo.js = 도로 모양(약 140KB), traffic-map.js = 큰 지도. 불러오기에 실패하면 아래 예전 SVG 큰 지도로 열려요 */
-    var GEO_JS = "traffic-geo.js?v=3", MAP_JS = "traffic-map.js?v=49";
+    var GEO_JS = "traffic-geo.js?v=3", MAP_JS = "traffic-map.js?v=51";
     function loadJS(src) {
         return new Promise(function (ok, no) {
             var el = document.querySelector('script[data-trf="' + src + '"]');

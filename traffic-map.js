@@ -135,7 +135,7 @@
         ".tm-x { flex: none; border: 0; background: #eef2f6; color: #33475e; width: 34px; height: 34px; border-radius: 50%; font-size: 18px; cursor: pointer; }",
         ".tm-x:hover { background: #33475e; color: #fff; }",
         ".tm-warn { margin: 8px 12px 0; background: #fff5dc; border: 1px solid #f0c75e; color: #7a5200; border-radius: 8px; padding: 6px 10px; font-size: 12.5px; }",
-        ".tm-time.late { color: #b45309; background: #fff1dc; border-color: #f3c07a; }",
+        ".tm-time.late { color: #713f12; background: #fde047; border-color: #eab308; }",
         ".tm-b { flex: 1 1 auto; min-height: 0; display: flex; }",
         ".tm-map { position: relative; flex: 1 1 auto; min-width: 0; background: #e8eef3; }",
         ".tm-map .maplibregl-canvas { outline: none; }",
@@ -1073,7 +1073,14 @@
             window.__tm = { map: map, select: select, routes: R };   // 시험용
         });
     }
+    /* 2026-12-24 16:35 사용자: 30분(WARN_MIN) 이상 묵었을 때부터만 안내 문구 (작은 칸 traffic.js와 같게). 오른쪽 위 기준 시각은 늘 보여 줌 */
+    var WARN_MIN = 30;
+    function ageMin(d) {
+        if (!(d && d.t && d.t.length >= 12)) return 0;
+        return Math.floor((Date.now() - Date.UTC(+d.t.slice(0, 4), +d.t.slice(4, 6) - 1, +d.t.slice(6, 8), +d.t.slice(8, 10) - 9, +d.t.slice(10, 12))) / 60000);
+    }
     function warnText(d) {
+        if (!d.thin && !d.off && ageMin(d) < WARN_MIN) return "";
         var lm = lateMin(d);
         if (d.why === "net" && (d.off || d.stale)) return "📡 <b>새 교통 정보를 받아 오지 못하고 있어요.</b> <b>" + esc(timeText(d).replace(" 기준", "")) + "</b> " + (d.off ? "이후 정보가 없어 도로를 회색으로 보여 드려요." : "마지막 정보를 보여 드려요.") + " 다시 받는 중이에요.";   // 2026-12-24
         if (d.off) return "🛠 <b>도로공사 자료 점검 중이에요.</b> <b>" + esc(timeText(d).replace(" 기준", "")) + "</b> 이후 새 정보가 오지 않아 도로를 회색으로 보여 드려요. 정보가 다시 오면 저절로 바뀌어요.";   // 2026-12-21
@@ -1082,7 +1089,7 @@
             : lm ? "⏱ 도로공사 정보가 늦어지고 있어요. <b>" + esc(timeText(d)) + "</b> (" + lateText(lm) + "전) 정보예요. 새 정보가 오면 바로 바뀌어요." : "";
     }
     function drawTime(d) {   // 2026-12-18: 시간 칸 + 안내 줄 (열 때·5분마다)
-        var tt = modal.querySelector(".tm-time"), w = modal.querySelector(".tm-warn"), lm = lateMin(d), wt = warnText(d);
+        var tt = modal.querySelector(".tm-time"), w = modal.querySelector(".tm-warn"), lm = ageMin(d) >= WARN_MIN ? ageMin(d) : 0, wt = warnText(d);   // 2026-12-24 16:39 사용자: "n분 늦음"·노란색도 30분부터
         tt.textContent = timeText(d) + (lm ? " · " + lateText(lm) + "늦음" : "");
         tt.classList.toggle("late", !!lm);
         tt.title = lm ? "도로공사 정보가 " + lateText(lm) + "늦어지고 있어요" : "";
