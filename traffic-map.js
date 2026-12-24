@@ -339,9 +339,9 @@
     function tourStop() { tour = null; }
     /* 2026-12-24 사용자: 정체를 다 보여 준 다음 서행 구간도 차례로(각각 위치순). 서로 붙은 구간은 하나로 묶어 한 번에.
        PC는 마우스를 뚜렷이(MOVE_PX, 약 1cm) 움직이기만 해도 멈춤 — 누른 직후의 작은 흔들림은 무시. 폰은 손가락이 닿으면 멈춤(위 tourStop) */
-    var MOVE_PX = 40;
+    var MOVE_PX = 40, waitGo = null;
     function tourMove(e) {
-        if (!tour || e.pointerType !== "mouse") return;
+        if (!tour || !tour.seen || e.pointerType !== "mouse") return;   // 첫 곳이 보이기 전(누른 뒤 약 5초)에는 마우스를 옮겨도 안 멈춤
         if (!tour.at) { tour.at = [e.clientX, e.clientY]; return; }
         if (Math.hypot(e.clientX - tour.at[0], e.clientY - tour.at[1]) >= MOVE_PX) tourStop();
     }
@@ -410,6 +410,7 @@
         }, TOUR_MS);
     }
     function showJam(k, onTour) {   // 정체 목록·빨간 점을 누르면 그 구간으로 + 말풍선. k = 정체 번호, 또는 서행 { run, key } (2026-12-24)
+        if (modal && !(map && map.getLayer("trf-line"))) { waitGo = function () { showJam(k, onTour); }; return; }
         var slow = k && k.run ? k : null, c = slow ? null : (D.c || [])[k]; if ((!c && !slow) || !map) return;
         if (c && jamSeg(c) < 0) return;
         var plan = slow || onTour || sel === c[3] ? null : tourPlan(k);
@@ -457,6 +458,7 @@
             var pp = popup;
             pp.on("close", function () { if (popup === pp || !popup) jamDots(true); });
             requestAnimationFrame(function () { inView(pp); });
+            if (myTour) myTour.seen = 1;
             if (myTour && tour === myTour && myTour.left.length) tourNext(myTour, pp);
         }
         function zoomIn() {
@@ -654,7 +656,7 @@
         jamDots(true);
         drawList(); drawSel(); drawMini(); hoverBar("");
         layReset();   // 2026-12-19 20:5x: 노선 고르기·전체 보기 땐 휴게소·돌발상황 숨김 (직접 확대하면 보임)
-        if (map && map.loaded()) drawShields();
+        if (map && map.getLayer("trf-line")) drawShields();
         if (!map || !map.getLayer("trf-line")) return;
         var op = sel ? ["case", ["==", ["get", "c"], sel], 1, solo ? 0 : 0.18] : 1;
         map.setPaintProperty("trf-line", "line-opacity", op);
@@ -985,7 +987,7 @@
     function open(d, opts) {
         opts = opts || {};
         if (modal) close();
-        stepsClear(); undoGo = null;
+        stepsClear(); undoGo = null; waitGo = null;
         D = d; R = buildRoutes(d); sel = ""; onClose = opts.onClose || null;
         tab = jams().length ? "jam" : "major";   // 19:3x: 정체가 있으면 정체 목록부터
         if (!document.getElementById("tm-css")) { var st = document.createElement("style"); st.id = "tm-css"; st.textContent = css; document.head.appendChild(st); }
@@ -1059,7 +1061,9 @@
             ["zoomstart", "dragstart"].forEach(function (ev) { map.on(ev, function (e) { if (e && e.originalEvent && isPhone()) setMini(true); }); });
             map.on("movestart", gestStart); map.on("moveend", gestEnd);   // ↺ 되돌리기용
             map.on("moveend", function () { if (modal && modal.querySelector(".tm-dlg.mini")) drawMini(); });
-            map.on("load", function () {
+            /* 2026-12-24 16:5x: "load"(바탕 그림을 모두 받은 때)는 바탕 서버가 느리거나 지도가 계속 움직이면 안 와서 도로가 안 그려졌음
+               → 지도 설계도(style)만 오면 바로 도로를 그림. 그 전에 누른 도로는 기억했다가(waitGo) 그린 뒤 이어서 보여 줌 */
+            map.once("style.load", function () {
                 var ld = box.querySelector(".tm-load"); if (ld) ld.remove();
                 try { koreanLabels(); } catch (e) {}
                 addTraffic();
@@ -1068,7 +1072,8 @@
                 var lastZ = map.getZoom();
                 map.on("zoom", function () { var z = map.getZoom(); shields.forEach(function (m) { m.getElement().style.display = z >= SH_HIDE ? "none" : ""; }); });
                 map.on("zoomend", function () { var z = map.getZoom(); if ((z < 6.6) !== (lastZ < 6.6)) drawShields(); lastZ = z; });
-                if (opts.select) pickRoute(opts.select);
+                var go = waitGo; waitGo = null;
+                if (go) go(); else if (opts.select) pickRoute(opts.select); else if (sel) select(sel, true);
             });
             window.__tm = { map: map, select: select, routes: R };   // 시험용
         });
