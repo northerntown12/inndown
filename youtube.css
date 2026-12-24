@@ -152,3 +152,12 @@ button { font: inherit; }
 @media (min-width: 880px) {
     html[lang="ko"] .yt-tabs { grid-template-columns: repeat(8, auto); max-width: 900px; gap: 6px 5px; }
 }
+
+/* 2026-12-24 사용자: PC에서 유튜브 창을 더 크게 (첫 화면에서 여는 창 1200×980) → 넓은 창이면 영상·목록·탭도 같이 넓게, 목록은 4칸.
+   영상은 창 높이에 맞춰 줄어서 아래 제목 줄까지 한 화면에 보임 */
+@media (min-width: 1000px) {
+    .yt-top-in, .yt-main { max-width: 1120px; }
+    .yt-tabs, html[lang="ko"] .yt-tabs { max-width: 1120px; }
+    .yt-list { grid-template-columns: repeat(4, 1fr); }
+    .yt-stage { width: min(100%, calc((100vh - 190px) * 16 / 9)); min-width: 640px; margin-left: auto; margin-right: auto; }
+}
