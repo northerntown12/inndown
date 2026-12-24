@@ -135,7 +135,7 @@
         ".tm-x { flex: none; border: 0; background: #eef2f6; color: #33475e; width: 34px; height: 34px; border-radius: 50%; font-size: 18px; cursor: pointer; }",
         ".tm-x:hover { background: #33475e; color: #fff; }",
         ".tm-warn { margin: 8px 12px 0; background: #fff5dc; border: 1px solid #f0c75e; color: #7a5200; border-radius: 8px; padding: 6px 10px; font-size: 12.5px; }",
-        ".tm-time.late { color: #713f12; background: #fde047; border-color: #eab308; }",
+        ".tm-time.late { color: #713f12; background: #fef9c3; border-color: #f5e08a; }",
         ".tm-b { flex: 1 1 auto; min-height: 0; display: flex; }",
         ".tm-map { position: relative; flex: 1 1 auto; min-width: 0; background: #e8eef3; }",
         ".tm-map .maplibregl-canvas { outline: none; }",
@@ -390,7 +390,8 @@
         var at = 0; L.forEach(function (j, n) { if (j.k === k) at = n; });
         W = W.map(function (run) { return { run: run, p: roadPos(midSeg(run)) }; }).sort(function (x, y) { return x.p - y.p; });
         if (at > (L.length - 1) / 2) { L.reverse(); W.reverse(); }
-        return { first: L[0].k, left: L.slice(1).map(function (j) { return { jam: jamKey(j.c) }; }).concat(W.map(function (w) { return { slow: runKey(w.run), code: code }; })) };
+        return { first: L[0].k, left: L.slice(1).map(function (j) { return { jam: jamKey(j.c) }; }).concat(W.map(function (w) { return { slow: runKey(w.run), code: code }; }))
+            .concat(W.length ? [{ jam: jamKey(D.c[k]) }] : []) };   // 2026-12-24 17:03 사용자: 서행까지 다 보여 준 뒤 다시 정체 구간(처음 누른 곳)으로 돌아와 멈춤
     }
     function tourNext(me, pp) {   // 말풍선이 뜬 뒤
         setTimeout(function () {
