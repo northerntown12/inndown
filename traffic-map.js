@@ -393,21 +393,43 @@
         return { first: L[0].k, left: L.slice(1).map(function (j) { return { jam: jamKey(j.c) }; }).concat(W.map(function (w) { return { slow: runKey(w.run), code: code }; }))
             .concat(W.length ? [{ jam: jamKey(D.c[k]) }] : []) };   // 2026-12-24 17:03 사용자: 서행까지 다 보여 준 뒤 다시 정체 구간(처음 누른 곳)으로 돌아와 멈춤
     }
+    /* 2026-12-25 08:23 사용자: 주요 노선·전체 노선 목록에서 도로를 고르면 — 정체 → 서행을 먼저 차례로 확대해 보여 주고(합쳐서 ROUTE_MAX곳까지), 마지막에 그 도로 전체.
+       더 많으면 정체 먼저, 긴 구간 먼저 골라 기점 쪽부터 위치순으로. 정체·서행이 없으면 null */
+    var ROUTE_MAX = 5;
+    function routePlan(code) {
+        function pickLong(L, n) {
+            return L.sort(function (x, y) { return y.len - x.len; }).slice(0, Math.max(0, n)).sort(function (x, y) { return x.p - y.p; });
+        }
+        function item(run, o) { o.p = roadPos(midSeg(run)); o.len = lenOf(lineOfRun(run)); return o; }
+        var J = pickLong(jams().filter(function (j) { return j.c[3] === code; }).map(function (j) { return item(jamRun(j.c), { jam: jamKey(j.c) }); }), ROUTE_MAX);
+        var W = pickLong(runsOf(code, 2).map(function (run) { return item(run, { slow: runKey(run), code: code }); }), ROUTE_MAX - J.length);
+        return J.length + W.length ? { left: J.concat(W), end: code } : null;
+    }
+    function routeGo(code) {
+        var me = routePlan(code);
+        if (!me) { select(code, true); return; }
+        select(code, false, true);
+        tour = me; tourStep(me);
+    }
+    function tourStep(me) {   // 다음 곳으로, 다 봤으면 끝냄 (end가 있으면 그 도로 전체를 보여 주고 끝)
+        while (me.left.length) {
+            var want = me.left.shift(), k = -1;
+            if (want.slow) {   // 서행: 그사이 풀렸으면 건너뜀
+                var run = null;
+                runsOf(want.code, 2).forEach(function (x) { if (!run && runKey(x) === want.slow) run = x; });
+                if (run) { showJam({ run: run, key: want.slow }, me); return; }
+                continue;
+            }
+            (D.c || []).forEach(function (c, n) { if (k < 0 && jamKey(c) === want.jam) k = n; });   // 그사이 새 정보가 와서 풀린 곳은 건너뜀
+            if (k >= 0 && jamSeg(D.c[k]) >= 0) { showJam(k, me); return; }
+        }
+        tour = null;
+        if (me.end && R[me.end]) { curJam = -1; select(me.end, 1500); }
+    }
     function tourNext(me, pp) {   // 말풍선이 뜬 뒤
         setTimeout(function () {
             if (!modal || tour !== me || popup !== pp || !pp.isOpen()) return;
-            while (me.left.length) {
-                var want = me.left.shift(), k = -1;
-                if (want.slow) {   // 서행: 그사이 풀렸으면 건너뜀
-                    var run = null;
-                    runsOf(want.code, 2).forEach(function (x) { if (!run && runKey(x) === want.slow) run = x; });
-                    if (run) { showJam({ run: run, key: want.slow }, me); return; }
-                    continue;
-                }
-                (D.c || []).forEach(function (c, n) { if (k < 0 && jamKey(c) === want.jam) k = n; });   // 그사이 새 정보가 와서 풀린 곳은 건너뜀
-                if (k >= 0 && jamSeg(D.c[k]) >= 0) { showJam(k, me); return; }
-            }
-            tour = null;
+            tourStep(me);
         }, TOUR_MS);
     }
     function showJam(k, onTour) {   // 정체 목록·빨간 점을 누르면 그 구간으로 + 말풍선. k = 정체 번호, 또는 서행 { run, key } (2026-12-24)
@@ -460,7 +482,7 @@
             pp.on("close", function () { if (popup === pp || !popup) jamDots(true); });
             requestAnimationFrame(function () { inView(pp); });
             if (myTour) myTour.seen = 1;
-            if (myTour && tour === myTour && myTour.left.length) tourNext(myTour, pp);
+            if (myTour && tour === myTour && (myTour.left.length || myTour.end)) tourNext(myTour, pp);
         }
         function zoomIn() {
             var pad = narrow() ? { top: 60, bottom: 60, left: 50, right: 50 } : { top: 110, bottom: 110, left: 150, right: 150 };   // 폰(좁은 지도)은 여백 작게
@@ -631,11 +653,13 @@
     /* 2026-12-16: 폰 "뒤로가기" — 큰 지도를 열면 기록 한 칸(tm:1), 노선을 고르면 한 칸 더(tm:2).
        뒤로가기: 노선 보던 중이면 전체 보기로, 전체 보기면 큰 지도 닫기 (홈을 떠나지 않아요) */
     function hs() { return (history.state && history.state.tm) || 0; }
-    function pickRoute(code) {   // 목록·선·막대에서 노선을 고를 때
+    function pickRoute(code, show) {   // 목록·선·막대에서 노선을 고를 때. show: 정체·서행 먼저 보여 주기 (노선 목록에서 고를 때만, 2026-12-25)
         if (!code) { unpick(); return; }
         stepTo({ t: "route", sel: code });
         try { if (hs() === 2) history.replaceState({ tm: 2, r: code }, ""); else if (hs() === 1) history.pushState({ tm: 2, r: code }, ""); } catch (e) {}
-        select(code, true);
+        if (!show) { select(code, true); return; }
+        if (!(map && map.getLayer("trf-line"))) { select(code, true); waitGo = function () { if (sel === code) routeGo(code); }; return; }   // 지도가 아직이면 뜬 뒤에
+        routeGo(code);
     }
     function unpick() {          // "전체 보기" 버튼·같은 노선 다시 누르기
         stepsClear();
@@ -674,7 +698,7 @@
         if (!sel) { if (fit) fitAll(); return; }
         var r = R[sel], b = new maplibregl.LngLatBounds();
         r.segs.forEach(function (i) { lineOf(D.s[i]).forEach(function (p) { b.extend(p); }); });
-        if (fit && !b.isEmpty()) map.fitBounds(b, { padding: { top: 50, bottom: 40, left: 40, right: 40 }, maxZoom: 11, duration: 700 });
+        if (fit && !b.isEmpty()) map.fitBounds(b, { padding: { top: 50, bottom: 40, left: 40, right: 40 }, maxZoom: 11, duration: fit > 1 ? fit : 700 });
         [["from", r.fromPt, "기점 " + (r.from || "")], ["to", r.toPt, "종점 " + (r.to || "")]].forEach(function (x) {
             if (!x[1]) return;
             var el = document.createElement("div"), pin = document.createElement("div");   // 바깥 div는 MapLibre가 위치를 잡고, 안쪽이 말풍선
@@ -1031,7 +1055,7 @@
             if (t.closest && t.closest(".tm-tipx")) { tipDone(); return; }
             var sj = t.closest && t.closest(".tm-sj"); if (sj) { tipDone(); showJam(+sj.getAttribute("data-j")); return; }   // 2026-12-19: 고른 노선의 정체 구간 → 바로 확대
             var jb = t.closest && t.closest(".tm-j"); if (jb) { showJam(+jb.getAttribute("data-j")); return; }
-            var b = t.closest && t.closest(".tm-r"); if (b) { var c = b.getAttribute("data-c"); if (c === sel) unpick(); else pickRoute(c); return; }
+            var b = t.closest && t.closest(".tm-r"); if (b) { var c = b.getAttribute("data-c"); if (c === sel) unpick(); else pickRoute(c, true); return; }
             var tb = t.closest && t.closest(".tm-tabs button[data-t]"); if (tb) { tab = tb.getAttribute("data-t"); drawList(); return; }
             if (t.closest && t.closest(".tm-all")) { unpick(); return; }
             var cell = t.closest && t.closest(".tm-bar i"); if (cell) { tipDone(); flash(+cell.getAttribute("data-i")); }
