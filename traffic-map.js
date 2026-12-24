@@ -337,6 +337,36 @@
        화면을 만지거나(누르기·끌기·휠·키) 다른 것을 고르면 거기서 멈춤. 이미 그 도로를 보는 중에 정체 구간을 골라 누르면 그곳만 봄 */
     var TOUR_MS = 2000, tour = null;
     function tourStop() { tour = null; }
+    /* 2026-12-24 사용자: 정체를 다 보여 준 다음 서행 구간도 차례로(각각 위치순). 서로 붙은 구간은 하나로 묶어 한 번에.
+       PC는 마우스를 뚜렷이(MOVE_PX, 약 1cm) 움직이기만 해도 멈춤 — 누른 직후의 작은 흔들림은 무시. 폰은 손가락이 닿으면 멈춤(위 tourStop) */
+    var MOVE_PX = 40;
+    function tourMove(e) {
+        if (!tour || e.pointerType !== "mouse") return;
+        if (!tour.at) { tour.at = [e.clientX, e.clientY]; return; }
+        if (Math.hypot(e.clientX - tour.at[0], e.clientY - tour.at[1]) >= MOVE_PX) tourStop();
+    }
+    /* 그 노선에서 등급 g(2 서행 · 3 정체)인 구간을 방향마다, 서로 붙은 것끼리 묶음 → [[구간 번호…], …] */
+    function runsOf(code, g) {
+        var out = [], r = R[code]; if (!r) return out;
+        ["E", "S"].forEach(function (d) {
+            var run = null;
+            (r.dirs[d] || []).forEach(function (i) {
+                var x = D.s[i];
+                if (x[4] !== g) { run = null; return; }
+                if (run && nameB(D.s[run[run.length - 1]]) === nameA(x)) run.push(i); else out.push(run = [i]);
+            });
+        });
+        return out;
+    }
+    function runKey(run) { return D.s[run[0]][6] + "|" + nameA(D.s[run[0]]); }
+    /* 정체 하나(c)가 차지하는 구간들 — "A→B"가 여러 구간을 묶은 것이면 모두, 못 찾으면 한 구간 */
+    function jamRun(c) {
+        var i = jamSeg(c), hit = i < 0 ? [] : [i], a = String(c[1] || "").split("→");
+        runsOf(c[3], 3).forEach(function (run) { if (nameA(D.s[run[0]]) === clean(a[0]) && nameB(D.s[run[run.length - 1]]) === clean(a[1])) hit = run; });
+        return hit;
+    }
+    function lineOfRun(run) { var p = []; run.forEach(function (i) { p = p.concat(lineOf(D.s[i])); }); return p; }
+    function midSeg(run) { return run[Math.floor((run.length - 1) / 2)]; }
     function jamKey(c) { return c[3] + "|" + c[1]; }
     /* 2026-12-23 19:55 사용자: 속도순·가까운 순 말고 위치순 — 도로 한쪽 끝에서 다른 쪽 끝으로 차례대로. 누른 곳에서 가까운 쪽 끝부터 시작.
        roadPos = 기점에서 그 구간 가운데까지의 거리(km). 두 방향 구간을 한 줄로 세우려고 한 방향(E, 없으면 S) 선에 대어 잼 */
@@ -353,36 +383,44 @@
     }
     function tourPlan(k) {   // { first: 처음 볼 정체, left: 그다음 것들 }
         var code = D.c[k][3], L = jams().filter(function (j) { return j.c[3] === code; });
-        if (L.length < 2) return null;
-        L.forEach(function (j) { j.p = roadPos(j.i); });
+        var W = runsOf(code, 2);
+        if (L.length + W.length < 2) return null;
+        L.forEach(function (j) { j.p = roadPos(midSeg(jamRun(j.c))); });
         L.sort(function (x, y) { return x.p - y.p; });
         var at = 0; L.forEach(function (j, n) { if (j.k === k) at = n; });
-        if (at > (L.length - 1) / 2) L.reverse();
-        return { first: L[0].k, left: L.slice(1).map(function (j) { return jamKey(j.c); }) };
+        W = W.map(function (run) { return { run: run, p: roadPos(midSeg(run)) }; }).sort(function (x, y) { return x.p - y.p; });
+        if (at > (L.length - 1) / 2) { L.reverse(); W.reverse(); }
+        return { first: L[0].k, left: L.slice(1).map(function (j) { return { jam: jamKey(j.c) }; }).concat(W.map(function (w) { return { slow: runKey(w.run), code: code }; })) };
     }
     function tourNext(me, pp) {   // 말풍선이 뜬 뒤
         setTimeout(function () {
             if (!modal || tour !== me || popup !== pp || !pp.isOpen()) return;
             while (me.left.length) {
                 var want = me.left.shift(), k = -1;
-                (D.c || []).forEach(function (c, n) { if (k < 0 && jamKey(c) === want) k = n; });   // 그사이 새 정보가 와서 풀린 곳은 건너뜀
+                if (want.slow) {   // 서행: 그사이 풀렸으면 건너뜀
+                    var run = null;
+                    runsOf(want.code, 2).forEach(function (x) { if (!run && runKey(x) === want.slow) run = x; });
+                    if (run) { showJam({ run: run, key: want.slow }, me); return; }
+                    continue;
+                }
+                (D.c || []).forEach(function (c, n) { if (k < 0 && jamKey(c) === want.jam) k = n; });   // 그사이 새 정보가 와서 풀린 곳은 건너뜀
                 if (k >= 0 && jamSeg(D.c[k]) >= 0) { showJam(k, me); return; }
             }
             tour = null;
         }, TOUR_MS);
     }
-    function showJam(k, onTour) {   // 정체 목록·빨간 점을 누르면 그 구간으로 + 말풍선
-        var c = (D.c || [])[k]; if (!c || !map) return;
-        var i = jamSeg(c); if (i < 0) return;
-        var plan = onTour || sel === c[3] ? null : tourPlan(k);
-        if (plan) { k = plan.first; c = D.c[k]; i = jamSeg(c); }   // 여러 곳이면 도로 끝쪽 정체부터
-        var s = D.s[i], r = R[s[5]], to = s[6] === "E" ? (r && r.to) : (r && r.from);
+    function showJam(k, onTour) {   // 정체 목록·빨간 점을 누르면 그 구간으로 + 말풍선. k = 정체 번호, 또는 서행 { run, key } (2026-12-24)
+        var slow = k && k.run ? k : null, c = slow ? null : (D.c || [])[k]; if ((!c && !slow) || !map) return;
+        if (c && jamSeg(c) < 0) return;
+        var plan = slow || onTour || sel === c[3] ? null : tourPlan(k);
+        if (plan) { k = plan.first; c = D.c[k]; }   // 여러 곳이면 도로 끝쪽 정체부터
+        var run = slow ? slow.run : jamRun(c), pts0 = lineOfRun(run), s = D.s[run[0]], r = R[s[5]], to = s[6] === "E" ? (r && r.to) : (r && r.from);
         var already = sel === s[5];   // 2026-12-19: 이미 그 도로를 보고 있으면 "도로 전체" 단계 없이 바로 확대
         var back = onTour === "undo";   // ↺로 되돌아온 것: 기록 안 하고, 차례로 돌지도 않음
-        if (onTour && !back) { if (cv.t === "jam") cv.key = jamKey(c); }
-        else if (!back) stepTo({ t: "jam", sel: s[5], key: jamKey(c) });
+        if (onTour && !back) { if (cv.t === "jam") { cv.key = slow ? slow.key : jamKey(c); cv.slow = !!slow; } }
+        else if (!back && !slow) stepTo({ t: "jam", sel: s[5], key: jamKey(c) });
         var myTour = tour = back ? null : onTour || plan;
-        var b = new maplibregl.LngLatBounds(); lineOf(s).forEach(function (p) { b.extend(p); });
+        var b = new maplibregl.LngLatBounds(); pts0.forEach(function (p) { b.extend(p); });
         /* 2026-12-18 19:3x: 말풍선이 정체 구간 선을 가리지 않게 — 구간을 다 보이게 맞춘 뒤, 화면에서 선의 가운데 점을 찾아
            선과 직각 방향(지도 가운데 쪽)으로 말풍선을 띄워요. 위·아래 여백은 말풍선 자리만큼 더 줌 */
         if (popup) { popup.remove(); popup = null; }
@@ -390,14 +428,14 @@
            중간에 사용자가 지도를 끌거나 확대하면 거기서 멈춰요 */
         try { if (hs() === 2) history.replaceState({ tm: 2, r: s[5] }, ""); else if (hs() === 1) history.pushState({ tm: 2, r: s[5] }, ""); } catch (e) {}   // 폰 뒤로가기 = 전체 보기로 (노선 고를 때와 같게)
         if (map.getLayer("trf-line")) select(s[5], false, true);   // 그 도로만 남기고 다른 도로는 숨김 (노선 고른 것과 같게 기점·종점 표시)
-        curJam = k; drawSel();   // 2026-12-19: 누른 정체 구간 표시
+        curJam = slow ? -1 : k; drawSel();   // 2026-12-19: 누른 정체 구간 표시
         jamDots(false);
         if (popup) { popup.remove(); popup = null; }
         var whole = new maplibregl.LngLatBounds();
         if (r && r.segs) r.segs.forEach(function (j) { lineOf(D.s[j]).forEach(function (p) { whole.extend(p); }); });
-        var html = '<div class="tm-pop"><b>' + esc(r ? r.name : c[0]) + "</b><br>" + (to ? esc(to) + " 방향 · " : "") + esc(c[1]) +
-                '<br><span style="color:' + COLOR[3] + ';font-weight:800">● 정체 ' + c[2] + "km/h</span>" +
-                '<span style="color:#4b5868;font-weight:600"> · 구간 약 ' + jamKm(i) + "km</span></div>";
+        var html = '<div class="tm-pop"><b>' + esc(r ? r.name : c[0]) + "</b><br>" + (to ? esc(to) + " 방향 · " : "") + esc(slow ? nameA(s) + "→" + nameB(D.s[run[run.length - 1]]) : c[1]) +
+                '<br><span style="color:' + (slow ? "#b45309" : COLOR[3]) + ';font-weight:800">● ' + (slow ? "서행 40~80km/h" : "정체 " + c[2] + "km/h") + "</span>" +
+                '<span style="color:#4b5868;font-weight:600"> · 구간 약 ' + jamKm(run) + "km</span></div>";
         var my = {};
         jamPopFor = my;
         function live() { return jamPopFor === my && !!map; }
@@ -413,7 +451,7 @@
         function place() {
             if (!live() || popup) return;
             jamPopFor = null; map.off("movestart", jamStop);
-            var pts = lineOf(s).map(function (q) { return map.project(q); }), m = sideOf(pts);
+            var pts = pts0.map(function (q) { return map.project(q); }), m = sideOf(pts);
             popup = new maplibregl.Popup({ closeButton: true, maxWidth: narrow() ? "220px" : "260px", anchor: m.anchor, offset: m.offset, focusAfterOpen: false })
                 .setLngLat(map.unproject(m.at)).setHTML(html).addTo(map);
             var pp = popup;
@@ -446,7 +484,7 @@
     }
     var jamPopFor = null;
     /* 2026-12-18 20:0x: 정체 구간 길이(지도 선 길이, IC~IC 구간 전체) — 10km 아래는 소수 한 자리 */
-    function jamKm(i) { var L = lenOf(lineOf(D.s[i])); return L < 10 ? (Math.round(L * 10) / 10).toFixed(1) : String(Math.round(L)); }
+    function jamKm(run) { var L = run.reduce(function (n, i) { return n + lenOf(lineOf(D.s[i])); }, 0); return L < 10 ? (Math.round(L * 10) / 10).toFixed(1) : String(Math.round(L)); }
     /* 화면 좌표 선(pts) → 가운데 점, 말풍선 꼭지 방향(anchor), 떨어질 거리 */
     function sideOf(pts) {
         var L = 0, i, seg = [];
@@ -478,7 +516,7 @@
             var c = j.c;
             return '<button type="button" class="tm-r tm-j' + "" + '" data-j="' + j.k + '">' + shieldHTML(c[3]) +
                 '<span class="nm">' + esc(R[c[3]] ? R[c[3]].name : String(c[0]).replace(/선(\(|$)/, "고속도로$1")) + "<small>" + esc(String(c[1]).replace("→", " → ")) + "</small></span>" +
-                '<em class="sp">' + c[2] + "km/h<small class=\"km\">" + jamKm(j.i) + "km</small></em></button>";
+                '<em class="sp">' + c[2] + "km/h<small class=\"km\">" + jamKm(jamRun(j.c)) + "km</small></em></button>";
         }).join("") : (D && D.off ? '<div class="tm-none">' + (D.why === "net" ? "📡 새 교통 정보를 다시 받는 중이에요" : "🛠 도로공사 자료 점검 중이라 정체 정보가 없어요") + "</div>" : '<div class="tm-none">지금 정체 구간이 없어요 🙂</div>');
     }
     function drawList() {
@@ -527,7 +565,7 @@
         if (!sel || !R[sel]) { box.classList.remove("on"); box.innerHTML = ""; return; }
         var r = R[sel], S = D.s;
         /* 2026-12-24 사용자: 고른 도로의 정체 목록은 위치순 — 위 막대와 같게 기점(왼쪽)부터 종점까지 (전국 "정체" 탭은 느린 순 그대로) */
-        var jams = (D.c || []).filter(function (c) { return c[3] === sel; }).map(function (c) { var i = jamSeg(c); return { c: c, p: i >= 0 ? roadPos(i) : Infinity }; })
+        var jams = (D.c || []).filter(function (c) { return c[3] === sel; }).map(function (c) { var i = jamSeg(c); return { c: c, p: i >= 0 ? roadPos(midSeg(jamRun(c))) : Infinity }; })
             .sort(function (x, y) { return x.p === y.p ? 0 : x.p - y.p; }).map(function (j) { return j.c; });
         box.innerHTML =
             '<div class="tm-sel-h">' + shieldHTML(sel) + "<b>" + esc(r.name) + '</b><button type="button" class="tm-all">전체 보기</button><button type="button" class="tm-fold" aria-label="목록 접기">▼</button></div>' +
@@ -573,6 +611,11 @@
         }
         if (v.sel && !R[v.sel]) { stepsClear(); select("", true); return; }
         if (v.sel) { try { if (hs() === 2) history.replaceState({ tm: 2, r: v.sel }, ""); else if (hs() === 1) history.pushState({ tm: 2, r: v.sel }, ""); } catch (e) {} }
+        if (v.t === "jam" && v.slow) {
+            var w = null; runsOf(v.sel, 2).forEach(function (x) { if (!w && runKey(x) === v.key) w = x; });
+            if (w) showJam({ run: w, key: v.key }, "undo"); else select(v.sel, true);
+            return;
+        }
         if (v.t === "jam") {
             var k = -1; (D.c || []).forEach(function (c, n) { if (k < 0 && jamKey(c) === v.key) k = n; });
             if (k >= 0 && jamSeg(D.c[k]) >= 0) { showJam(k, "undo"); return; }
@@ -962,6 +1005,7 @@
         modal.__ov = document.body.style.overflow; document.body.style.overflow = "hidden";
         drawList();
         ["pointerdown", "wheel", "keydown"].forEach(function (ev) { modal.addEventListener(ev, tourStop, { capture: true, passive: true }); });   // 화면을 만지면 정체 구간 차례로 보기 멈춤
+        modal.addEventListener("pointermove", tourMove, { capture: true, passive: true });   // 2026-12-24: PC 마우스를 뚜렷이 움직여도 멈춤
         modal.addEventListener("click", function (e) {
             var t = e.target;
             if (t === modal || (t.closest && t.closest(".tm-x"))) { close(); return; }
