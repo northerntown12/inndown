@@ -393,7 +393,7 @@
         return { first: L[0].k, left: L.slice(1).map(function (j) { return { jam: jamKey(j.c) }; }).concat(W.map(function (w) { return { slow: runKey(w.run), code: code }; }))
             .concat(W.length ? [{ jam: jamKey(D.c[k]) }] : []) };   // 2026-12-24 17:03 사용자: 서행까지 다 보여 준 뒤 다시 정체 구간(처음 누른 곳)으로 돌아와 멈춤
     }
-    /* 2026-12-25 08:23 사용자: 주요 노선·전체 노선 목록에서 도로를 고르면 — 정체 → 서행을 먼저 차례로 확대해 보여 주고(합쳐서 ROUTE_MAX곳까지), 마지막에 그 도로 전체.
+    /* 2026-12-25 08:23 사용자: 주요 노선·전체 노선 목록에서 도로를 고르면 — 도로 전체를 보여 준 뒤 정체 → 서행을 차례로 확대해 보여 주고(합쳐서 ROUTE_MAX곳까지), 마지막에 다시 그 도로 전체.
        더 많으면 정체 먼저, 긴 구간 먼저 골라 기점 쪽부터 위치순으로. 정체·서행이 없으면 null */
     var ROUTE_MAX = 5;
     function routePlan(code) {
@@ -408,8 +408,9 @@
     function routeGo(code) {
         var me = routePlan(code);
         if (!me) { select(code, true); return; }
-        select(code, false, true);
-        tour = me; tourStep(me);
+        select(code, 1200, true);   // 08:36 사용자: 먼저 도로 전체(1.2초) → 잠깐 멈춤(0.9초) → 정체·서행 확대 → 다시 도로 전체
+        tour = me;
+        setTimeout(function () { if (modal && map && tour === me && sel === code) tourStep(me); }, 2100);
     }
     function tourStep(me) {   // 다음 곳으로, 다 봤으면 끝냄 (end가 있으면 그 도로 전체를 보여 주고 끝)
         while (me.left.length) {
