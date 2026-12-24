@@ -380,7 +380,7 @@
     var TOUCH = !!(window.matchMedia && window.matchMedia("(hover: none) and (pointer: coarse)").matches);
     /* 2026-12-16: 새 큰 지도 (OpenFreeMap 바탕 + 실제 도로 모양) — 처음 필요할 때만 불러와요
        traffic-geo.js = 도로 모양(약 140KB), traffic-map.js = 큰 지도. 불러오기에 실패하면 아래 예전 SVG 큰 지도로 열려요 */
-    var GEO_JS = "traffic-geo.js?v=3", MAP_JS = "traffic-map.js?v=58";
+    var GEO_JS = "traffic-geo.js?v=3", MAP_JS = "traffic-map.js?v=59";
     function loadJS(src) {
         return new Promise(function (ok, no) {
             var el = document.querySelector('script[data-trf="' + src + '"]');

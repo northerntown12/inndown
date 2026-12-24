@@ -333,9 +333,9 @@
             return { type: "Feature", properties: { k: j.k, c: j.c[3], v: j.c[2] + "km/h" }, geometry: { type: "Point", coordinates: midOf(j.i) } };
         }) };
     }
-    /* 2026-12-23 19:30: 한 도로에 정체 구간이 2곳 이상이면 — 말풍선을 2초(TOUR_MS) 보여 준 뒤 위치순으로 다음 정체 구간으로 옮겨 가 확대, 차례로 한 번씩.
+    /* 2026-12-23 19:30: 한 도로에 정체 구간이 2곳 이상이면 — 말풍선을 3초(TOUR_MS, 12-25 08:45 사용자: 2초는 읽기에 부족) 보여 준 뒤 위치순으로 다음 정체 구간으로 옮겨 가 확대, 차례로 한 번씩.
        화면을 만지거나(누르기·끌기·휠·키) 다른 것을 고르면 거기서 멈춤. 이미 그 도로를 보는 중에 정체 구간을 골라 누르면 그곳만 봄 */
-    var TOUR_MS = 2000, tour = null;
+    var TOUR_MS = 3000, tour = null;
     function tourStop() { tour = null; }
     /* 2026-12-24 사용자: 정체를 다 보여 준 다음 서행 구간도 차례로(각각 위치순). 서로 붙은 구간은 하나로 묶어 한 번에.
        PC는 마우스를 뚜렷이(MOVE_PX, 약 1cm) 움직이기만 해도 멈춤 — 누른 직후의 작은 흔들림은 무시. 폰은 손가락이 닿으면 멈춤(위 tourStop) */
@@ -408,9 +408,9 @@
     function routeGo(code) {
         var me = routePlan(code);
         if (!me) { select(code, true); return; }
-        select(code, 1200, true);   // 08:36 사용자: 먼저 도로 전체(1.2초) → 잠깐 멈춤(0.9초) → 정체·서행 확대 → 다시 도로 전체
+        select(code, 1200, true);   // 08:36 사용자: 먼저 도로 전체(1.2초) → 멈춤(2초) → 정체·서행 확대 → 다시 도로 전체
         tour = me;
-        setTimeout(function () { if (modal && map && tour === me && sel === code) tourStep(me); }, 2100);
+        setTimeout(function () { if (modal && map && tour === me && sel === code) tourStep(me); }, 3200);
     }
     function tourStep(me) {   // 다음 곳으로, 다 봤으면 끝냄 (end가 있으면 그 도로 전체를 보여 주고 끝)
         while (me.left.length) {
