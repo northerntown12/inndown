@@ -656,6 +656,7 @@
         jamPopFor = null; if (map) map.off("movestart", jamStop);
         jamDots(true);
         drawList(); drawSel(); drawMini(); hoverBar("");
+        if (sel) sideTop();
         layReset();   // 2026-12-19 20:5x: 노선 고르기·전체 보기 땐 휴게소·돌발상황 숨김 (직접 확대하면 보임)
         if (map && map.getLayer("trf-line")) drawShields();
         if (!map || !map.getLayer("trf-line")) return;
@@ -683,11 +684,17 @@
     }
     /* ---------- 폰: 확대·이동하면 목록 접기 ---------- */
     function isPhone() { return !!(window.matchMedia && window.matchMedia("(max-width: 760px)").matches); }
+    /* 2026-12-24 20:02 사용자: 폰에서 목록을 내려 도로를 누르면(정체·서행을 차례로 볼 때도) 목록이 맨 위로 — "전체 보기"와 서행·정체 막대가 바로 보이게 */
+    function sideTop() {
+        if (!modal || !isPhone()) return;
+        var sd = modal.querySelector(".tm-side"); if (!sd) return;
+        sd.scrollTop = 0; requestAnimationFrame(function () { sd.scrollTop = 0; });
+    }
     function setMini(on) {
         var dlg = modal && modal.querySelector(".tm-dlg"); if (!dlg) return;
         if (dlg.classList.contains("mini") === !!on) return;
         dlg.classList.toggle("mini", !!on);
-        if (on) drawMini();
+        if (on) drawMini(); else if (sel) sideTop();
         requestAnimationFrame(function () { if (map) map.resize(); });
     }
     function centerRoute() {   // 고른 노선이 없으면 지도 가운데에 가장 가까운 고속도로
