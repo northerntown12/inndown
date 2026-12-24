@@ -479,7 +479,7 @@
             return '<button type="button" class="tm-r tm-j' + "" + '" data-j="' + j.k + '">' + shieldHTML(c[3]) +
                 '<span class="nm">' + esc(R[c[3]] ? R[c[3]].name : String(c[0]).replace(/선(\(|$)/, "고속도로$1")) + "<small>" + esc(String(c[1]).replace("→", " → ")) + "</small></span>" +
                 '<em class="sp">' + c[2] + "km/h<small class=\"km\">" + jamKm(j.i) + "km</small></em></button>";
-        }).join("") : (D && D.off ? '<div class="tm-none">🛠 도로공사 자료 점검 중이라 정체 정보가 없어요</div>' : '<div class="tm-none">지금 정체 구간이 없어요 🙂</div>');
+        }).join("") : (D && D.off ? '<div class="tm-none">' + (D.why === "net" ? "📡 새 교통 정보를 다시 받는 중이에요" : "🛠 도로공사 자료 점검 중이라 정체 정보가 없어요") + "</div>" : '<div class="tm-none">지금 정체 구간이 없어요 🙂</div>');
     }
     function drawList() {
         var nb = modal.querySelector('.tm-tabs button[data-t="jam"] .n'); if (nb) nb.textContent = jams().length;
@@ -526,7 +526,9 @@
         var box = modal.querySelector(".tm-sel");
         if (!sel || !R[sel]) { box.classList.remove("on"); box.innerHTML = ""; return; }
         var r = R[sel], S = D.s;
-        var jams = (D.c || []).filter(function (c) { return c[3] === sel; });
+        /* 2026-12-24 사용자: 고른 도로의 정체 목록은 위치순 — 위 막대와 같게 기점(왼쪽)부터 종점까지 (전국 "정체" 탭은 느린 순 그대로) */
+        var jams = (D.c || []).filter(function (c) { return c[3] === sel; }).map(function (c) { var i = jamSeg(c); return { c: c, p: i >= 0 ? roadPos(i) : Infinity }; })
+            .sort(function (x, y) { return x.p === y.p ? 0 : x.p - y.p; }).map(function (j) { return j.c; });
         box.innerHTML =
             '<div class="tm-sel-h">' + shieldHTML(sel) + "<b>" + esc(r.name) + '</b><button type="button" class="tm-all">전체 보기</button><button type="button" class="tm-fold" aria-label="목록 접기">▼</button></div>' +
             '<div class="tm-se">기점 <em>' + esc(r.from || "-") + "</em> → 종점 <em>" + esc(r.to || "-") + "</em>" + (r.km ? " · 약 " + r.km + "km" : "") + "</div>" +
@@ -1029,6 +1031,7 @@
     }
     function warnText(d) {
         var lm = lateMin(d);
+        if (d.why === "net" && (d.off || d.stale)) return "📡 <b>새 교통 정보를 받아 오지 못하고 있어요.</b> <b>" + esc(timeText(d).replace(" 기준", "")) + "</b> " + (d.off ? "이후 정보가 없어 도로를 회색으로 보여 드려요." : "마지막 정보를 보여 드려요.") + " 다시 받는 중이에요.";   // 2026-12-24
         if (d.off) return "🛠 <b>도로공사 자료 점검 중이에요.</b> <b>" + esc(timeText(d).replace(" 기준", "")) + "</b> 이후 새 정보가 오지 않아 도로를 회색으로 보여 드려요. 정보가 다시 오면 저절로 바뀌어요.";   // 2026-12-21
         return d.stale ? "⚠️ 도로공사에서 데이터가 오고 있지 않아요. <b>" + esc(timeText(d).replace(" 기준", "")) + "</b> 마지막 정상 정보를 보여 드려요."
             : d.thin ? "⚠️ 도로공사에서 데이터가 오고 있지 않아요. 지금은 일부 구간만 보여요."

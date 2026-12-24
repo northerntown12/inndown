@@ -166,7 +166,7 @@
         '<div class="trf-foot"><span><span class="trf-ftime"></span>5분마다 새로 고침</span><a href="https://data.ex.co.kr/" target="_blank" rel="noopener noreferrer">출처: 한국도로공사</a></div>';
     square.appendChild(panel);
 
-    var timer = null, lateTimer = null, LATE_POLL = 60 * 1000, lastData = null, lastAt = 0;
+    var timer = null, lateTimer = null, LATE_POLL = 60 * 1000, lastData = null, lastAt = 0, retryT = null, retryN = 0;
     function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
 
     /* ---------- 지도 그리기 ----------
@@ -279,6 +279,13 @@
     /* 2026-12-16: 도로공사 데이터가 비정상일 때 안내 (Worker가 stale·thin 표시를 붙여 보내요) */
     function warnHTML(d, big) {
         var tm = esc(timeText(d).replace(" 기준", "")), lm = lateMin(d);
+        /* 2026-12-24: 받아 오기가 실패한 것(why "net")은 "도로공사 점검 중"이라고 하지 않아요 */
+        if (d.why === "net" && (d.off || d.stale)) {
+            var cls = '<div class="trf-warn' + (d.off ? " trf-off" : "") + '"';
+            return big
+                ? cls + '>📡 <b>새 교통 정보를 받아 오지 못하고 있어요.</b><br><b>' + tm + '</b> ' + (d.off ? "이후 정보가 없어 도로를 회색으로 보여 드려요." : "마지막 정보를 보여 드려요.") + ' 다시 받는 중이에요.</div>'
+                : cls + ' title="새 교통 정보를 받아 오지 못하고 있어요. 다시 받는 중이에요"><span class="trf-wl">📡 새 교통 정보를 다시 받는 중이에요 · <b>' + tm + '</b> ' + (d.off ? "이후 정보 없음" : "정보") + '</span><span class="trf-ws">📡 다시 받는 중 · <b>' + tm + '</b></span></div>';
+        }
         if (d.off) return big
             ? '<div class="trf-warn trf-off">🛠 <b>도로공사 자료 점검 중이에요.</b><br><b>' + tm + '</b> 이후 도로공사에서 새 정보가 오지 않아 도로를 회색으로 보여 드려요. 정보가 다시 오면 저절로 바뀌어요.</div>'
             : '<div class="trf-warn trf-off" title="' + tm + ' 이후 도로공사에서 새 정보가 오지 않아요. 정보가 다시 오면 저절로 바뀌어요"><span class="trf-wl">🛠 <b>도로공사 자료 점검 중</b> · ' + tm + ' 이후 정보 없음</span><span class="trf-ws">🛠 <b>도로공사 자료 점검 중</b> · ' + tm + ' 이후</span></div>';
@@ -351,6 +358,9 @@
     }
     function fail() {
         if (lastData) return;   // 예전 지도가 있으면 그대로 둬요
+        /* 2026-12-24: 처음부터 실패하면 5초·15초 뒤 다시 받고, 그 뒤로는 1분마다(lateTimer) */
+        clearTimeout(retryT);
+        if (WORKER && retryN < 2) retryT = setTimeout(function () { if (!lastData && square.classList.contains("trf-on")) load(true); }, retryN++ ? 15000 : 5000);
         panel.querySelector(".trf-body").innerHTML = '<p class="trf-msg">교통 정보를 불러오지 못했어요.<br>잠시 뒤 다시 시도해 주세요.</p>';
     }
     function load(force) {
@@ -367,7 +377,7 @@
     var TOUCH = !!(window.matchMedia && window.matchMedia("(hover: none) and (pointer: coarse)").matches);
     /* 2026-12-16: 새 큰 지도 (OpenFreeMap 바탕 + 실제 도로 모양) — 처음 필요할 때만 불러와요
        traffic-geo.js = 도로 모양(약 140KB), traffic-map.js = 큰 지도. 불러오기에 실패하면 아래 예전 SVG 큰 지도로 열려요 */
-    var GEO_JS = "traffic-geo.js?v=3", MAP_JS = "traffic-map.js?v=47";
+    var GEO_JS = "traffic-geo.js?v=3", MAP_JS = "traffic-map.js?v=48";
     function loadJS(src) {
         return new Promise(function (ok, no) {
             var el = document.querySelector('script[data-trf="' + src + '"]');
@@ -541,7 +551,7 @@
         if (trf) {
             load(); loadGeo(); timer = setInterval(function () { if (!document.hidden) load(true); }, REFRESH);
             /* 22:5x: 도로공사 정보가 늦어지는 동안은 1분마다 다시 확인 → 새 정보가 오면 바로(작은 칸·큰 지도 모두) 바뀜 */
-            lateTimer = setInterval(function () { if (!document.hidden && isLate(lastData)) load(true); }, LATE_POLL);
+            lateTimer = setInterval(function () { if (!document.hidden && (!lastData || isLate(lastData))) load(true); }, LATE_POLL);
         }
         try { sessionStorage.setItem("wxTab.v1", which); } catch (e) {}
         if (trf) armIdle(); else clearTimeout(idleT);
