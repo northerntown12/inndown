@@ -161,3 +161,10 @@ button { font: inherit; }
     .yt-list { grid-template-columns: repeat(4, 1fr); }
     .yt-stage { width: min(100%, calc((100vh - 190px) * 16 / 9)); min-width: 640px; margin-left: auto; margin-right: auto; }
 }
+/* 2026-12-24: 영어도 탭 15개(Movies & TV) — 넓은 창은 한국어처럼 8개 + 7개 두 줄 */
+@media (min-width: 880px) {
+    html[lang="en"] .yt-tabs { grid-template-columns: repeat(8, auto); max-width: 900px; gap: 6px 5px; }
+}
+@media (min-width: 1000px) {
+    html[lang="en"] .yt-tabs { max-width: min(1120px, calc(100% - 130px)); }
+}
