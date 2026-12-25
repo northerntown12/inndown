@@ -628,12 +628,194 @@ window.T = window.T || function (ko) { return ko; };   /* lang.js가 없어도 �
         setMessage("");
     }
 
+    /* ===== 기상특보 딱지 (2026-12-25) =====
+       기상청이 발표한 특보(주의보·경보)를 그대로 옮겨서, 보고 있는 도시에 있을 때만 왼쪽 위에 보여줘요.
+       - 우리가 기온 등으로 짐작해서 만들면 안 돼요 (기상법: 특보는 기상청만). 못 받으면 "없음"이라고 하지 않고 아무것도 안 보여요.
+       - 자료: worker-weather.js 의 ?warn=1 (공공데이터포털 "기상청_기상특보 조회서비스")
+       - 구역 이름: 기상청 날씨누리 "특보구역" 표 (2026-06 세분화 기준). 도시: [시·도 이름들, 구역들] */
+    var GG = ["경기도"], WARN_AREA = {
+        "포천": [GG, ["포천"]], "수원": [GG, ["수원"]], "고양": [GG, ["고양"]], "성남": [GG, ["성남"]], "부천": [GG, ["부천"]],
+        "화성": [GG, ["화성"]], "안산": [GG, ["안산"]], "남양주": [GG, ["남양주"]], "안양": [GG, ["안양"]],
+        "용인": [GG, ["용인동북부", "용인서북부", "용인남부"]],
+        "인제": [["강원도", "강원자치도", "강원특별자치도"], ["인제평지", "인제산지"]],
+        "서울": [["서울"], ["서울동남권", "서울동북권", "서울서남권", "서울서북권"]],
+        "인천": [["인천"], ["인천영종", "인천남부", "인천북부"]],
+        "부산": [["부산"], ["부산동부", "부산중부", "부산서부"]],
+        "대구": [["대구"], ["대구중부", "달성북부", "달성남부"]],
+        "대전": [["대전"], ["대전"]],
+        "울산": [["울산"], ["울산동부", "울산서부"]],
+        "광주": [["광주", "전남광주통합시", "전남광주통합특별시", "전라남도"], ["광주서부", "광주동부"]],
+        "창원": [["경상남도"], ["창원"]],
+        "청주": [["충청북도"], ["청주동부", "청주서부"]],
+        "전주": [["전북자치도", "전북특별자치도"], ["전주"]],
+        "천안": [["충청남도"], ["천안"]],
+        "제주": [["제주도", "제주특별자치도"], ["제주시서부", "제주시북부", "제주시동부", "제주시중산간"], "제주시"]
+    };
+    var WARN_ICON = { "태풍": "🌀", "호우": "🌧️", "대설": "❄️", "폭염": "🥵", "한파": "🥶", "강풍": "💨", "건조": "🔥", "황사": "😷", "폭풍해일": "🌊", "열대야": "🌙" };
+    var WARN_ORDER = ["태풍", "폭풍해일", "호우", "대설", "폭염", "한파", "강풍", "황사", "건조", "열대야"];
+    var WARN_LINK = "https://www.weather.go.kr/w/wnuri-fct/weather/today-warning.do";
+    var WARN_KEEP = 30 * 60 * 1000;      // 새로 못 받을 때 마지막 특보를 보여 주는 최대 시간 (30분)
+    var warnData = null, warnAt = 0, warnTry = 0, warnBtn = null, warnPop = null, warnShown = "";
+
+    /* "가, 나(다, 라), 마" → 괄호 밖 쉼표로만 나눔 */
+    function splitTop(text) {
+        var out = [], depth = 0, cur = "";
+        for (var i = 0; i < text.length; i++) {
+            var ch = text.charAt(i);
+            if (ch === "(") depth++;
+            if (ch === ")") depth--;
+            if (ch === "," && depth === 0) { out.push(cur.trim()); cur = ""; } else cur += ch;
+        }
+        if (cur.trim()) out.push(cur.trim());
+        return out;
+    }
+    /* 특보 글 → [{ kind, level, regions:[...] }] */
+    function parseWarn(text) {
+        var list = [];
+        String(text || "").split(/\r?\n|(?=\s[oO○ㅇ]\s)/).forEach(function (line) {
+            var m = /^\s*(?:[oO○ㅇ]\s*)?([가-힣]+?)\s*(중대경보|경보|주의보)\s*:\s*(.+)$/.exec(line);
+            if (m) list.push({ kind: m[1], level: m[2], regions: splitTop(m[3]) });
+        });
+        return list;
+    }
+    /* 이 도시가 들어 있나: 0 없음 / 1 일부 지역 / 2 전체 */
+    function warnCover(area, regions) {
+        var provs = area[0], zones = area[1], hit = {}, full = false, part = false;
+        regions.forEach(function (r) {
+            var p = r.indexOf("("), head = (p < 0 ? r : r.slice(0, p)).trim();
+            if (provs.indexOf(head) < 0) return;
+            if (p < 0) { full = true; return; }
+            var inner = r.slice(p + 1, r.lastIndexOf(")")).trim();
+            var except = /[^(]\s제외$/.test(inner);                 // "영동 제외", "안동동남부, 봉화산지 제외" → 적힌 곳만 빠짐
+            if (except) inner = inner.replace(/\s제외$/, "");
+            var names = splitTop(inner).map(function (n) { return n.replace(/\(.*$/, "").trim(); });
+            var whole = area[2] || (zones.length > 1 ? zones[0].replace(/(동북부|서북부|동남권|동부|서부|평지|영종|중부)$/, "") : zones[0]);
+            var named = function (z) { return names.some(function (n) { return n.length > 1 && z.indexOf(n) === 0; }); };   // "용인" → 용인 전체, "달성" → 달성 전체
+            zones.forEach(function (z) { if (except ? !named(z) : named(z)) hit[z] = 1; });
+            // 표에 없는 새 구역 이름(예: 천안북부)이 나오면 "일부 지역"으로
+            if (names.some(function (n) { return n !== whole && n.indexOf(whole) === 0 && zones.indexOf(n) < 0; })) part = true;
+        });
+        var n = Object.keys(hit).length;
+        if (full || (n === zones.length && !part)) return 2;
+        return n || part ? 1 : 0;
+    }
+    /* 보고 있는 곳 → 표의 도시 이름. 현재 위치·검색한 곳은 이름이 들어 있고 가까울 때만 (경기 광주 ↔ 광주광역시 구분) */
+    function warnCity(place) {
+        if (!place || window.SITE_EN) return "";
+        for (var i = 0; i < PRESETS.length; i++) {
+            var p = PRESETS[i], name = p.label.split(" ")[0];
+            if (!WARN_AREA[name]) continue;
+            if (place.label === p.label && samePlace(place, p)) return name;
+        }
+        for (i = 0; i < PRESETS.length; i++) {
+            p = PRESETS[i]; name = p.label.split(" ")[0];
+            if (WARN_AREA[name] && new RegExp("(^|[\\s,])" + name + "(시|군|특별시|광역시|특례시)?($|[\\s,])").test(String(place.label).replace("📍", "").trim()) &&
+                Math.abs(place.lat - p.lat) < 0.4 && Math.abs(place.lon - p.lon) < 0.4) return name;
+        }
+        return "";
+    }
+    function warnTime(t) {   // "202612252110" → "12월 25일 오후 9시 10분"
+        var m = /^(\d{4})(\d\d)(\d\d)(\d\d)(\d\d)/.exec(String(t || ""));
+        if (!m) return "";
+        var h = +m[4];
+        return +m[2] + "월 " + +m[3] + "일 " + (h < 12 ? "오전 " : "오후 ") + (h % 12 || 12) + "시" + (+m[5] ? " " + +m[5] + "분" : "");
+    }
+    function closeWarn() {
+        if (warnPop) warnPop.hidden = true;
+        if (warnBtn) warnBtn.setAttribute("aria-expanded", "false");
+    }
+    function makeWarn() {
+        if (warnBtn) return;
+        var st = document.createElement("style");
+        st.textContent =
+            ".wx-warn{position:absolute;left:8px;top:4px;z-index:4;margin:0;border:0;padding:3px 6px;border-radius:7px;font:inherit;font-size:.66rem;font-weight:800;line-height:1.2;text-align:center;white-space:nowrap;text-shadow:none;cursor:pointer;box-shadow:0 1px 4px rgba(0,0,0,.35);}" +
+            ".weather-widget .wx-warn,.weather-widget .wx-warn:hover,.weather-widget .wx-warn:focus,.weather-widget .wx-warn:active{background:#ffd43b;color:#3a2a00;transform:none}" +
+            ".weather-widget .wx-warn[data-lv=\"2\"]{background:#e03131;color:#fff}.weather-widget .wx-warn[data-lv=\"3\"]{background:#8f0d3c;color:#fff}" +
+            ".wx-warn[hidden],.wx-pop[hidden]{display:none}" +
+            ".wx-warn i{position:absolute;right:-13px;top:-2px;min-width:15px;padding:0 3px;box-sizing:border-box;border-radius:8px;background:#fff;color:#222;font-style:normal;font-size:.56rem;line-height:15px}" +
+            ".wx-pop{position:absolute;left:8px;right:8px;top:42px;z-index:9;max-height:calc(100% - 50px);overflow:auto;box-sizing:border-box;padding:9px 11px;border-radius:10px;background:#fff;color:#222;font-size:.72rem;line-height:1.45;text-align:left;text-shadow:none;box-shadow:0 6px 20px rgba(0,0,0,.45)}" +
+            ".wx-pop b{display:block;font-size:.84rem;padding-right:22px}.wx-pop p{margin:0 0 5px;color:#555}" +
+            ".weather-widget .wx-pop button,.weather-widget .wx-pop button:hover{position:absolute;right:3px;top:3px;width:28px;height:28px;border:0;padding:0;background:none;box-shadow:none;color:#666;font-size:.8rem;cursor:pointer}" +
+            ".wx-pop div{padding-top:5px;border-top:1px solid #e9e9e9;font-size:.62rem;color:#555}.wx-pop a{color:#1c5fb8;display:inline-block;white-space:nowrap}";
+        document.head.appendChild(st);
+        warnBtn = document.createElement("button");
+        warnBtn.type = "button"; warnBtn.className = "wx-warn"; warnBtn.hidden = true;
+        warnPop = document.createElement("div");
+        warnPop.className = "wx-pop"; warnPop.hidden = true;
+        warnPop.setAttribute("role", "dialog"); warnPop.setAttribute("aria-label", "기상특보");
+        widget.appendChild(warnBtn); widget.appendChild(warnPop);
+        warnBtn.addEventListener("click", function () {
+            var open = warnPop.hidden;
+            closeDropdown();
+            warnPop.hidden = !open;
+            warnBtn.setAttribute("aria-expanded", open ? "true" : "false");
+        });
+        document.addEventListener("click", function (e) {
+            if (!warnPop.hidden && !warnPop.contains(e.target) && !warnBtn.contains(e.target)) closeWarn();
+        });
+        document.addEventListener("keydown", function (e) { if (e.key === "Escape") closeWarn(); });
+    }
+    function showWarn(place) {
+        var city = warnShown = warnCity(place), items = [], lvNo = { "주의보": 1, "경보": 2, "중대경보": 3 };
+        if (city && warnData && Date.now() - warnAt < WARN_KEEP) {
+            warnData.list.forEach(function (w) {
+                var c = warnCover(WARN_AREA[city], w.regions);
+                if (c) items.push({ kind: w.kind, level: w.level, lv: lvNo[w.level], cover: c });
+            });
+            // 같은 특보의 경보가 도시 전체면 주의보는 안 보여요. 센 것 먼저
+            items = items.filter(function (a) { return !items.some(function (b) { return b.kind === a.kind && b.lv > a.lv && b.cover === 2; }); });
+            items.sort(function (a, b) {
+                var x = WARN_ORDER.indexOf(a.kind), y = WARN_ORDER.indexOf(b.kind);
+                return b.lv - a.lv || (x < 0 ? 99 : x) - (y < 0 ? 99 : y);
+            });
+        }
+        if (!items.length) { if (warnBtn) { warnBtn.hidden = true; closeWarn(); } return; }
+        makeWarn();
+        var top = items[0], el = function (tag, text) { var e = document.createElement(tag); e.textContent = text; return e; };
+        var icon = function (k) { return WARN_ICON[k] || "⚠️"; };
+        warnBtn.textContent = "";
+        warnBtn.appendChild(document.createTextNode(icon(top.kind) + " " + top.kind));
+        warnBtn.appendChild(document.createElement("br"));
+        warnBtn.appendChild(document.createTextNode(top.level));
+        if (items.length > 1) warnBtn.appendChild(el("i", "+" + (items.length - 1)));
+        warnBtn.setAttribute("data-lv", top.lv);
+        warnBtn.setAttribute("aria-expanded", warnPop.hidden ? "false" : "true");
+        warnBtn.setAttribute("aria-label", city + " " + items.map(function (i) { return i.kind + i.level; }).join(", ") + " 자세히 보기");
+        warnBtn.hidden = false;
+        warnPop.textContent = "";
+        items.forEach(function (i) {
+            warnPop.appendChild(el("b", icon(i.kind) + " " + i.kind + i.level));
+            warnPop.appendChild(el("p", city + (i.cover === 1 ? " 일부 지역" : "")));
+        });
+        var foot = el("div", (warnTime(warnData.t) ? warnTime(warnData.t) + " 발표 · " : "") + "출처: 기상청 · ");
+        var a = el("a", "자세히 보기"); a.href = WARN_LINK; a.target = "_blank"; a.rel = "noopener noreferrer";
+        foot.appendChild(a); warnPop.appendChild(foot);
+        var x = el("button", "✕"); x.type = "button"; x.setAttribute("aria-label", "닫기"); x.addEventListener("click", closeWarn);
+        warnPop.appendChild(x);
+    }
+    function loadWarn(place) {
+        if (warnCity(place) !== warnShown) closeWarn();
+        showWarn(place);
+        if (!WEATHER_PROXY || !warnCity(place)) return;
+        if (Date.now() - warnAt < 4 * 60 * 1000 || Date.now() - warnTry < 20 * 1000) return;   // 방금 받았으면 그대로
+        warnTry = Date.now();
+        fetch(WEATHER_PROXY + "?warn=1").then(function (r) { if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); })
+            .then(function (d) {
+                if (!d || typeof d.text !== "string") throw new Error("no data");
+                warnData = { t: d.t, list: parseWarn(d.text) };
+                warnAt = Date.now();
+                showWarn(currentPlace);
+            })
+            .catch(function () { showWarn(currentPlace); });
+    }
+
     // quiet: 화면에 이미 날씨가 있을 때(10분마다 새로고침 등) "불러오는 중"을 띄우지 않아요
     function loadWeather(place, quiet) {
         var myId = ++requestId;
         currentPlace = place;
         placeEl.textContent = nameOf(place);
         loadAir(place, quiet);
+        loadWarn(place);
 
         var cached = readCache("weather", place);
         if (cached && cached.data) {
@@ -794,6 +976,7 @@ window.T = window.T || function (ko) { return ko; };   /* lang.js가 없어도 �
                 if (currentPlace !== place) return;          // 그새 다른 도시를 골랐으면 그대로 둬요
                 place.label = name;
                 placeEl.textContent = name;
+                showWarn(place);
                 savePlace(place);
             });
         }, function (err) {
