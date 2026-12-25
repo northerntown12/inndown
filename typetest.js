@@ -35,6 +35,31 @@
         { ax: 3, a: "P", q: "내 책상이나 방은?", A: "그때그때 쓰기 편한 대로 놓여 있다", B: "물건마다 자리가 정해져 있다" },
         { ax: 3, a: "J", q: "식당에서 메뉴를 고를 때 나는?", A: "미리 정해 둔 것이나 늘 먹던 것을 고른다", B: "그날 끌리는 걸 보고 고른다" }
     ];
+    /* 2026-12-26: 영어판(typetest-en.html, <html lang="en">). 순서와 점수 매기는 법은 한국어와 같고 글만 다름 */
+    var EN = document.documentElement.lang === "en";
+    function L(ko, en) { return EN ? en : ko; }
+    if (EN) [
+        ["On Friday night after a long week, what sounds better?", "Meeting friends and talking it all out", "A quiet night at home by myself"],
+        ["At a get-together where you're new, you usually...", "Look for someone you already know", "Start chatting and blend right in"],
+        ["When something is bothering you, you...", "Sort it out by talking to someone", "Sort it out by thinking it over alone"],
+        ["Call or text?", "Text, so I can think before I answer", "Call, so we can talk right away"],
+        ["On a trip, you get a chance to talk with a stranger. You...", "Happily start the conversation", "Enjoy it, but wait for them to start"],
+        ["When you plan a trip, what do you look at first?", "Where to eat, travel times and prices", "The feel of the place and what I want to do there"],
+        ["You just bought a new gadget. You...", "Press things and figure it out as I go", "Read the manual and follow the steps"],
+        ["A friend asks you about a movie. You...", "Tell the story in order", "Talk about what it meant and how it felt"],
+        ["Which conversation is more fun?", "\"What if...\" ideas and daydreams", "Real stories about what happened lately"],
+        ["What's the easier way to learn something new?", "Follow examples one step at a time", "Get the big idea first, then try it"],
+        ["A friend tells you about a problem. You...", "Start looking for a way to fix it together", "Listen first and share the feeling"],
+        ["Your team disagrees. What matters more to you?", "That nobody ends up hurt", "That we pick the best answer"],
+        ["What finally decides which restaurant you choose?", "The best mix of ratings and price", "What the people I'm with will enjoy"],
+        ["Which compliment feels better?", "\"You really lifted me up.\"", "\"Great work. You're really good at this.\""],
+        ["You notice a weak spot in a friend's presentation. You...", "Tell them honestly what to fix", "Start with what was good, then add a gentle tip"],
+        ["How do you pack for a trip?", "I make a list a few days ahead", "I toss things in the night before"],
+        ["Your weekend plans suddenly change. You...", "Like it. Something new might happen", "Feel a little uneasy that the plan is off"],
+        ["When there's something you have to do, you...", "Finish early, then relax", "Focus best when the deadline is close"],
+        ["Your desk or room is...", "Laid out however is handy at the moment", "Neat, with a place for everything"],
+        ["When you order at a restaurant, you...", "Go with your usual or what you decided earlier", "Pick whatever looks good that day"]
+    ].forEach(function (t, k) { QS[k].q = t[0]; QS[k].A = t[1]; QS[k].B = t[2]; });
     /* 화면에 보이는 순서: 축을 섞어서 0,5,10,15,1,6,11,16,… */
     var ORDER = [];
     for (var i = 0; i < 5; i++) for (var a = 0; a < 4; a++) ORDER.push(a * 5 + i);
@@ -56,6 +81,24 @@
         ESFJ: ["다정한 챙김이", "모두가 편한지 살피고 모임을 따뜻하게 만들어요. 고맙다는 말에 힘이 나요.", "집들이·파티 준비, 가족 여행"],
         ENFJ: ["힘을 주는 안내자", "사람들의 가능성을 알아보고 응원하는 걸 좋아해요. 말에 힘이 있어 사람들이 잘 따라와요.", "봉사활동, 강의·모임 이끌기"],
         ENTJ: ["앞장서는 추진가", "목표를 정하면 길을 만들어 밀고 나가요. 결정이 빠르고 큰 일을 맡을수록 힘이 나요.", "자기계발, 출장 겸 여행"]
+    };
+    if (EN) TYPES = {
+        ISTJ: ["The Steady Record-Keeper", "You finish what you start and take promises and order seriously. You'd rather show it than say it.", "Budgeting, trips that run on schedule"],
+        ISFJ: ["The Quiet Backbone", "You notice small changes in the people around you and quietly take care of them. Familiar things make you feel at ease.", "Cooking, going back to a favorite family spot"],
+        INFJ: ["The Deep Listener", "You sense what people don't say out loud, and you're drawn to things that mean something. You're quiet, but you know what you think.", "Journaling, book clubs"],
+        INTJ: ["The Long-Range Planner", "You look far ahead, make a plan and enjoy digging deep on your own. Wasted effort drives you up the wall.", "Strategy games, well-planned solo trips"],
+        ISTP: ["The Calm Fixer", "You learn how things work by getting your hands on them. You stay cool in a crisis and don't use many words.", "Building and repairing things, long drives"],
+        ISFP: ["The Gentle Wanderer", "You soak up the colors, sounds and mood of the moment. You don't push others, and you go at your own pace.", "Photography, walks with no set route"],
+        INFP: ["The Heartfelt Storyteller", "You have strong values and a rich inner world. You feel other people's pain deeply.", "Writing, walking with music on"],
+        INTP: ["The Curious Questioner", "You love chasing \"why?\" all the way down and can stay happily lost in thought. You like finding exactly the right word.", "Puzzles, science museums"],
+        ESTP: ["The Quick Mover", "You try it first and think about it later, and you know how to liven things up. Boredom is the worst.", "Sports, last-minute day trips"],
+        ESFP: ["The Life of the Room", "You make people laugh wherever you go and truly enjoy the here and now. New experiences don't scare you.", "Karaoke, festivals and live shows"],
+        ENFP: ["The Idea Spark", "You're full of ideas and curious about people. You start fast, and your interests spread in every direction.", "Trying new hobbies, city-hopping"],
+        ENTP: ["The What-If Tinkerer", "You enjoy a good debate or a friendly bet and think of ways nobody has tried. Routine gets old quickly.", "Board games, discussion groups"],
+        ESTJ: ["The Solid Organizer", "You're good at setting the order of things and leading people. Clear rules and real results matter to you.", "Running the group, planning trips for everyone"],
+        ESFJ: ["The Warm Welcomer", "You check that everyone is comfortable and make any gathering feel warm. A simple thank-you gives you energy.", "Hosting parties, family vacations"],
+        ENFJ: ["The Cheering Guide", "You see what people could become and love cheering them on. When you speak, people tend to follow.", "Volunteering, teaching or leading a group"],
+        ENTJ: ["The Go-Getter", "Once you set a goal, you make a path and push ahead. You decide fast, and big jobs give you energy.", "Self-improvement, turning a work trip into a getaway"]
     };
     var GRID = ["ISTJ", "ISFJ", "INFJ", "INTJ", "ISTP", "ISFP", "INFP", "INTP", "ESTP", "ESFP", "ENFP", "ENTP", "ESTJ", "ESFJ", "ENFJ", "ENTJ"];
     var KEY = "typeTest.v1";
@@ -124,10 +167,10 @@
         if (last && TYPES[last.type]) {
             var d = new Date(last.at);
             el.innerHTML = "";
-            el.appendChild(document.createTextNode("지난 결과: "));
+            el.appendChild(document.createTextNode(L("지난 결과: ", "Last result: ")));
             var b = document.createElement("b"); b.textContent = last.type + " " + TYPES[last.type][0]; el.appendChild(b);
-            el.appendChild(document.createTextNode(" (" + (d.getMonth() + 1) + "월 " + d.getDate() + "일) · "));
-            var l = document.createElement("button"); l.type = "button"; l.className = "tt-link"; l.textContent = "다시 보기";
+            el.appendChild(document.createTextNode(L(" (" + (d.getMonth() + 1) + "월 " + d.getDate() + "일) · ", " (" + (d.getMonth() + 1) + "/" + d.getDate() + ") · ")));
+            var l = document.createElement("button"); l.type = "button"; l.className = "tt-link"; l.textContent = L("다시 보기", "See it again");
             l.addEventListener("click", function () { fromStart = true; renderResult(last.type, last.score); });
             el.appendChild(l);
             el.hidden = false;
@@ -142,7 +185,7 @@
         var q = QS[ORDER[n]];
         $("ttNum").textContent = (n + 1) + " / " + ORDER.length;
         var left = Math.max(1, Math.ceil((ORDER.length - n) * 8 / 60));
-        $("ttLeft").textContent = "약 " + left + "분 남음";
+        $("ttLeft").textContent = L("약 " + left + "분 남음", "About " + left + " min left");
         $("ttBar").style.width = (n / ORDER.length * 100) + "%";
         $("ttQ").textContent = q.q;
         $("ttA").textContent = q.A;
@@ -185,7 +228,7 @@
         $("ttType").textContent = type;
         $("ttNick").textContent = t[0];
         $("ttDesc").textContent = t[1];
-        $("ttFit").textContent = "어울리는 것: " + t[2];
+        $("ttFit").textContent = L("어울리는 것: ", "Good fit: ") + t[2];
         var g = $("ttGrid"); g.innerHTML = "";
         GRID.forEach(function (k) {
             var s = document.createElement("span");
@@ -215,11 +258,11 @@
        - PC 등: 글을 복사 → 카톡 대화창에 붙여 넣기
        - 주소는 맨 끝 줄에 따로 → 카톡이 미리보기 카드(og:image)를 만들어 줌
        - 결과 보내기 주소에는 ?r=유형 → 받은 친구 화면 위쪽에 "친구가 보낸 결과" 표시 */
-    var URL_TT = "https://wowezbox.com/typetest.html";
+    var URL_TT = L("https://wowezbox.com/typetest.html", "https://wowezbox.com/typetest-en.html");
     var cur = null;   // 지금 결과 화면에 보이는 { type, score }
     function copyText(text, msg) {
         function ok() {
-            msg.textContent = /KAKAOTALK/i.test(navigator.userAgent)
+            msg.textContent = EN ? "Copied! Now paste it into a chat." : /KAKAOTALK/i.test(navigator.userAgent)
                 ? "복사했어요! 이 화면을 닫고 카톡 대화창에 붙여 넣어 주세요."   // 카톡 안 브라우저는 공유 창이 없음
                 : "복사했어요! 카톡 대화창에 붙여 넣어 주세요.";
         }
@@ -231,7 +274,7 @@
             var done = false;
             try { done = document.execCommand("copy"); } catch (e) { done = false; }
             document.body.removeChild(ta);
-            if (done) ok(); else msg.textContent = "복사가 안 돼요. 아래 글을 길게 눌러 복사해 주세요.\n" + text;
+            if (done) ok(); else msg.textContent = L("복사가 안 돼요. 아래 글을 길게 눌러 복사해 주세요.", "Couldn't copy. Please select the text below and copy it.") + "\n" + text;
         }
         if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(ok, fallback);
         else fallback();
@@ -252,6 +295,7 @@
         } else copyText(text, msg);
     }
     function shareStart() {
+        if (EN) return send("🧭 16 Personality Types Test\n✅ 20 quick A/B questions\n🔍 See which of the 16 types is closest to you\n⏱️ About 3 minutes\n👇 Try it", URL_TT + "?ref=friend", $("ttShareMsg"));
         send("🧭 16가지 성격 유형 테스트\n" +
             "✅ 질문 20개에 A/B로만 답하면\n" +
             "🔍 16개 성격 유형 중 본인과 가장 가까운 유형을 알려 주는 테스트\n" +
@@ -263,6 +307,7 @@
         if (!cur || !TYPES[cur.type]) return;
         var t = TYPES[cur.type], s = cur.score;
         var axes = s.map(function (v, i) { var w = v[0] > v[1] ? 0 : 1; return AXES[i][w] + " " + v[w] + " : " + v[1 - w] + " " + AXES[i][1 - w]; }).join(" · ");   // 화면 막대처럼 많은 쪽 먼저
+        if (EN) return send("🧭 [My 16 Personality Types result]\n✨ I'm " + cur.type + ", " + t[0] + "\n💬 " + t[1] + "\n🎯 Good fit: " + t[2] + "\n📊 " + axes + "\n\n🙌 Take it and send me yours! (20 questions, 3 min)\n👇 See my result and try it", URL_TT + "?r=" + cur.type, $("ttCopyMsg"));
         var body = "🧭 [16가지 성격 유형 테스트 결과]\n" +
             "✨ 나의 유형: " + cur.type + " " + t[0] + "\n" +
             "💬 " + t[1] + "\n" +
@@ -292,12 +337,12 @@
         var t = TYPES[k];
         el.innerHTML = "";
         function add(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; e.textContent = text; el.appendChild(e); return e; }
-        add("small", "tf-label", "💌 친구가 보낸 결과");
+        add("small", "tf-label", L("💌 친구가 보낸 결과", "💌 Your friend's result"));
         var h = add("p", "tf-type", k + " ");
         var nk = document.createElement("span"); nk.textContent = t[0]; h.appendChild(nk);
         add("p", "tf-desc", t[1]);
-        add("p", "tf-fit", "🎯 어울리는 것: " + t[2]);
-        add("p", "tf-cta", "나는 어떤 유형일까? 아래에서 바로 해 보세요 👇");
+        add("p", "tf-fit", L("🎯 어울리는 것: ", "🎯 Good fit: ") + t[2]);
+        add("p", "tf-cta", L("나는 어떤 유형일까? 아래에서 바로 해 보세요 👇", "What's your type? Find out below 👇"));
         el.hidden = false;
     }
     /* 닫기 (2026-12-12)
@@ -305,10 +350,10 @@
        - 카톡 링크·검색 등으로 바로 들어온 경우: 우리 홈 첫 화면으로 이동 (카톡 안 브라우저가 통째로 닫히지 않게) */
     function closeWin() {
         var popup = false;
-        try { popup = (!!window.opener && !window.opener.closed) || window.name === "typetesthtmlGame"; } catch (e) { popup = window.name === "typetesthtmlGame"; }
-        if (!popup) { location.href = "index.html"; return; }
+        try { popup = (!!window.opener && !window.opener.closed) || /^typetest(en)?htmlGame$/.test(window.name); } catch (e) { popup = /^typetest(en)?htmlGame$/.test(window.name); }
+        if (!popup) { location.href = L("index.html", "index-en.html"); return; }
         window.close();
-        setTimeout(function () { if (!window.closed) location.href = "index.html"; }, 250);
+        setTimeout(function () { if (!window.closed) location.href = L("index.html", "index-en.html"); }, 250);
     }
 
     $("ttGo").addEventListener("click", function () { answers = []; renderQ(); });
@@ -339,7 +384,7 @@
     }, true);
     var sb = document.createElement("button");
     sb.type = "button"; sb.id = "ttSnd"; sb.className = "tt-snd";
-    function paintSnd() { sb.textContent = muted ? "🔇" : "🔊"; sb.title = muted ? "버튼음 켜기" : "버튼음 끄기"; sb.setAttribute("aria-label", sb.title); }
+    function paintSnd() { sb.textContent = muted ? "🔇" : "🔊"; sb.title = muted ? L("버튼음 켜기", "Turn sounds on") : L("버튼음 끄기", "Turn sounds off"); sb.setAttribute("aria-label", sb.title); }
     sb.addEventListener("click", function () {
         muted = !muted;
         try { localStorage.setItem(MUTE_KEY, muted ? "1" : "0"); } catch (e) {}

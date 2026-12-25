@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <script src="lang.js?v=2"></script>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <title>16 Personality Types Test · WowEzBox</title>
+    <meta name="description" content="Answer 20 quick A/B questions and see which of the 16 personality types is closest to you. Free, about 3 minutes, no sign-up, on phone or computer.">
+    <!-- Search / sharing info -->
+    <link rel="icon" href="favicon.ico" sizes="any">
+    <link rel="apple-touch-icon" href="apple-touch-icon.png">
+    <link rel="canonical" href="https://wowezbox.com/typetest-en.html">
+    <link rel="alternate" hreflang="ko" href="https://wowezbox.com/typetest.html">
+    <link rel="alternate" hreflang="en" href="https://wowezbox.com/typetest-en.html">
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="WowEzBox">
+    <meta property="og:locale" content="en_US">
+    <meta property="og:title" content="16 Personality Types Test · WowEzBox">
+    <meta property="og:description" content="Answer 20 quick A/B questions and see which of the 16 personality types is closest to you. Free, about 3 minutes, no sign-up, on phone or computer.">
+    <meta property="og:url" content="https://wowezbox.com/typetest-en.html">
+    <meta property="og:image" content="https://wowezbox.com/typetest-og-en.jpg">
+    <meta property="og:image:alt" content="WowEzBox 16 Personality Types Test - What's your type?">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:image" content="https://wowezbox.com/typetest-og-en.jpg">
+    <script type="application/ld+json">{"@context": "https://schema.org", "@type": "WebApplication", "name": "16 Personality Types Test", "url": "https://wowezbox.com/typetest-en.html", "description": "Answer 20 quick A/B questions and see which of the 16 personality types is closest to you. Free, about 3 minutes, no sign-up, on phone or computer.", "applicationCategory": "EntertainmentApplication", "operatingSystem": "Any", "inLanguage": "en", "browserRequirements": "Requires JavaScript", "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}}</script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Chewy&family=Gaegu:wght@700&family=Noto+Sans+KR:wght@400;700;900&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="typetest.css?v=8">
+</head>
+<body>
+    <header class="tt-top">
+        <div class="tt-top-in">
+            <h1 class="tt-title">16 Personality Types</h1>
+            <a class="tt-brand" href="index-en.html" title="WowEzBox home"><img src="apple-touch-icon.png" alt="" width="22" height="22">WowEzBox</a>
+        </div>
+    </header>
+
+    <main class="tt-main">
+        <!-- Start -->
+        <section class="tt-start" id="ttStart" aria-labelledby="ttStartTitle">
+            <div class="tt-friend" id="ttFriend" hidden></div>
+            <h2 id="ttStartTitle">What's your type?</h2>
+            <div class="tt-tiles" id="ttTiles" aria-hidden="true"><span>E</span><span>N</span><span>F</span><span>J</span></div>
+            <p>Answer 20 everyday questions with A or B. In about 3 minutes you'll see which of the 16 types is closest to you.</p>
+            <div class="tt-srow">
+                <button type="button" class="tt-btn tt-go" id="ttGo">Start the test ›</button>
+                <button type="button" class="tt-btn tt-share" id="ttShare">💬 Send this test to a friend</button>
+                <button type="button" class="tt-btn tt-sclose" id="ttSClose">Close</button>
+            </div>
+            <p class="tt-sharemsg" id="ttShareMsg" aria-live="polite"></p>
+            <p class="tt-last" id="ttLast" hidden></p>
+        </section>
+
+        <!-- Questions -->
+        <section id="ttQuestion" hidden aria-live="polite">
+            <div class="tt-prog"><span id="ttNum">1 / 20</span><span id="ttLeft"></span></div>
+            <div class="tt-track0"><i id="ttBar"></i></div>
+            <div class="tt-card" id="ttCard">
+                <p class="tt-q" id="ttQ"></p>
+                <div class="tt-ans">
+                    <button type="button" class="tt-ab a" id="ttAbtn"><b>A</b><span id="ttA"></span></button>
+                    <button type="button" class="tt-ab b" id="ttBbtn"><b>B</b><span id="ttB"></span></button>
+                </div>
+            </div>
+            <div class="tt-qfoot">
+                <button type="button" class="tt-prev" id="ttPrev">‹ Previous</button>
+                <p class="tt-note">Just for fun</p>
+            </div>
+            <div class="tt-qclose"><button type="button" class="tt-btn" id="ttQClose">Close</button></div>
+        </section>
+
+        <!-- Result -->
+        <section id="ttResult" hidden aria-live="polite">
+            <div class="tt-head">
+                <div class="tt-head-txt">
+                    <small>Your type</small>
+                    <p class="tt-type" id="ttType"></p>
+                    <p class="tt-nick" id="ttNick"></p>
+                </div>
+                <div class="tt-grid" id="ttGrid" aria-hidden="true"></div>
+            </div>
+            <div class="tt-bars" id="ttBars"></div>
+            <p class="tt-desc" id="ttDesc"></p>
+            <p class="tt-fit" id="ttFit"></p>
+            <div class="tt-rbtns">
+                <button type="button" class="tt-btn tt-primary" id="ttAgain">Take it again</button>
+                <button type="button" class="tt-btn tt-soft" id="ttCopy">💬 Send my result</button>
+                <button type="button" class="tt-btn" id="ttClose">Close</button>
+            </div>
+            <p class="tt-copymsg" id="ttCopyMsg" aria-live="polite"></p>
+            <p class="tt-disc">This test is just for fun. It is not a professional psychological assessment.<br>It was written by this site and is not affiliated with MBTI® or Myers-Briggs®.</p>
+        </section>
+    </main>
+
+    <!-- Guide text (for search engines and first-time visitors) -->
+    <section class="tt-guide" aria-labelledby="ttGuideTitle">
+        <div class="tt-guide-in">
+            <h2 id="ttGuideTitle">How the 16 types test works</h2>
+            <p>People recharge, see the world, make decisions and plan their days in different ways. This test asks which side you lean toward on each of those four points and gives you one of 16 four-letter types.</p>
+
+            <h3>The four letters</h3>
+            <ul>
+                <li><b>E / I</b> — E if being with people gives you energy, I if time alone does</li>
+                <li><b>S / N</b> — S if you look at facts and experience first, N if you look at possibilities and the big picture</li>
+                <li><b>T / F</b> — T if you decide by logic and standards, F if you think of people and feelings first</li>
+                <li><b>J / P</b> — J if you like following a plan, P if you like going with the flow</li>
+            </ul>
+            <p>There are five questions for each pair. The side you pick three or more times becomes your letter. The bars on the result screen show how many times you chose each side.</p>
+
+            <h3>The 16 types</h3>
+            <table class="tt-types">
+                <tbody>
+                    <tr><th>ISTJ</th><td>The Steady Record-Keeper</td><td>You finish what you start and take promises and order seriously. You&#x27;d rather show it than say it.</td></tr>
+                    <tr><th>ISFJ</th><td>The Quiet Backbone</td><td>You notice small changes in the people around you and quietly take care of them. Familiar things make you feel at ease.</td></tr>
+                    <tr><th>INFJ</th><td>The Deep Listener</td><td>You sense what people don&#x27;t say out loud, and you&#x27;re drawn to things that mean something. You&#x27;re quiet, but you know what you think.</td></tr>
+                    <tr><th>INTJ</th><td>The Long-Range Planner</td><td>You look far ahead, make a plan and enjoy digging deep on your own. Wasted effort drives you up the wall.</td></tr>
+                    <tr><th>ISTP</th><td>The Calm Fixer</td><td>You learn how things work by getting your hands on them. You stay cool in a crisis and don&#x27;t use many words.</td></tr>
+                    <tr><th>ISFP</th><td>The Gentle Wanderer</td><td>You soak up the colors, sounds and mood of the moment. You don&#x27;t push others, and you go at your own pace.</td></tr>
+                    <tr><th>INFP</th><td>The Heartfelt Storyteller</td><td>You have strong values and a rich inner world. You feel other people&#x27;s pain deeply.</td></tr>
+                    <tr><th>INTP</th><td>The Curious Questioner</td><td>You love chasing &quot;why?&quot; all the way down and can stay happily lost in thought. You like finding exactly the right word.</td></tr>
+                    <tr><th>ESTP</th><td>The Quick Mover</td><td>You try it first and think about it later, and you know how to liven things up. Boredom is the worst.</td></tr>
+                    <tr><th>ESFP</th><td>The Life of the Room</td><td>You make people laugh wherever you go and truly enjoy the here and now. New experiences don&#x27;t scare you.</td></tr>
+                    <tr><th>ENFP</th><td>The Idea Spark</td><td>You&#x27;re full of ideas and curious about people. You start fast, and your interests spread in every direction.</td></tr>
+                    <tr><th>ENTP</th><td>The What-If Tinkerer</td><td>You enjoy a good debate or a friendly bet and think of ways nobody has tried. Routine gets old quickly.</td></tr>
+                    <tr><th>ESTJ</th><td>The Solid Organizer</td><td>You&#x27;re good at setting the order of things and leading people. Clear rules and real results matter to you.</td></tr>
+                    <tr><th>ESFJ</th><td>The Warm Welcomer</td><td>You check that everyone is comfortable and make any gathering feel warm. A simple thank-you gives you energy.</td></tr>
+                    <tr><th>ENFJ</th><td>The Cheering Guide</td><td>You see what people could become and love cheering them on. When you speak, people tend to follow.</td></tr>
+                    <tr><th>ENTJ</th><td>The Go-Getter</td><td>Once you set a goal, you make a path and push ahead. You decide fast, and big jobs give you energy.</td></tr>
+                </tbody>
+            </table>
+
+            <h3>FAQ</h3>
+            <dl>
+                <dt>Will I always get the same result?</dt>
+                <dd>Not always. If your mood or situation changes a few answers, your type can change too, especially where a bar is close, like 3 : 2.</dd>
+                <dt>Where is my result kept?</dt>
+                <dd>Only your latest result is saved, in this device's browser. It isn't sent to a server, and other people can't see it unless you share it.</dd>
+                <dt>Is this a real psychological test?</dt>
+                <dd>No, it's just for fun. We wrote the questions and descriptions ourselves, and the test is not affiliated with MBTI® or Myers-Briggs®. For important decisions about your career or health, please see a qualified professional.</dd>
+            </dl>
+        </div>
+    </section>
+
+    <footer class="tt-foot">Copyright © 2026 WowEzBox. All rights reserved. · <button type="button" class="tt-link" id="ttHome">Home</button></footer>
+
+    <script src="typetest.js?v=14"></script>
+</body>
+</html>
