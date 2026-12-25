@@ -39,7 +39,7 @@
     var KEY = "ytTab.v1";
     var SHOW = 30;   /* 몇 위까지 보여 줄지 (12-22: 12 → 30, PC 3칸 × 10줄) */
     /* 12-23: 50위까지 보여 주는 탭 (worker-trends.js 의 show 와 같이) */
-    var SHOW50 = EN ? ["pop", "ent", "game", "sports", "tech", "learn", "daily", "movie", "comedy", "diy", "fit", "brit1", "brit2"] : ["pop", "ent", "game", "travel", "food", "daily", "movie", "comedy", "diy", "docu"];
+    var SHOW50 = EN ? ["pop", "ent", "game", "sports", "tech", "learn", "daily", "movie", "comedy", "diy", "fit", "brit1", "brit2"] : ["pop", "ent", "game", "travel", "food", "daily", "movie", "comedy", "diy", "docu", "camp", "sports", "pets", "tech", "learn", "autos", "fit"];
     var $ = function (id) { return document.getElementById(id); };
     var tabsEl = $("ytTabs"), listEl = $("ytList"), headEl = $("ytHead"), stage = $("ytStage");
     var cache = {}, cur = null, playing = null;
