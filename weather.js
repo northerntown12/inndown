@@ -222,9 +222,44 @@ window.T = window.T || function (ko) { return ko; };   /* lang.js가 없어도 �
     }
 
     var STORAGE_KEY = "weatherPlace";
-    var DEFAULT_PLACE = PRESETS.filter(function (p) { return p.label === "천안"; })[0];
+    // 처음 온 사람에게 보일 도시: 한국어 홈 천안, 영어 홈 뉴욕 (2026-12-26)
+    var DEFAULT_PLACE = window.SITE_EN ? WORLD.filter(function (p) { return p.en === "New York"; })[0]
+                                       : PRESETS.filter(function (p) { return p.label === "천안"; })[0];
     var currentPlace = DEFAULT_PLACE;
     var requestId = 0;
+
+    /* ===== 온도 단위 (2026-12-26, 영어 홈만) =====
+       영어 홈은 처음부터 화씨(°F)·mph, 오른쪽 위 "°F °C" 단추로 섭씨(°C)·m/s 로 바꿈. 고른 단위는 기기에 기억.
+       받아 오는 자료와 저장해 두는 자료는 늘 섭씨·m/s 이고, 보여 줄 때만 바꿔요. 한국어 홈은 늘 섭씨. */
+    var UNIT_KEY = "weatherUnit.v1", useF = !!window.SITE_EN, lastShown = null;
+    if (useF) try { useF = localStorage.getItem(UNIT_KEY) !== "C"; } catch (e) { /* 무시 */ }
+    function deg(c) { return Math.round(useF ? c * 9 / 5 + 32 : c) + "°"; }
+    function windText(ms) { return useF ? Math.round(ms * 2.23694) + " mph" : Number(ms).toFixed(1) + "m/s"; }
+    function makeUnitBtn() {
+        var st = document.createElement("style");
+        st.textContent =
+            ".weather-widget .wx-unit,.weather-widget .wx-unit:hover,.weather-widget .wx-unit:active{position:absolute;right:7px;top:8px;z-index:4;display:flex;margin:0;border:0;padding:2px;border-radius:8px;background:rgba(0,0,0,.3);color:#fff;font:inherit;font-size:.66rem;font-weight:700;line-height:1.2;text-shadow:none;box-shadow:none;transform:none;cursor:pointer}" +
+            ".wx-unit::after{content:\"\";position:absolute;inset:-8px -7px -6px -8px}" +      // 폰에서 누르기 쉽게 누르는 자리만 넓게
+            ".wx-unit span{padding:2px 5px;border-radius:6px;opacity:.8}.wx-unit span.on{background:#fff;color:#1d3f73;opacity:1}" +
+            ".wx-unit:focus-visible{outline:2px solid #fff;outline-offset:1px}" +
+            ".weather-temp small{font-size:.55em;font-weight:700;vertical-align:.5em}";
+        document.head.appendChild(st);
+        var b = document.createElement("button"), f = document.createElement("span"), c = document.createElement("span");
+        b.type = "button"; b.className = "wx-unit"; f.textContent = "°F"; c.textContent = "°C";
+        b.appendChild(f); b.appendChild(c); widget.appendChild(b);
+        function paint() {
+            f.className = useF ? "on" : ""; c.className = useF ? "" : "on";
+            b.title = useF ? "Switch to °C" : "Switch to °F";
+            b.setAttribute("aria-label", useF ? "Showing Fahrenheit. Switch to Celsius" : "Showing Celsius. Switch to Fahrenheit");
+        }
+        b.addEventListener("click", function () {
+            useF = !useF;
+            try { localStorage.setItem(UNIT_KEY, useF ? "F" : "C"); } catch (e) { /* 저장 실패는 무시 */ }
+            paint(); hideTip();
+            if (lastShown) showNumbers(lastShown.current, lastShown.hourly);
+        });
+        paint();
+    }
 
     /* WMO 날씨 코드 -> 설명, 아이콘, 배경 종류 */
     function describe(code, isDay) {
@@ -436,7 +471,7 @@ window.T = window.T || function (ko) { return ko; };   /* lang.js가 없어도 �
             } else {
                 var info = describe(hourly.weather_code[idx], hourly.is_day ? hourly.is_day[idx] : 1);
                 icon.textContent = info.icon;
-                temp.textContent = Math.round(hourly.temperature_2m[idx]) + "°";
+                temp.textContent = deg(hourly.temperature_2m[idx]);
                 box.title = day.label + T(" 오전 6시: ", " 6 AM: ") + info.text;
                 tipText = info.text;
             }
@@ -504,7 +539,7 @@ window.T = window.T || function (ko) { return ko; };   /* lang.js가 없어도 �
             } else {
                 var info = describe(hourly.weather_code[idx], hourly.is_day ? hourly.is_day[idx] : 1);
                 icon.textContent = info.icon;
-                temp.textContent = Math.round(hourly.temperature_2m[idx]) + "°";
+                temp.textContent = deg(hourly.temperature_2m[idx]);
                 tipText = clock + " " + info.text;
                 box.title = T(h + "시간 후(" + tipText + ")", "In " + h + " hours (" + tipText + ")");
             }
@@ -648,14 +683,24 @@ window.T = window.T || function (ko) { return ko; };   /* lang.js가 없어도 �
 
         placeEl.textContent = nameOf(place);
         iconEl.textContent = info.icon;
-        tempEl.textContent = Math.round(current.temperature_2m) + "°";
         descEl.textContent = info.text;
-        feelEl.textContent = Math.round(current.apparent_temperature) + "°";
         humEl.textContent = Math.round(current.relative_humidity_2m) + "%";
-        windEl.textContent = Number(current.wind_speed_10m).toFixed(1) + "m/s";
+        lastShown = { current: current, hourly: hourly };
+        showNumbers(current, hourly);
+        setMessage("");
+    }
+    /* 온도·바람 숫자와 예보 칸 (단위를 바꾸면 이것만 다시) */
+    function showNumbers(current, hourly) {
+        tempEl.textContent = deg(current.temperature_2m);
+        if (window.SITE_EN) {
+            var u = document.createElement("small");
+            u.textContent = useF ? "F" : "C";
+            tempEl.appendChild(u);
+        }
+        feelEl.textContent = deg(current.apparent_temperature);
+        windEl.textContent = windText(current.wind_speed_10m);
         renderForecast(current, hourly);
         renderLater(current, hourly);
-        setMessage("");
     }
 
     /* ===== 기상특보 딱지 (2026-12-25) =====
@@ -1241,7 +1286,9 @@ window.T = window.T || function (ko) { return ko; };   /* lang.js가 없어도 �
         hideTip();
     });
 
-    /* 시작: 저장된 지역이 있으면 그곳, 없으면 천안 */
+    if (window.SITE_EN) makeUnitBtn();
+
+    /* 시작: 저장된 지역이 있으면 그곳, 없으면 천안 (영어 홈은 뉴욕) */
     var startPlace = DEFAULT_PLACE;
     try {
         var saved = JSON.parse(localStorage.getItem(STORAGE_KEY));
