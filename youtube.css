@@ -161,12 +161,17 @@ button { font: inherit; }
     .yt-list { grid-template-columns: repeat(4, 1fr); }
     .yt-stage { width: min(100%, calc((100vh - 190px) * 16 / 9)); min-width: 640px; margin-left: auto; margin-right: auto; }
 }
-/* 2026-12-26: 영어는 탭 17개(Comedy, DIY & Home 추가) — 넓은 창 9개 + 8개 두 줄, 중간 창 6개씩 세 줄 */
+.yt-flag { width: 20px; height: 13.4px; border-radius: 2px; flex: none; }
+.yt-head .yt-flag { width: 24px; height: 16px; vertical-align: -2px; }
+/* 2026-12-26: 영어는 탭 19개(Comedy, DIY & Home, British 1·2 추가) — 넓은 창 10개 + 9개 두 줄, 중간 창 7개씩 세 줄 */
 @media (min-width: 720px) {
-    html[lang="en"] .yt-tabs { grid-template-columns: repeat(6, 1fr); max-width: 860px; gap: 6px 5px; }
+    html[lang="en"] .yt-tabs { grid-template-columns: repeat(5, 1fr); max-width: 860px; gap: 6px 5px; }
 }
-@media (min-width: 1100px) {
-    html[lang="en"] .yt-tabs { grid-template-columns: repeat(9, auto); max-width: min(1120px, calc(100% - 130px)); }
+@media (min-width: 860px) {
+    html[lang="en"] .yt-tabs { grid-template-columns: repeat(7, auto); max-width: 900px; }
+}
+@media (min-width: 1240px) {
+    html[lang="en"] .yt-tabs { grid-template-columns: repeat(10, auto); max-width: min(1120px, calc(100% - 130px)); }
 }
 
 /* 2026-12-25 사용자: 그림 위 순위 숫자를 반투명 빨강으로 — 뒤에 있는 그림 속 제목이 비쳐 보이게. 더 비치게 하려면 .55를 낮추기.

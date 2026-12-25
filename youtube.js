@@ -27,16 +27,18 @@
         ["movie", "🎬", "영화·드라마", "Movies & TV"],   /* 12-23 추가 (12-24부터 영어도): 공식·리뷰 채널 */
         ["comedy", "🎭", "코미디", "Comedy"],          /* 12-26 추가: 영어 사이트만 */
         ["diy", "🔨", "집 꾸미기", "DIY & Home"],       /* 12-26 추가: 영어 사이트만 */
+        ["brit1", "UK", "영국 1", "British 1"],         /* 12-26 추가: 영어 사이트만. TV·방송. "UK" = 영국 국기 그림 */
+        ["brit2", "UK", "영국 2", "British 2"],         /* 자동차·요리·역사·유튜버 */
         ["picks", "✨", "운영자 Picks", "More Picks"]   /* 12-22 17:30: 운영자가 직접 넣는 영상 — Cloudflare KV trends-store 의 yt-picks */
     ];
     if (EN) TABS = TABS.filter(function (t) { return t[0] !== "picks"; });   /* 운영자 Picks는 한국어 사이트만 (영화·드라마는 12-24부터 영어도) */
-    else TABS = TABS.filter(function (t) { return t[0] !== "comedy" && t[0] !== "diy"; });   /* 12-26: 코미디·집 꾸미기는 영어 사이트만 */
+    else TABS = TABS.filter(function (t) { return ["comedy", "diy", "brit1", "brit2"].indexOf(t[0]) < 0; });   /* 12-26: 코미디·집 꾸미기는 영어 사이트만 */
     /* 12-23 사용자 규칙: 운영자 Picks는 항상 맨 끝 — 위 목록 어디에 새 분야를 더해도 */
     TABS = TABS.filter(function (t) { return t[0] !== "picks"; }).concat(TABS.filter(function (t) { return t[0] === "picks"; }));
     var KEY = "ytTab.v1";
     var SHOW = 30;   /* 몇 위까지 보여 줄지 (12-22: 12 → 30, PC 3칸 × 10줄) */
     /* 12-23: 50위까지 보여 주는 탭 (worker-trends.js 의 show 와 같이) */
-    var SHOW50 = EN ? ["pop", "game", "sports", "tech", "learn", "daily", "movie", "comedy", "diy", "fit"] : ["pop", "game", "travel", "food", "daily", "movie"];
+    var SHOW50 = EN ? ["pop", "game", "sports", "tech", "learn", "daily", "movie", "comedy", "diy", "fit", "brit1", "brit2"] : ["pop", "game", "travel", "food", "daily", "movie"];
     var $ = function (id) { return document.getElementById(id); };
     var tabsEl = $("ytTabs"), listEl = $("ytList"), headEl = $("ytHead"), stage = $("ytStage");
     var cache = {}, cur = null, playing = null;
@@ -86,10 +88,21 @@
         return node;
     }
 
+    /* 영국 국기: 윈도우에서는 국기 이모지가 "GB" 글자로 보여서 그림으로 (lang.js 국기와 같은 모양) */
+    var UK_FLAG = '<svg class="yt-flag" viewBox="0 0 60 40" aria-hidden="true"><clipPath id="ytUkT"><path d="M30 20h30v20zv20H0zH0V0zV0h30z"/></clipPath><rect width="60" height="40" fill="#012169"/>' +
+        '<path d="M0 0L60 40M60 0L0 40" stroke="#fff" stroke-width="8"/><path d="M0 0L60 40M60 0L0 40" stroke="#c8102e" stroke-width="4" clip-path="url(#ytUkT)"/>' +
+        '<path d="M30 0v40M0 20h60" stroke="#fff" stroke-width="12"/><path d="M30 0v40M0 20h60" stroke="#c8102e" stroke-width="7"/></svg>';
+    function label(node, icon, text) {
+        if (icon !== "UK") return fun(node, icon + " " + text);
+        node.innerHTML = UK_FLAG;
+        node.appendChild(document.createTextNode(" " + text));
+        return node;
+    }
+
     /* 탭 그리기 */
     TABS.forEach(function (t) {
         var b = el("button", "yt-tab"); b.type = "button"; b.setAttribute("role", "tab"); b.dataset.cat = t[0];
-        fun(b, t[1] + " " + (EN ? t[3] : t[2]));
+        label(b, t[1], EN ? t[3] : t[2]);
         b.addEventListener("click", function () { show(t[0]); });
         tabsEl.appendChild(b);
     });
@@ -107,7 +120,7 @@
         [].forEach.call(tabsEl.children, function (b) { var on = b.dataset.cat === cat; b.classList.toggle("on", on); b.setAttribute("aria-selected", on); });
         var tab = TABS.filter(function (t) { return t[0] === cat; })[0];
         headEl.innerHTML = "";
-        headEl.appendChild(fun(el("b", ""), cat === "pop" ? T("🔥 지금 인기 영상 순위", "🔥 Top trending videos") : cat === "picks" ? T("✨ 운영자 Picks", "✨ More Picks") : tab[1] + " " + (EN ? tab[3] : tab[2]) + T(" 인기 영상 순위", " — top videos now")));
+        headEl.appendChild(cat === "pop" ? fun(el("b", ""), T("🔥 지금 인기 영상 순위", "🔥 Top trending videos")) : cat === "picks" ? fun(el("b", ""), T("✨ 운영자 Picks", "✨ More Picks")) : label(el("b", ""), tab[1], (EN ? tab[3] : tab[2]) + T(" 인기 영상 순위", " — top videos now")));
         listEl.classList.toggle("picks", cat === "picks");   /* 운영자 Picks는 순위가 아니라 번호 숨김 */
         listEl.innerHTML = "";
         listEl.appendChild(el("li", "yt-msg", T("불러오는 중…", "Loading…")));
