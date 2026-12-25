@@ -180,11 +180,35 @@ window.T = window.T || function (ko) { return ko; };   /* lang.js가 없어도 �
         { label: "세인트루이스", en: "St. Louis", lat: 38.6270, lon: -90.1994, aliases: ["saintlouis", "stlouis"] },
         { label: "호놀룰루", en: "Honolulu", lat: 21.3069, lon: -157.8583, aliases: ["하와이", "hawaii"] },
         { label: "앵커리지", en: "Anchorage", lat: 61.2181, lon: -149.9003, aliases: ["알래스카"] },
+        /* 2026-12-26 01:57 사용자: 영국 대도시 24곳 (인구 25만쯤 이상, 런던 먼저 그다음 큰 순서). uk: true = 처음부터 섭씨·mph */
+        { label: "런던", en: "London", lat: 51.5074, lon: -0.1278, uk: true },
+        { label: "버밍엄", en: "Birmingham", lat: 52.4814, lon: -1.8998, uk: true, aliases: ["버밍햄"] },
+        { label: "글래스고", en: "Glasgow", lat: 55.8652, lon: -4.2576, uk: true, aliases: ["글라스고"] },
+        { label: "맨체스터", en: "Manchester", lat: 53.4810, lon: -2.2374, uk: true },
+        { label: "셰필드", en: "Sheffield", lat: 53.3830, lon: -1.4659, uk: true },
+        { label: "리즈", en: "Leeds", lat: 53.7965, lon: -1.5479, uk: true },
+        { label: "에든버러", en: "Edinburgh", lat: 55.9521, lon: -3.1965, uk: true, aliases: ["에딘버러"] },
+        { label: "리버풀", en: "Liverpool", lat: 53.4106, lon: -2.9779, uk: true },
+        { label: "브리스틀", en: "Bristol", lat: 51.4552, lon: -2.5967, uk: true, aliases: ["브리스톨"] },
+        { label: "카디프", en: "Cardiff", lat: 51.4800, lon: -3.1800, uk: true },
+        { label: "레스터", en: "Leicester", lat: 52.6386, lon: -1.1317, uk: true },
+        { label: "브래드퍼드", en: "Bradford", lat: 53.7939, lon: -1.7521, uk: true, aliases: ["브래드포드"] },
+        { label: "벨파스트", en: "Belfast", lat: 54.5968, lon: -5.9254, uk: true },
+        { label: "코번트리", en: "Coventry", lat: 52.4066, lon: -1.5122, uk: true, aliases: ["코벤트리"] },
+        { label: "노팅엄", en: "Nottingham", lat: 52.9536, lon: -1.1505, uk: true, aliases: ["노팅햄"] },
+        { label: "헐", en: "Hull", lat: 53.7446, lon: -0.3353, uk: true, aliases: ["kingstonuponhull"] },
+        { label: "뉴캐슬", en: "Newcastle", lat: 54.9733, lon: -1.6140, uk: true, aliases: ["newcastleupontyne"] },
+        { label: "스완지", en: "Swansea", lat: 51.6208, lon: -3.9432, uk: true },
+        { label: "브라이턴", en: "Brighton", lat: 50.8284, lon: -0.1395, uk: true, aliases: ["브라이튼"] },
+        { label: "더비", en: "Derby", lat: 52.9228, lon: -1.4766, uk: true },
+        { label: "사우샘프턴", en: "Southampton", lat: 50.9040, lon: -1.4043, uk: true, aliases: ["사우스햄튼"] },
+        { label: "울버햄프턴", en: "Wolverhampton", lat: 52.5855, lon: -2.1230, uk: true, aliases: ["울버햄튼"] },
+        { label: "플리머스", en: "Plymouth", lat: 50.3715, lon: -4.1431, uk: true },
+        { label: "스토크온트렌트", en: "Stoke-on-Trent", lat: 53.0042, lon: -2.1854, uk: true, aliases: ["stokeontrent", "stoke"] },
         /* 그 밖의 나라 */
         { label: "서울", en: "Seoul", lat: 37.5665, lon: 126.9780 },
         { label: "도쿄", en: "Tokyo", lat: 35.6762, lon: 139.6503 },
         { label: "파리", en: "Paris", lat: 48.8566, lon: 2.3522 },
-        { label: "런던", en: "London", lat: 51.5074, lon: -0.1278 },
         { label: "로마", en: "Rome", lat: 41.9028, lon: 12.4964 },
         { label: "취리히", en: "Zurich", lat: 47.3769, lon: 8.5417, aliases: ["zürich"] },
         { label: "베를린", en: "Berlin", lat: 52.5200, lon: 13.4050 },
@@ -230,11 +254,23 @@ window.T = window.T || function (ko) { return ko; };   /* lang.js가 없어도 �
 
     /* ===== 온도 단위 (2026-12-26, 영어 홈만) =====
        영어 홈은 처음부터 화씨(°F)·mph, 오른쪽 위 "°F °C" 단추로 섭씨(°C)·m/s 로 바꿈. 고른 단위는 기기에 기억.
+       영국 도시(uk: true)만 처음부터 섭씨(°C)·mph (12-26 02:01). 고른 단위는 영국과 다른 도시를 따로 기억하고, 영국은 바람이 늘 mph.
        받아 오는 자료와 저장해 두는 자료는 늘 섭씨·m/s 이고, 보여 줄 때만 바꿔요. 한국어 홈은 늘 섭씨. */
-    var UNIT_KEY = "weatherUnit.v1", useF = !!window.SITE_EN, lastShown = null;
-    if (useF) try { useF = localStorage.getItem(UNIT_KEY) !== "C"; } catch (e) { /* 무시 */ }
+    var useF = !!window.SITE_EN, inUK = false, lastShown = null, paintUnit = null;
+    function isUK(place) {   // 목록의 영국 도시, 검색·현재 위치로 찾은 영국 도시, 예전에 저장된 "Oxford, England" 같은 이름
+        return !!place && (place.uk === true || /, (England|Scotland|Wales|Northern Ireland)$/.test(place.label || ""));
+    }
+    function unitKey() { return inUK ? "weatherUnitUK.v1" : "weatherUnit.v1"; }
+    function setUnitFor(place) {   // 보여 줄 도시에 맞는 단위 고르기
+        if (!window.SITE_EN) return;
+        inUK = isUK(place);
+        var saved = null;
+        try { saved = localStorage.getItem(unitKey()); } catch (e) { /* 무시 */ }
+        useF = saved === "F" || saved === "C" ? saved === "F" : !inUK;
+        if (paintUnit) paintUnit();
+    }
     function deg(c) { return Math.round(useF ? c * 9 / 5 + 32 : c) + "°"; }
-    function windText(ms) { return useF ? Math.round(ms * 2.23694) + " mph" : Number(ms).toFixed(1) + "m/s"; }
+    function windText(ms) { return useF || inUK ? Math.round(ms * 2.23694) + " mph" : Number(ms).toFixed(1) + "m/s"; }
     function makeUnitBtn() {
         var st = document.createElement("style");
         st.textContent =
@@ -254,10 +290,11 @@ window.T = window.T || function (ko) { return ko; };   /* lang.js가 없어도 �
         }
         b.addEventListener("click", function () {
             useF = !useF;
-            try { localStorage.setItem(UNIT_KEY, useF ? "F" : "C"); } catch (e) { /* 저장 실패는 무시 */ }
+            try { localStorage.setItem(unitKey(), useF ? "F" : "C"); } catch (e) { /* 저장 실패는 무시 */ }
             paint(); hideTip();
             if (lastShown) showNumbers(lastShown.current, lastShown.hourly);
         });
+        paintUnit = paint;
         paint();
     }
 
@@ -686,6 +723,7 @@ window.T = window.T || function (ko) { return ko; };   /* lang.js가 없어도 �
         descEl.textContent = info.text;
         humEl.textContent = Math.round(current.relative_humidity_2m) + "%";
         lastShown = { current: current, hourly: hourly };
+        setUnitFor(place);
         showNumbers(current, hourly);
         setMessage("");
     }
@@ -983,6 +1021,7 @@ window.T = window.T || function (ko) { return ko; };   /* lang.js가 없어도 �
             btn.type = "button";
             btn.className = "weather-option";
             btn.textContent = nameOf(p);
+            if (btn.textContent.length > 12) btn.style.letterSpacing = "-0.04em";   // 긴 이름(Wolverhampton 등)이 좁은 PC 창에서 안 잘리게
             btn.addEventListener("click", function () {
                 choosePreset(p);
             });
@@ -1028,13 +1067,14 @@ window.T = window.T || function (ko) { return ko; };   /* lang.js가 없어도 �
        - 한 번 고르면 기억해서, 다음에 들어올 때도 현재 위치로 자동으로 찾아요. */
     var LOC_LABEL = T("현재 위치", "My location");
 
-    function reverseName(lat, lon) {
+    function reverseName(lat, lon, place) {
         // 좌표 → 동네 이름 (키 필요 없음). 실패하면 "현재 위치"로 보여줘요.
         var url = "https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=" + lat +
                   "&longitude=" + lon + "&localityLanguage=" + T("ko", "en");
         return fetch(url)
             .then(function (res) { if (!res.ok) throw new Error("HTTP " + res.status); return res.json(); })
             .then(function (d) {
+                place.uk = d.countryCode === "GB";
                 var name = d.city || d.locality || d.principalSubdivision || "";
                 if (d.city && d.locality && d.locality !== d.city) name = d.city + " " + d.locality;
                 return name ? "📍 " + name : "📍 " + LOC_LABEL;
@@ -1058,16 +1098,17 @@ window.T = window.T || function (ko) { return ko; };   /* lang.js가 없어도 �
             var lat = Math.round(pos.coords.latitude * 10000) / 10000;
             var lon = Math.round(pos.coords.longitude * 10000) / 10000;
             var place = { label: "📍 " + LOC_LABEL, lat: lat, lon: lon, auto: true };
-            if (currentPlace && currentPlace.auto && samePlace(currentPlace, place)) place.label = currentPlace.label;   // 같은 동네면 이름 그대로
+            if (currentPlace && currentPlace.auto && samePlace(currentPlace, place)) { place.label = currentPlace.label; place.uk = currentPlace.uk; }   // 같은 동네면 이름 그대로
             inputEl.value = "";
             savePlace(place);
             loadWeather(place);
-            reverseName(lat, lon).then(function (name) {
+            reverseName(lat, lon, place).then(function (name) {
                 if (currentPlace !== place) return;          // 그새 다른 도시를 골랐으면 그대로 둬요
                 place.label = name;
                 placeEl.textContent = name;
                 loadWarn(place);   // 이름을 알아야 어느 도시인지 알 수 있으니, 이때 특보를 받아요 (showWarn만 하면 받은 적이 없을 때 안 보임)
                 savePlace(place);
+                if (window.SITE_EN && lastShown && inUK !== isUK(place)) { setUnitFor(place); showNumbers(lastShown.current, lastShown.hourly); }   // 영국인지 이제 알았으면 단위만 고쳐요
             });
         }, function (err) {
             if (locBtn) locBtn.classList.remove("busy");
@@ -1122,6 +1163,7 @@ window.T = window.T || function (ko) { return ko; };   /* lang.js가 없어도 �
                 var r = data.results[0];
                 var label = r.name + (r.admin1 && r.admin1 !== r.name ? ", " + r.admin1 : "");
                 var place = { label: label, lat: r.latitude, lon: r.longitude };
+                if (r.country_code === "GB") place.uk = true;
 
                 savePlace(place);
                 loadWeather(place);
