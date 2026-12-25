@@ -728,11 +728,16 @@ window.T = window.T || function (ko) { return ko; };   /* lang.js가 없어도 �
         if (warnBtn) return;
         var st = document.createElement("style");
         st.textContent =
-            ".wx-warn{position:absolute;left:8px;top:4px;z-index:4;margin:0;border:0;padding:3px 6px;border-radius:7px;font:inherit;font-size:.66rem;font-weight:800;line-height:1.2;text-align:center;white-space:nowrap;text-shadow:none;cursor:pointer;box-shadow:0 1px 4px rgba(0,0,0,.35);}" +
+            ".wx-warn{position:absolute;left:7px;top:8px;z-index:4;margin:0;border:0;padding:4px 7px;border-radius:7px;font:inherit;font-size:.66rem;font-weight:800;line-height:1.2;text-align:center;white-space:nowrap;text-shadow:none;cursor:pointer;box-shadow:0 1px 4px rgba(0,0,0,.35);}" +
             ".weather-widget .wx-warn,.weather-widget .wx-warn:hover,.weather-widget .wx-warn:focus,.weather-widget .wx-warn:active{background:#ffd43b;color:#3a2a00;transform:none}" +
             ".weather-widget .wx-warn[data-lv=\"2\"]{background:#e03131;color:#fff}.weather-widget .wx-warn[data-lv=\"3\"]{background:#8f0d3c;color:#fff}" +
             ".wx-warn[hidden],.wx-pop[hidden]{display:none}" +
-            ".wx-warn i{position:absolute;right:-13px;top:-2px;min-width:15px;padding:0 3px;box-sizing:border-box;border-radius:8px;background:#fff;color:#222;font-style:normal;font-size:.56rem;line-height:15px}" +
+            ".wx-warn i{margin-left:3px;padding:0 3px;border-radius:6px;background:rgba(255,255,255,.92);color:#222;font-style:normal;font-size:.9em}" +
+            // 깜박임: 숨 쉬듯이 1.5초 동안 밝아지고 1.5초 동안 어두워짐(밝을 때 은은한 빛). 설명 창이 열려 있거나 마우스를 올리면 멈춤, 기기에서 "동작 줄이기"를 켠 사람에게는 안 깜박임
+            "@keyframes wxWarnBlink{from{opacity:.5;box-shadow:0 1px 4px rgba(0,0,0,.35),0 0 0 0 var(--wg)}to{opacity:1;box-shadow:0 1px 4px rgba(0,0,0,.35),0 0 11px 2px var(--wg)}}" +
+            ".weather-widget .wx-warn{--wg:rgba(255,212,59,.6);transition:none;animation:wxWarnBlink 1.5s cubic-bezier(.45,.05,.55,.95) infinite alternate}.weather-widget .wx-warn[data-lv=\"2\"]{--wg:rgba(255,84,84,.7)}.weather-widget .wx-warn[data-lv=\"3\"]{--wg:rgba(255,70,140,.7)}" +
+            ".weather-widget .wx-warn:hover,.weather-widget .wx-warn:focus-visible,.weather-widget .wx-warn[aria-expanded=\"true\"]{animation:none}" +
+            "@media (prefers-reduced-motion:reduce){.weather-widget .wx-warn{animation:none}}" +
             ".wx-pop{position:absolute;left:8px;right:8px;top:42px;z-index:9;max-height:calc(100% - 50px);overflow:auto;box-sizing:border-box;padding:9px 11px;border-radius:10px;background:#fff;color:#222;font-size:.72rem;line-height:1.45;text-align:left;text-shadow:none;box-shadow:0 6px 20px rgba(0,0,0,.45)}" +
             ".wx-pop b{display:block;font-size:.84rem;padding-right:22px}.wx-pop p{margin:0 0 5px;color:#555}" +
             ".weather-widget .wx-pop button,.weather-widget .wx-pop button:hover{position:absolute;right:3px;top:3px;width:28px;height:28px;border:0;padding:0;background:none;box-shadow:none;color:#666;font-size:.8rem;cursor:pointer}" +
@@ -755,6 +760,17 @@ window.T = window.T || function (ko) { return ko; };   /* lang.js가 없어도 �
         });
         document.addEventListener("keydown", function (e) { if (e.key === "Escape") closeWarn(); });
     }
+    /* 이름이 길면(폭염중대경보, +1 등) "날씨 정보" 제목과 안 겹치게 글씨를 조금 줄여요 */
+    function fitWarn() {
+        if (!warnBtn || warnBtn.hidden) return;
+        warnBtn.style.fontSize = "";
+        var h = widget.querySelector("h2");
+        if (!h || !warnBtn.offsetWidth) return;
+        var g = document.createRange(); g.selectNodeContents(h);
+        var limit = g.getBoundingClientRect().left - 4, size = parseFloat(getComputedStyle(warnBtn).fontSize);
+        while (size > 8 && warnBtn.getBoundingClientRect().right > limit) { size -= 0.5; warnBtn.style.fontSize = size + "px"; }
+    }
+    window.addEventListener("resize", fitWarn);
     function showWarn(place) {
         var city = warnShown = warnCity(place), items = [], lvNo = { "주의보": 1, "경보": 2, "중대경보": 3 };
         if (city && warnData && Date.now() - warnAt < WARN_KEEP) {
@@ -774,14 +790,13 @@ window.T = window.T || function (ko) { return ko; };   /* lang.js가 없어도 �
         var top = items[0], el = function (tag, text) { var e = document.createElement(tag); e.textContent = text; return e; };
         var icon = function (k) { return WARN_ICON[k] || "⚠️"; };
         warnBtn.textContent = "";
-        warnBtn.appendChild(document.createTextNode(icon(top.kind) + " " + top.kind));
-        warnBtn.appendChild(document.createElement("br"));
-        warnBtn.appendChild(document.createTextNode(top.level));
+        warnBtn.appendChild(document.createTextNode(icon(top.kind) + " " + top.kind + top.level));
         if (items.length > 1) warnBtn.appendChild(el("i", "+" + (items.length - 1)));
         warnBtn.setAttribute("data-lv", top.lv);
         warnBtn.setAttribute("aria-expanded", warnPop.hidden ? "false" : "true");
         warnBtn.setAttribute("aria-label", city + " " + items.map(function (i) { return i.kind + i.level; }).join(", ") + " 자세히 보기");
         warnBtn.hidden = false;
+        fitWarn();
         warnPop.textContent = "";
         items.forEach(function (i) {
             warnPop.appendChild(el("b", icon(i.kind) + " " + i.kind + i.level));
