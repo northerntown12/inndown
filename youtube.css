@@ -203,3 +203,17 @@ button { font: inherit; }
 @media (max-width: 359px) {   /* 아주 좁은 폰: 제목 옆 그림과 영국 국기를 빼서 한 줄에 */
     .yt-title svg, .yt-top .lang-flags .lang-flag:first-child { display: none; }
 }
+
+/* 2026-12-26 02:41 사용자: PC 넓은 창은 탭을 세 줄로 넓고 여유 있게 (탭이 계속 늘 것이라). 칸 폭은 모두 같게.
+   영어 7개씩(21개까지), 한국어 6개씩(18개까지). 더 늘면 아래 숫자 7·6만 올리기. 위 막대가 약 60px 높아져서 재생 화면도 그만큼 줄임 */
+@media (min-width: 1000px) {
+    html[lang="en"] .yt-tabs { grid-template-columns: repeat(7, 1fr); }
+    html[lang="ko"] .yt-tabs { grid-template-columns: repeat(6, 1fr); }
+    html[lang] .yt-tabs { gap: 8px; max-width: min(1120px, calc(100% - 130px)); padding-top: 3px; padding-bottom: 13px; }
+    .yt-tab { padding: 8px 2px; font-size: .84rem; gap: 4px; }
+    .yt-stage { width: min(100%, calc((100vh - 252px) * 16 / 9)); }
+}
+@media (min-width: 1240px) {
+    html[lang] .yt-tabs { gap: 8px 10px; }
+    .yt-tab { padding: 8px 5px; font-size: .9rem; gap: 5px; }
+}
