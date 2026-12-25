@@ -25,20 +25,21 @@
         ["fit", "💪", "운동·건강", "Fitness"],
         ["daily", "🏡", "일상 브이로그", "Daily vlogs"],   /* 12-23 추가 (17:10부터 영어도) */
         ["movie", "🎬", "영화·드라마", "Movies & TV"],   /* 12-23 추가 (12-24부터 영어도): 공식·리뷰 채널 */
-        ["comedy", "🎭", "코미디", "Comedy"],          /* 12-26 추가: 영어 사이트만 */
-        ["diy", "🔨", "집 꾸미기", "DIY & Home"],       /* 12-26 추가: 영어 사이트만 */
+        ["comedy", "🎭", "코미디", "Comedy"],          /* 12-26 추가 (03:16부터 한국어도) */
+        ["diy", EN ? "🔨" : "🏠", "집·살림", "DIY & Home"],   /* 12-26 추가 (03:16부터 한국어도): 한국은 집 꾸미기 + 정리·살림 */
+        ["docu", "🎞️", "다큐", "Documentary"],          /* 12-26 03:16 추가: 한국어 사이트만 */
         ["brit1", "UK", "영국 1", "British 1"],         /* 12-26 추가: 영어 사이트만. TV·방송. "UK" = 영국 국기 그림 */
         ["brit2", "UK", "영국 2", "British 2"],         /* 자동차·요리·역사·유튜버 */
         ["picks", "✨", "운영자 Picks", "More Picks"]   /* 12-22 17:30: 운영자가 직접 넣는 영상 — Cloudflare KV trends-store 의 yt-picks */
     ];
-    if (EN) TABS = TABS.filter(function (t) { return t[0] !== "picks"; });   /* 운영자 Picks는 한국어 사이트만 (영화·드라마는 12-24부터 영어도) */
-    else TABS = TABS.filter(function (t) { return ["comedy", "diy", "brit1", "brit2"].indexOf(t[0]) < 0; });   /* 12-26: 코미디·집 꾸미기는 영어 사이트만 */
+    if (EN) TABS = TABS.filter(function (t) { return t[0] !== "picks" && t[0] !== "docu"; });   /* 운영자 Picks·다큐는 한국어 사이트만 (영화·드라마는 12-24부터 영어도) */
+    else TABS = TABS.filter(function (t) { return ["brit1", "brit2"].indexOf(t[0]) < 0; });   /* 영국 탭은 영어 사이트만 */
     /* 12-23 사용자 규칙: 운영자 Picks는 항상 맨 끝 — 위 목록 어디에 새 분야를 더해도 */
     TABS = TABS.filter(function (t) { return t[0] !== "picks"; }).concat(TABS.filter(function (t) { return t[0] === "picks"; }));
     var KEY = "ytTab.v1";
     var SHOW = 30;   /* 몇 위까지 보여 줄지 (12-22: 12 → 30, PC 3칸 × 10줄) */
     /* 12-23: 50위까지 보여 주는 탭 (worker-trends.js 의 show 와 같이) */
-    var SHOW50 = EN ? ["pop", "ent", "game", "sports", "tech", "learn", "daily", "movie", "comedy", "diy", "fit", "brit1", "brit2"] : ["pop", "game", "travel", "food", "daily", "movie"];
+    var SHOW50 = EN ? ["pop", "ent", "game", "sports", "tech", "learn", "daily", "movie", "comedy", "diy", "fit", "brit1", "brit2"] : ["pop", "ent", "game", "travel", "food", "daily", "movie", "comedy", "diy", "docu"];
     var $ = function (id) { return document.getElementById(id); };
     var tabsEl = $("ytTabs"), listEl = $("ytList"), headEl = $("ytHead"), stage = $("ytStage");
     var cache = {}, cur = null, playing = null;
