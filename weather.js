@@ -991,7 +991,7 @@ window.T = window.T || function (ko) { return ko; };   /* lang.js가 없어도 �
                 if (currentPlace !== place) return;          // 그새 다른 도시를 골랐으면 그대로 둬요
                 place.label = name;
                 placeEl.textContent = name;
-                showWarn(place);
+                loadWarn(place);   // 이름을 알아야 어느 도시인지 알 수 있으니, 이때 특보를 받아요 (showWarn만 하면 받은 적이 없을 때 안 보임)
                 savePlace(place);
             });
         }, function (err) {
