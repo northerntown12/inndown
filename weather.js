@@ -733,9 +733,9 @@ window.T = window.T || function (ko) { return ko; };   /* lang.js가 없어도 �
             ".weather-widget .wx-warn[data-lv=\"2\"]{background:#e03131;color:#fff}.weather-widget .wx-warn[data-lv=\"3\"]{background:#8f0d3c;color:#fff}" +
             ".wx-warn[hidden],.wx-pop[hidden]{display:none}" +
             ".wx-warn i{margin-left:3px;padding:0 3px;border-radius:6px;background:rgba(255,255,255,.92);color:#222;font-style:normal;font-size:.9em}" +
-            // 깜박임: 숨 쉬듯이 1.5초 동안 밝아지고 1.5초 동안 어두워짐(밝을 때 은은한 빛). 설명 창이 열려 있거나 마우스를 올리면 멈춤, 기기에서 "동작 줄이기"를 켠 사람에게는 안 깜박임
-            "@keyframes wxWarnBlink{from{opacity:.5;box-shadow:0 1px 4px rgba(0,0,0,.35),0 0 0 0 var(--wg)}to{opacity:1;box-shadow:0 1px 4px rgba(0,0,0,.35),0 0 11px 2px var(--wg)}}" +
-            ".weather-widget .wx-warn{--wg:rgba(255,212,59,.6);transition:none;animation:wxWarnBlink 1.5s cubic-bezier(.45,.05,.55,.95) infinite alternate}.weather-widget .wx-warn[data-lv=\"2\"]{--wg:rgba(255,84,84,.7)}.weather-widget .wx-warn[data-lv=\"3\"]{--wg:rgba(255,70,140,.7)}" +
+            // 깜박임: 1초 동안 나타나고 1초 동안 완전히 사라짐(밝을 때 은은한 빛). 설명 창이 열려 있거나 마우스를 올리면 멈춤, 기기에서 "동작 줄이기"를 켠 사람에게는 안 깜박임
+            "@keyframes wxWarnBlink{from{opacity:0;box-shadow:0 1px 4px rgba(0,0,0,.35),0 0 0 0 var(--wg)}to{opacity:1;box-shadow:0 1px 4px rgba(0,0,0,.35),0 0 11px 2px var(--wg)}}" +
+            ".weather-widget .wx-warn{--wg:rgba(255,212,59,.6);transition:none;animation:wxWarnBlink 1s cubic-bezier(.45,.05,.55,.95) infinite alternate}.weather-widget .wx-warn[data-lv=\"2\"]{--wg:rgba(255,84,84,.7)}.weather-widget .wx-warn[data-lv=\"3\"]{--wg:rgba(255,70,140,.7)}" +
             ".weather-widget .wx-warn:hover,.weather-widget .wx-warn:focus-visible,.weather-widget .wx-warn[aria-expanded=\"true\"]{animation:none}" +
             "@media (prefers-reduced-motion:reduce){.weather-widget .wx-warn{animation:none}}" +
             ".wx-pop{position:absolute;left:8px;right:8px;top:42px;z-index:9;max-height:calc(100% - 50px);overflow:auto;box-sizing:border-box;padding:9px 11px;border-radius:10px;background:#fff;color:#222;font-size:.72rem;line-height:1.45;text-align:left;text-shadow:none;box-shadow:0 6px 20px rgba(0,0,0,.45)}" +
