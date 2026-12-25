@@ -116,9 +116,9 @@
             '<a href="' + enUrl + '" lang="en" hreflang="en"' + (EN ? ' class="on" aria-current="true"' : "") + '><span class="lang-flags">' + FLAG_UK + FLAG_US + '</span>English</a>';
 
         /* 위 막대가 있는 페이지는 막대 안 오른쪽 끝 글자(홈으로·브랜드) 앞에 */
-        var bar = document.querySelector(".bp-top-in, .om-top-in, .g-top-in");
+        var bar = document.querySelector(".bp-top-in, .om-top-in, .g-top-in, .yt-top-in");   /* 2026-12-26 yt-top-in: 오늘의 유튜브 */
         if (bar) {
-            var ref = bar.querySelector(".bp-home, .om-brand, .g-brand");
+            var ref = bar.querySelector(".bp-home, .om-brand, .g-brand, .yt-brand");
             box.classList.add("ls-inbar");
             bar.insertBefore(box, ref || null);
         } else if (document.querySelector(".main-banner")) {
