@@ -249,12 +249,13 @@
         ".tm-ev svg { width: 24px; height: 22px; display: block; }",
         ".tm-ra { width: 22px; height: 22px; border-radius: 50%; background: #1d4f91; border: 2px solid #fff; box-shadow: 0 1px 3px rgba(0,0,0,.35); display: flex; align-items: center; justify-content: center; cursor: pointer; z-index: 1; box-sizing: border-box; }",
         ".tm-ra svg { width: 12px; height: 12px; display: block; }",
-        /* 2026-12-26 16:24 도로별 최저가 이름표 */
-        ".tm-ra.low { background: #d6006c; z-index: 3; }",
+        /* 2026-12-26 도로별 최저가 이름표 — 16:51 사용자 "시안4"(눈에 안 띄고 세련되게): 연한 하늘 알약 + 남색 글씨, 뾰족한 끝이 휴게소 자리 */
+        ".tm-ra.low { width: auto; height: auto; padding: 3px 8px 3px 3px; gap: 6px; border: 1px solid #cddaec; border-radius: 14px; background: #f4f7fc; box-shadow: 0 1px 5px rgba(38,60,72,.2); color: #27406a; white-space: nowrap; z-index: 2; }",
+        ".tm-ra.low::after { content: ''; position: absolute; left: 50%; bottom: -5px; width: 8px; height: 8px; margin-left: -4px; box-sizing: border-box; background: #f4f7fc; border: solid #cddaec; border-width: 0 1px 1px 0; transform: rotate(45deg); } .tm-ra.low.dn::after { bottom: auto; top: -5px; border-width: 1px 0 0 1px; }",
+        ".tm-ra.low .pu { flex: none; width: 20px; height: 20px; border-radius: 50%; background: #56759f; display: flex; align-items: center; justify-content: center; }",
+        ".tm-ra.low .fr { display: block; line-height: 1.3; font-size: 12.5px; font-weight: 700; } .tm-ra.low .fr i { font-style: normal; font-weight: 500; font-size: 10.5px; color: #7d90ac; margin-right: 4px; } .tm-ra.low .lo { font-size: 10px; font-weight: 700; color: #56759f; }",
+        ".tm-lt { margin: 4px 0 2px; font-weight: 700; color: #56759f; } .tm-ip .tm-here { display: inline-block; padding: 0 6px; border-radius: 8px; background: #e6edf7; color: #3b5b8a; font-weight: 700; font-size: 11px; } .tm-ip td.wh { padding-left: 7px; font-size: 11px; color: #6b7a8e; }",
         ".tm-map .maplibregl-ctrl-top-left, .tm-map .maplibregl-ctrl-top-right { z-index: 5; }",   /* 이름표가 지도 버튼을 덮지 않게 */
-        ".tm-low { position: absolute; left: 50%; top: 21px; transform: translateX(-50%); padding: 2px 6px 3px; border-radius: 7px; background: #ffe11a; border: 2px solid #d6006c; box-shadow: 0 2px 5px rgba(0,0,0,.4); color: #1a1a1a; font-size: 11.5px; font-weight: 800; line-height: 1.25; text-align: center; white-space: nowrap; }",
-        ".tm-low.up { top: auto; bottom: 21px; } .tm-low b { display: block; margin: -2px -6px 1px; padding: 0 6px 1px; background: #d6006c; color: #fff; font-size: 10.5px; font-weight: 800; border-radius: 4px 4px 0 0; }",
-        ".tm-lt { margin: 4px 0 2px; font-weight: 800; color: #d6006c; } .tm-ip .tm-here { display: inline-block; padding: 0 5px; border-radius: 5px; background: #d6006c; color: #fff; font-weight: 800; font-size: 11px; } .tm-ip td.wh { padding-left: 7px; font-size: 11px; color: #4b5868; }",
         ".tm-modal .maplibregl-popup { z-index: 6; }",   /* 21:2x 말풍선이 다른 휴게소·돌발 아이콘보다 위에 (아이콘에 가려지지 않게) */
         /* 20:5x: 전체 보기·노선을 막 고른 화면에선 숨기고, 사용자가 직접 확대(줌 8 이상)했을 때만 보임 */
         ".tm-map.ev-hide .tm-ev, .tm-map.ra-hide .tm-ra { display: none; }",   /* 22:4x 사고·공사·날씨는 줌 7부터, 휴게소는 8부터 */
@@ -926,6 +927,7 @@
     var CONE_SVG = '<svg viewBox="0 0 24 22"><path d="M12 1.5 23 20.5H1z" fill="#f59e0b" stroke="#fff" stroke-width="1.6" stroke-linejoin="round"/><path d="M9.2 9.5h5.6l2.2 7H7z" fill="#fff"/><path d="M8.2 13h7.6" stroke="#f59e0b" stroke-width="1.6"/></svg>';
     var WX_SVG = '<svg viewBox="0 0 24 22"><circle cx="12" cy="11" r="10" fill="#2563eb" stroke="#fff" stroke-width="1.6"/><path d="M12 5.5c2.4 3.2 3.6 5.2 3.6 6.8a3.6 3.6 0 0 1-7.2 0c0-1.6 1.2-3.6 3.6-6.8z" fill="#fff"/></svg>';   // 날씨(비·눈·안개·강풍)
     var FORK_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round"><path d="M7 3v8M4.5 3v5a2.5 2.5 0 0 0 5 0V3M7 11v10M16.5 21V3c-2.2 1.5-3.2 4-3.2 7.5h3.2"/></svg>';
+    var PUMP_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M4 21V5a2 2 0 0 1 2-2h7a2 2 0 0 1 2 2v16M2.5 21h14M7 7.5h5v4H7zM15 12h2a1.8 1.8 0 0 1 1.8 1.8V17a1.6 1.6 0 0 0 3.2 0V9l-3.5-3.5"/></svg>';
     function evSvg(k) {
         if (k === "acc") return triSvg("#e11d2e", "!");
         if (k === "brk") return triSvg("#f97316", "!");
@@ -994,18 +996,17 @@
     function drawRest() {
         raMarks.forEach(function (m) { m.remove(); }); raMarks = [];
         if (!map || !restData) return;
-        var lows = restLows(), tagged = [];
+        var lows = restLows();
+        function lowOf(r) { var L = lows[r[3]] || {}; return FUEL.filter(function (f) { var q = L[f[0]]; return f[0] !== 7 && q && q.n > 1 && won(r[f[0]]) === q.v; }); }   // 이름표는 휘발유·경유만 (LPG는 말풍선에)
+        var tagged = restData.filter(function (r) { return lowOf(r).length; });
         restData.forEach(function (r) {
             var el = document.createElement("div"), L = lows[r[3]] || {}; el.className = "tm-ra"; el.innerHTML = FORK_SVG;
             el.setAttribute("data-c", r[3]); el.setAttribute("title", r[0]);
-            var tag = FUEL.filter(function (f) { var q = L[f[0]]; return f[0] !== 7 && q && q.n > 1 && won(r[f[0]]) === q.v; });   // 이름표는 휘발유·경유만 (LPG는 말풍선에)
-            if (tag.length) {
-                el.className += " low";
-                var t = document.createElement("div"); t.className = "tm-low";
-                /* 상·하행 휴게소가 마주 보고 있으면 이름표가 겹치므로 북쪽 것은 위로 */
-                tagged.forEach(function (o) { if (Math.abs(o.r[1] - r[1]) < 0.12 && Math.abs(o.r[2] - r[2]) < 0.05) (o.r[2] > r[2] ? o.t : t).classList.add("up"); });
-                t.innerHTML = "<b>⛽ 최저가</b>" + tag.map(function (f) { return f[1] + " " + wonText(L[f[0]].v) + "원"; }).join("<br>");
-                el.appendChild(t); tagged.push({ r: r, t: t });
+            var tag = lowOf(r), down = false;
+            if (tag.length) {   // 상·하행이 마주 보면 겹치지 않게 북쪽 것은 위로, 남쪽 것은 아래로
+                down = tagged.some(function (o) { return o !== r && Math.abs(o[1] - r[1]) < 0.12 && Math.abs(o[2] - r[2]) < 0.05 && (o[2] > r[2] || (o[2] === r[2] && tagged.indexOf(o) < tagged.indexOf(r))); });
+                el.className += " low" + (down ? " dn" : "");
+                el.innerHTML = '<span class="pu">' + PUMP_SVG + "</span><span>" + tag.map(function (f) { return '<span class="fr"><i>' + f[1] + "</i>" + wonText(L[f[0]].v) + "</span>"; }).join("") + '</span><span class="lo">최저</span>';
             }
             var many = FUEL.some(function (f) { return L[f[0]] && L[f[0]].n > 1; });
             var rows = FUEL.map(function (f) {
@@ -1016,8 +1017,8 @@
             }).join("");
             var none = !FUEL.some(function (f) { return won(r[f[0]]); });
             var html = '<div class="tm-ip"><b>' + esc(r[0]) + '</b><br><span class="sub">' + esc(roadName(r[4])) + (none ? " · 주유소 정보 없음" : "") + "</span>" +
-                (rows ? (many ? '<div class="tm-lt">⛽ 이 도로 휴게소 최저가</div>' : "") + "<table>" + rows + "</table>" : "") + "</div>";
-            raMarks.push(new maplibregl.Marker({ element: el }).setLngLat([r[1], r[2]])
+                (rows ? (many ? '<div class="tm-lt">이 도로 휴게소 최저가</div>' : "") + "<table>" + rows + "</table>" : "") + "</div>";
+            raMarks.push(new maplibregl.Marker(tag.length ? { element: el, anchor: down ? "top" : "bottom", offset: [0, down ? 7 : -7] } : { element: el }).setLngLat([r[1], r[2]])
                 .setPopup(autoClose(new maplibregl.Popup({ offset: 13, maxWidth: narrow() ? "240px" : "280px", focusAfterOpen: false }).setHTML(html), 5000)).addTo(map));
         });
         restVis();
