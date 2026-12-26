@@ -245,6 +245,12 @@
         ".tm-ev svg { width: 24px; height: 22px; display: block; }",
         ".tm-ra { width: 22px; height: 22px; border-radius: 50%; background: #1d4f91; border: 2px solid #fff; box-shadow: 0 1px 3px rgba(0,0,0,.35); display: flex; align-items: center; justify-content: center; cursor: pointer; z-index: 1; box-sizing: border-box; }",
         ".tm-ra svg { width: 12px; height: 12px; display: block; }",
+        /* 2026-12-26 16:24 도로별 최저가 이름표 */
+        ".tm-ra.low { background: #d6006c; z-index: 3; }",
+        ".tm-map .maplibregl-ctrl-top-left, .tm-map .maplibregl-ctrl-top-right { z-index: 5; }",   /* 이름표가 지도 버튼을 덮지 않게 */
+        ".tm-low { position: absolute; left: 50%; top: 21px; transform: translateX(-50%); padding: 2px 6px 3px; border-radius: 7px; background: #ffe11a; border: 2px solid #d6006c; box-shadow: 0 2px 5px rgba(0,0,0,.4); color: #1a1a1a; font-size: 11.5px; font-weight: 800; line-height: 1.25; text-align: center; white-space: nowrap; }",
+        ".tm-low.up { top: auto; bottom: 21px; } .tm-low b { display: block; margin: -2px -6px 1px; padding: 0 6px 1px; background: #d6006c; color: #fff; font-size: 10.5px; font-weight: 800; border-radius: 4px 4px 0 0; }",
+        ".tm-lt { margin: 4px 0 2px; font-weight: 800; color: #d6006c; } .tm-ip .tm-here { display: inline-block; padding: 0 5px; border-radius: 5px; background: #d6006c; color: #fff; font-weight: 800; font-size: 11px; } .tm-ip td.wh { padding-left: 7px; font-size: 11px; color: #4b5868; }",
         ".tm-modal .maplibregl-popup { z-index: 6; }",   /* 21:2x 말풍선이 다른 휴게소·돌발 아이콘보다 위에 (아이콘에 가려지지 않게) */
         /* 20:5x: 전체 보기·노선을 막 고른 화면에선 숨기고, 사용자가 직접 확대(줌 8 이상)했을 때만 보임 */
         ".tm-map.ev-hide .tm-ev, .tm-map.ra-hide .tm-ra { display: none; }",   /* 22:4x 사고·공사·날씨는 줌 7부터, 휴게소는 8부터 */
@@ -336,7 +342,8 @@
     /* 2026-12-23 19:30: 한 도로에 정체 구간이 2곳 이상이면 — 말풍선을 3초(TOUR_MS, 12-25 08:45 사용자: 2초는 읽기에 부족) 보여 준 뒤 위치순으로 다음 구간으로 옮겨 가 확대, 차례로 한 번씩.
        화면을 만지거나(누르기·끌기·휠·키) 다른 것을 고르면 거기서 멈춤. 이미 그 도로를 보는 중에 정체 구간을 골라 누르면 그곳만 봄 */
     var TOUR_MS = 3000, tour = null;
-    function tourStop() { tour = null; }
+    var tourOff = null, atSec = false;   // tourOff: 방금 누르기로 멈춘 차례 보기(언제 멈췄나·얼마나 돌았나), atSec: 차례 보기로 구간에 확대해 있는 중
+    function tourStop() { if (tour) tourOff = { at: Date.now(), ran: Date.now() - (tour.t0 || 0) }; tour = null; }
     /* 2026-12-24 사용자: 정체를 다 보여 준 다음 서행 구간도 차례로(각각 위치순). 서로 붙은 구간은 하나로 묶어 한 번에.
        PC는 마우스를 뚜렷이(MOVE_PX, 약 1cm) 움직이기만 해도 멈춤 — 누른 직후의 작은 흔들림은 무시. 폰은 손가락이 닿으면 멈춤(위 tourStop) */
     var MOVE_PX = 40, waitGo = null;
@@ -411,7 +418,7 @@
     }
     function routeRun(code, me) {
         select(code, 1200, true);   // 12-25 08:36 사용자: 먼저 도로 전체(1.2초) → 멈춤(2초) → 정체·서행 확대 → 다시 도로 전체
-        tour = me;
+        tour = me; me.t0 = Date.now();
         setTimeout(function () { if (modal && map && tour === me && sel === code) tourStep(me); }, 3200);
     }
     function tourStep(me) {   // 다음 곳으로, 다 봤으면 끝냄 (end가 있으면 그 도로 전체를 보여 주고 끝)
@@ -495,6 +502,7 @@
             if (myTour && tour === myTour && (myTour.left.length || myTour.end)) tourNext(myTour, pp);
         }
         function zoomIn() {
+            atSec = true;
             var pad = narrow() ? { top: 60, bottom: 60, left: 50, right: 50 } : { top: 110, bottom: 110, left: 150, right: 150 };   // 폰(좁은 지도)은 여백 작게
             step(function () { map.fitBounds(b, { padding: pad, maxZoom: 12, duration: 2000, essential: true }); }, 2300, place);
         }
@@ -685,7 +693,7 @@
     }
     function select(code, fit, solo) {   // solo: 다른 도로는 아예 숨김 (정체 구간 보여 줄 때, 2026-12-18 19:5x)
         if ((code || "") !== sel) curJam = -1;
-        sel = code || ""; isSolo = !!solo;
+        sel = code || ""; isSolo = !!solo; if (fit) { atSec = false; foldSoon(FOLD_IDLE); }
         if (popup) { popup.remove(); popup = null; }   // 2026-12-18 20:0x: 전체 보기·다른 노선으로 바꾸면 정체 말풍선도 닫기 (확대 중이던 것도 멈춤)
         jamPopFor = null; if (map) map.off("movestart", jamStop);
         jamDots(true);
@@ -705,7 +713,7 @@
         var icf = ["in", "|" + (sel || "none") + "|", ["get", "c"]];
         if (map.getLayer("ic-sel-dot")) { map.setFilter("ic-sel-dot", icf); map.setFilter("ic-sel-label", icf); }
         pins.forEach(function (p) { p.remove(); }); pins = [];
-        if (!sel) { if (fit) { fitAll(); foldSoon(FOLD_BACK); } return; }
+        if (!sel) { if (fit) fitAll(); return; }
         var r = R[sel], b = new maplibregl.LngLatBounds();
         r.segs.forEach(function (i) { lineOf(D.s[i]).forEach(function (p) { b.extend(p); }); });
         if (fit && !b.isEmpty()) map.fitBounds(b, { padding: { top: 50, bottom: 40, left: 40, right: 40 }, maxZoom: 11, duration: fit > 1 ? fit : 700 });
@@ -728,25 +736,32 @@
         var dlg = modal && modal.querySelector(".tm-dlg"); if (!dlg) return;
         if (dlg.classList.contains("mini") === !!on) return;
         dlg.classList.toggle("mini", !!on);
-        if (on) drawMini(); else if (sel) sideTop();
+        if (on) drawMini(); else { if (sel) sideTop(); foldSoon(FOLD_IDLE); }
         requestAnimationFrame(function () { if (map) map.resize(); });
     }
-    /* 폰: 전국 화면에서 아래 노선 목록을 저절로 접어 지도가 크게 보이게
-       2026-12-26 15:30 사용자: 큰 지도를 열면 2초(FOLD_OPEN) 뒤
-       16:01 사용자: 도로를 보다가 전체 보기로 돌아와도 3초(FOLD_BACK) 뒤. 그 전이라도 지도 아무 곳(바다 포함)을 누르면 바로 (foldNow)
-       목록을 만지면 고르는 중이라 저절로 접지 않음. "목록 ▲"로 직접 펼친 것도 저절로는 안 접음 */
-    var FOLD_OPEN = 2000, FOLD_BACK = 3000, foldT = null;
+    /* 폰: 아래 노선 목록을 저절로 접어 지도가 크게 보이게 (2026-12-26 사용자)
+       15:30 큰 지도를 열면 2초(FOLD_OPEN) 뒤 / 16:01 전체 보기로 돌아오면 3초(FOLD_IDLE) 뒤, 그 전이라도 지도 아무 곳(바다 포함)을 누르면 바로
+       16:19 도로를 고른 뒤에도 3초간 입력이 없으면. → 목록이 펴져 있으면 언제든: 목록을 만지거나 밀 때마다 3초를 새로 셈 */
+    var FOLD_OPEN = 2000, FOLD_IDLE = 3000, foldT = null;
     function foldSoon(ms) {
         clearTimeout(foldT);
         if (!isPhone() || !modal) return;
         var m = modal;
-        foldT = setTimeout(function () { if (modal === m && !tour && cv.t === "all") foldNow(true); }, ms);
+        foldT = setTimeout(function () { if (modal === m) foldNow(true); }, ms);
     }
-    function foldNow(refit) {   // 고른 도로가 없고 목록이 펴져 있을 때만. refit: 넓어진 자리에 전국을 다시 맞춤
+    /* 2026-12-26 16:22 사용자: 폰에서 지도 출처 글씨(OpenFreeMap·OpenStreetMap)도 저절로 접기.
+       출처는 꼭 있어야 하고, OpenStreetMap 지침은 "지도를 만지면 바로, 아니면 5초 뒤" 접는 것까지 허용(접어도 ⓘ는 남김) → 5초(ATTR_MS) */
+    var ATTR_MS = 5000;
+    function attrFold() {
+        var a = modal && modal.querySelector(".maplibregl-ctrl-attrib"); if (!a || !isPhone()) return;
+        a.classList.remove("maplibregl-compact-show"); a.removeAttribute("open");
+    }
+    function foldNow(refit) {   // refit: 넓어진 자리에 전국(또는 고른 도로 전체)을 다시 맞춤. 차례로 보는 중이거나 사용자가 움직여 둔 지도는 그 자리 그대로
         clearTimeout(foldT);
-        if (!isPhone() || !modal || !map || sel || modal.querySelector(".tm-dlg.mini")) return;
+        if (!isPhone() || !modal || !map || modal.querySelector(".tm-dlg.mini")) return;
         setMini(true); map.resize();
-        if (refit && cv.t === "all") fitAll();   // 사용자가 움직여 둔 지도는 그 자리 그대로
+        if (!refit || tour) return;
+        if (!sel) { if (cv.t === "all") fitAll(); } else if (cv.t === "route" && !atSec) goHome();
     }
     function centerRoute() {   // 고른 노선이 없으면 지도 가운데에 가장 가까운 고속도로
         if (!map || !map.getLayer("trf-line")) return "";
@@ -775,7 +790,7 @@
             if (!sel && z < 6.6 && MAJOR.indexOf(code) < 0) return;   // 전국 화면에선 주요 노선만
             var el = document.createElement("div"); el.className = "tm-shm"; el.innerHTML = shieldHTML(code);
             el.title = R[code] ? R[code].name : code;
-            el.addEventListener("click", function (ev) { ev.stopPropagation(); if (byTouch) foldNow(false); if (sel !== code) pickRoute(code); });
+            el.addEventListener("click", function (ev) { ev.stopPropagation(); if (byTouch) foldNow(false); if (sel !== code) pickRoute(code, true); });
             shields.push(new maplibregl.Marker({ element: el }).setLngLat([r[code][1], r[code][2]]).addTo(map));
         });
         shields.forEach(function (m) { m.getElement().style.display = z >= SH_HIDE ? "none" : ""; });   // 확대하면 숨김 (IC 이름이 대신), 다시 축소하면 보임
@@ -909,17 +924,52 @@
                 .setPopup(autoClose(new maplibregl.Popup({ offset: 14, maxWidth: narrow() ? "210px" : "260px", focusAfterOpen: false }).setHTML(html), 10000)).addTo(map));
         });
     }
+    /* 2026-12-26 16:23 사용자: 기름값은 도로마다 최저가만, 돋보이게.
+       도로(노선 코드)별로 휘발유·경유·LPG 가장 싼 값과 그 휴게소들. 값이 있는 휴게소가 2곳 이상인 도로만 "최저가"라고 함(비교할 곳이 없으면 값만) */
+    var FUEL = [[5, "휘발유"], [6, "경유"], [7, "LPG"]];
+    function won(v) { return +String(v || "").replace(/[^0-9]/g, "") || 0; }   // "1,748원" → 1748, 안 파는 곳("X")은 0
+    function restLows() {
+        var by = {};
+        restData.forEach(function (r) {
+            var o = by[r[3]] || (by[r[3]] = {});
+            FUEL.forEach(function (f) {
+                var v = won(r[f[0]]); if (!v) return;
+                var q = o[f[0]] || (o[f[0]] = { v: v, n: 0, at: [] }); q.n++;
+                if (v < q.v) { q.v = v; q.at = []; }
+                if (v === q.v) q.at.push(r[0]);
+            });
+        });
+        return by;
+    }
+    function wonText(v) { return String(v).replace(/(\d)(?=(\d{3})+$)/g, "$1,"); }
     function drawRest() {
         raMarks.forEach(function (m) { m.remove(); }); raMarks = [];
         if (!map || !restData) return;
+        var lows = restLows(), tagged = [];
         restData.forEach(function (r) {
-            var el = document.createElement("div"); el.className = "tm-ra"; el.innerHTML = FORK_SVG;
+            var el = document.createElement("div"), L = lows[r[3]] || {}; el.className = "tm-ra"; el.innerHTML = FORK_SVG;
             el.setAttribute("data-c", r[3]); el.setAttribute("title", r[0]);
-            var html = '<div class="tm-ip"><b>' + esc(r[0]) + '</b><br><span class="sub">' + esc(roadName(r[4])) + "</span>" +
-                (r[5] || r[6] ? "<table><tr><td>휘발유</td><td class=\"pr\">" + esc(r[5] || "-") + "</td></tr><tr><td>경유</td><td class=\"pr\">" + esc(r[6] || "-") + "</td></tr>" +
-                    (r[7] ? "<tr><td>LPG</td><td class=\"pr\">" + esc(r[7]) + "</td></tr>" : "") + "</table>" : '<br><span class="sub">주유소 정보 없음</span>') + "</div>";
+            var tag = FUEL.filter(function (f) { var q = L[f[0]]; return f[0] !== 7 && q && q.n > 1 && won(r[f[0]]) === q.v; });   // 이름표는 휘발유·경유만 (LPG는 말풍선에)
+            if (tag.length) {
+                el.className += " low";
+                var t = document.createElement("div"); t.className = "tm-low";
+                /* 상·하행 휴게소가 마주 보고 있으면 이름표가 겹치므로 북쪽 것은 위로 */
+                tagged.forEach(function (o) { if (Math.abs(o.r[1] - r[1]) < 0.12 && Math.abs(o.r[2] - r[2]) < 0.05) (o.r[2] > r[2] ? o.t : t).classList.add("up"); });
+                t.innerHTML = "<b>⛽ 최저가</b>" + tag.map(function (f) { return f[1] + " " + wonText(L[f[0]].v) + "원"; }).join("<br>");
+                el.appendChild(t); tagged.push({ r: r, t: t });
+            }
+            var many = FUEL.some(function (f) { return L[f[0]] && L[f[0]].n > 1; });
+            var rows = FUEL.map(function (f) {
+                var q = L[f[0]]; if (!q || (many && q.n < 2)) return "";
+                var here = won(r[f[0]]) === q.v;
+                return "<tr><td>" + f[1] + '</td><td class="pr">' + wonText(q.v) + "원</td>" + (many ? '<td class="wh">' + (here ? '<span class="tm-here">여기</span>' :
+                    esc(q.at[0].replace(/휴게소$/, "")) + (q.at.length > 1 ? " 외 " + (q.at.length - 1) + "곳" : "")) + "</td>" : "") + "</tr>";
+            }).join("");
+            var none = !FUEL.some(function (f) { return won(r[f[0]]); });
+            var html = '<div class="tm-ip"><b>' + esc(r[0]) + '</b><br><span class="sub">' + esc(roadName(r[4])) + (none ? " · 주유소 정보 없음" : "") + "</span>" +
+                (rows ? (many ? '<div class="tm-lt">⛽ 이 도로 휴게소 최저가</div>' : "") + "<table>" + rows + "</table>" : "") + "</div>";
             raMarks.push(new maplibregl.Marker({ element: el }).setLngLat([r[1], r[2]])
-                .setPopup(autoClose(new maplibregl.Popup({ offset: 13, maxWidth: narrow() ? "200px" : "240px", focusAfterOpen: false }).setHTML(html), 5000)).addTo(map));
+                .setPopup(autoClose(new maplibregl.Popup({ offset: 13, maxWidth: narrow() ? "240px" : "280px", focusAfterOpen: false }).setHTML(html), 5000)).addTo(map));
         });
         restVis();
     }
@@ -987,7 +1037,7 @@
            15:56 → 지도를 확대했을 때 구간을 누르면 그때만 뜸 (roadPick). 정체·서행을 차례로 볼 때의 말풍선은 그대로 */
         map.on("click", "trf-line", function (e) {
             if (byTouch || e.defaultPrevented || onIcon(e)) return;   // 손가락은 아래 tapMap에서. 빨간 점·휴게소·돌발 아이콘을 누른 경우도 뺌
-            var f = e.features && e.features[0]; if (f) roadPick(f, e.lngLat);
+            var f = (e.features || []).filter(function (x) { return !isSolo || x.properties.c === sel; })[0]; if (f) roadPick(f, e.lngLat);   // 숨겨 둔 도로는 안 고름
         });
         map.on("click", tapMap);
     }
@@ -998,11 +1048,16 @@
         var s = D.s[f.properties.i], code = f.properties.c, r = R[code];
         if (popup) { popup.remove(); popup = null; }
         if (!s || !r) return;
+        var zoomed = map.getZoom() >= SEC_ZOOM && (cv.t !== "route" || atSec);
+        if (!zoomed) {   // 2026-12-26 16:17 사용자: 지도에서 도로를 바로 눌러도 정체·서행이 하나라도 있으면 목록에서 고를 때와 같게 차례로 확대 → 도로 전체
+            if (sel === code && tourOff && Date.now() - tourOff.at < 1000 && tourOff.ran > 600) { tourOff = null; return; }   // 차례 보기를 멈추려고 누른 것
+            if (routePlan(code)) { if (sel === code && cv.t === "route") routeGo(code); else pickRoute(code, true); return; }
+        }
         if (sel !== code) {
             try { if (hs() === 2) history.replaceState({ tm: 2, r: code }, ""); else if (hs() === 1) history.pushState({ tm: 2, r: code }, ""); } catch (er) {}
             select(code, false);
         }
-        if (map.getZoom() < SEC_ZOOM || cv.t === "route") return;
+        if (!zoomed) return;
         var to = s[6] === "E" ? r.to : r.from;
         popup = new maplibregl.Popup({ closeButton: true, maxWidth: narrow() ? "220px" : "260px", focusAfterOpen: false }).setLngLat(at)
             .setHTML('<div class="tm-pop"><b>' + esc(r.name) + "</b><br>" + (to ? esc(to) + " 방향 · " : "") + esc(nameA(s) || "?") + " → " + esc(nameB(s) || "?") +
@@ -1117,11 +1172,11 @@
             if (mb) {   // 17:1x: 한 줄의 도로 이름을 누르면 그 도로만 (목록에서 고를 때와 같게), "목록 ▲"는 펼치기만
                 var mc = (t.closest(".more") ? "" : mb.getAttribute("data-c")) || "";
                 setMini(false);
-                if (mc && R[mc] && mc !== sel) requestAnimationFrame(function () { requestAnimationFrame(function () { if (modal) pickRoute(mc); }); });
+                if (mc && R[mc] && mc !== sel) requestAnimationFrame(function () { requestAnimationFrame(function () { if (modal) pickRoute(mc, true); }); });
                 return;
             }
             if (t.closest && t.closest(".tm-fold")) { setMini(true); return; }
-            var hv = t.closest && t.closest(".tm-hv"); if (hv) { var hc = hv.getAttribute("data-c"); hoverBar(""); if (hc && R[hc] && hc !== sel) pickRoute(hc); return; }
+            var hv = t.closest && t.closest(".tm-hv"); if (hv) { var hc = hv.getAttribute("data-c"); hoverBar(""); if (hc && R[hc] && hc !== sel) pickRoute(hc, true); return; }
             if (t.closest && t.closest(".tm-tipx")) { tipDone(); return; }
             var sj = t.closest && t.closest(".tm-sj"); if (sj) { tipDone(); showJam(+sj.getAttribute("data-j")); return; }   // 2026-12-19: 고른 노선의 정체 구간 → 바로 확대
             var jb = t.closest && t.closest(".tm-j"); if (jb) { showJam(+jb.getAttribute("data-j")); return; }
@@ -1147,13 +1202,15 @@
             var pcDbl = !isPhone() && !!(window.matchMedia && window.matchMedia("(hover: hover)").matches);
             map.doubleClickZoom.disable();   // 더블클릭(PC)·두 번 톡(폰, tapMap)을 직접 처리 (MapLibre 기본 확대가 먼저 일어나서)
             byTouch = false; lastTap = null;
-            modal.querySelector(".tm-side").addEventListener("pointerdown", function () { clearTimeout(foldT); }, { capture: true, passive: true });   // 목록을 만지면 저절로 접기 취소
-            box.addEventListener("pointerdown", function (e) { byTouch = e.pointerType === "touch"; }, { capture: true, passive: true });
+            ["pointerdown", "scroll"].forEach(function (ev) { modal.querySelector(".tm-side").addEventListener(ev, function () { foldSoon(FOLD_IDLE); }, { capture: true, passive: true }); });   // 목록을 만지거나 밀면 3초를 새로 셈
+            box.addEventListener("pointerdown", function (e) { byTouch = e.pointerType === "touch"; if (!(e.target.closest && e.target.closest(".maplibregl-ctrl-attrib"))) attrFold(); }, { capture: true, passive: true });
             /* 2026-12-17 18:5x: 도로 위(둘레 7px) 더블클릭 = 그 노선으로 (확대 안 함), 빈 곳 더블클릭 = 확대 (그대로) */
             map.on("dblclick", function (e) {
                 if (!pcDbl || byTouch) return;   // 손가락 두 번 톡은 tapMap에서
                 if (onIcon(e)) { e.preventDefault(); return; }   // 21:2x 아이콘 위 더블클릭은 무시
                 var c = map.getLayer("trf-line") ? roadAt(e.point) : "";
+                if (isSolo && c !== sel) c = "";
+                if (c && c === sel && tour) return;   // 첫 번째 누르기로 차례 보기가 이미 시작됨
                 if (!c || !R[c]) {   // 빈 곳: 기본 더블클릭 확대와 같게 (Shift면 축소)
                     var oe = e.originalEvent || {};
                     map.easeTo({ zoom: map.getZoom() + (oe.shiftKey ? -1 : 1), around: e.lngLat, duration: 300 }, { originalEvent: oe });
@@ -1161,7 +1218,7 @@
                 }
                 if (popup) { popup.remove(); popup = null; }
                 hoverBar("");
-                if (c === sel) { stepTo({ t: "route", sel: c }); goHome(); } else pickRoute(c);
+                if (c === sel) { stepTo({ t: "route", sel: c }); goHome(); } else pickRoute(c, true);
             });
             map.on("mousemove", function (e) { if (onIcon(e)) return; if (!isPhone() && map.getLayer("trf-line") && window.matchMedia && window.matchMedia("(hover: hover)").matches) hoverSeen(roadAt(e.point)); });
             ["zoomstart", "dragstart"].forEach(function (ev) { map.on(ev, function (e) { if (e && e.originalEvent && isPhone()) setMini(true); }); });
@@ -1180,6 +1237,7 @@
                 map.on("zoomend", function () { var z = map.getZoom(); if ((z < 6.6) !== (lastZ < 6.6)) drawShields(); lastZ = z; });
                 var go = waitGo; waitGo = null;
                 if (go) go(); else if (opts.select) pickRoute(opts.select); else if (sel) select(sel, true); else foldSoon(FOLD_OPEN);
+                var m0 = modal; setTimeout(function () { if (modal === m0) attrFold(); }, ATTR_MS);
             });
             window.__tm = { map: map, select: select, routes: R };   // 시험용
         });
