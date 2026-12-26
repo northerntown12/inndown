@@ -106,7 +106,10 @@
             title.textContent = (cur === 0 ? head : "") + name(it);
             bar.title = it.title + (it.channel ? " — " + it.channel : "") + " (YouTube)";
         }
+        /* 12-26 23:4x: 공식 채널이 아닌 영상 (보니 엠 Auld Lang Syne, 12월 31일까지). 이 곡이 목록에 있는 동안만 "대부분 공식", 빠지면 저절로 "모두 공식" */
+        var NOT_OFFICIAL = ["LVz7hZgVzv8"];
         function fillList(data) {
+            var allOk = !items.some(function (it) { return NOT_OFFICIAL.indexOf(it.id) >= 0; });
             var h = "";
             items.forEach(function (it, i) {
                 h += '<li><button type="button" data-i="' + i + '" title="' + esc(it.title + " — " + (it.channel || "")) + '"><b>' + (i + 1) + "</b><span>" + esc(name(it)) + "</span>" +
@@ -114,9 +117,9 @@
             });
             h += '<li class="mu-src">' + (mix
                 ? T("출처: YouTube · " + (mix === "mix" ? "캐롤, 송년 노래, 한국 인기 음악 순위 곡을 3분의 1씩(12월 31일까지)" : mix === "newyear" ? "신년 노래와 한국 인기 음악 순위 곡을 절반씩(1월 3일까지)" : "한국 인기 음악 순위") +
-                    ". 대부분 공식 채널 영상임. 목록은 일주일에 두 번 새로 받고, 6시간마다(0·6·12·18시) 순서 바뀜.<br>재생시 ",
+                    ". " + (allOk ? "모든 곡은 공식 채널 영상임" : "대부분 공식 채널 영상임") + ". 목록은 일주일에 두 번 새로 받고, 6시간마다(0·6·12·18시) 순서 바뀜.<br>재생시 ",
                     "Source: YouTube · " + (mix === "mix" ? "one third carols, one third year-end songs, one third from the US popular music chart (until Dec 31)" : mix === "newyear" ? "half New Year songs, half from the US popular music chart (until Jan 3)" : "US popular music chart") +
-                    " · mostly from official channels · list refreshed twice a week, order changes every 6 hours (12 and 6 o'clock, AM/PM, US Eastern time)<br>Playback is subject to the ")
+                    " · " + (allOk ? "all" : "mostly") + " from official channels · list refreshed twice a week, order changes every 6 hours (12 and 6 o'clock, AM/PM, US Eastern time)<br>Playback is subject to the ")
                 : carol
                 ? T("출처: YouTube 캐롤 인기 영상(조회수 기준) · 모든 곡은 공식 뮤직비디오임. 6시간마다(0·6·12·18시) 순서 바뀜(12월 31일까지).<br>재생시 ", "Source: popular YouTube Christmas music videos (by views) · all official music videos · order changes every 6 hours (12 and 6 o'clock, AM/PM, US Eastern time) until Dec 31<br>Playback is subject to the ")
                 : T("출처: YouTube 한국 인기 음악 순위 · 모든 곡은 공식 뮤직비디오임. 매일 자정 업데이트.<br>재생시 ", "Source: YouTube popular music chart (US) · all official music videos · updated daily at midnight US Eastern time<br>Playback is subject to the ")) +
