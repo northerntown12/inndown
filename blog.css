@@ -929,3 +929,8 @@ body.info-page.pg-contact { --accent: #f07a52; --accent-soft: #ffe3d8; }
 .info-bar .ib-game .ib-pop7 { top: 600%; background: linear-gradient(90deg, #f3cf6b, #fff2cc); color: #6b4a00; }
 .info-bar .ib-game:hover .ib-pop7,
 .info-bar .ib-game:is(:focus-visible, :has(:focus-visible)) .ib-pop7 { transition-delay: 0.72s; }
+
+/* 2026-12-26: 게임 막대 8번째 칸 "체스" (영단어 아래, 체스판 나무색) */
+.info-bar .ib-game .ib-pop8 { top: 700%; background: linear-gradient(90deg, #c69560, #f4e1bd); color: #3b2410; }
+.info-bar .ib-game:hover .ib-pop8,
+.info-bar .ib-game:is(:focus-visible, :has(:focus-visible)) .ib-pop8 { transition-delay: 0.84s; clip-path: inset(-4px 0 0 -4px round 5px); }

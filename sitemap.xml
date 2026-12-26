@@ -367,4 +367,18 @@
     <xhtml:link rel="alternate" hreflang="x-default" href="https://wowezbox.com/youtube.html"/>
     <lastmod>2026-12-21</lastmod>
   </url>
+  <url>
+    <loc>https://wowezbox.com/chess.html</loc>
+    <xhtml:link rel="alternate" hreflang="ko" href="https://wowezbox.com/chess.html"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://wowezbox.com/chess-en.html"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://wowezbox.com/chess-en.html"/>
+    <lastmod>2026-12-26</lastmod>
+  </url>
+  <url>
+    <loc>https://wowezbox.com/chess-en.html</loc>
+    <xhtml:link rel="alternate" hreflang="ko" href="https://wowezbox.com/chess.html"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://wowezbox.com/chess-en.html"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://wowezbox.com/chess-en.html"/>
+    <lastmod>2026-12-26</lastmod>
+  </url>
 </urlset>
