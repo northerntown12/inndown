@@ -183,9 +183,9 @@ button { font: inherit; }
     .yt-item:first-child .yt-rank { left: 6px; top: 6px; padding: 1px 8px; background: rgba(235, 10, 30, .55); text-shadow: 0 0 2px rgba(0,0,0,.9), 0 1px 2px rgba(0,0,0,.8); }
 }
 
-/* 2026-12-26 01:40·01:46 사용자: 오른쪽 위 WowEzBox를 파란 바탕에 흰 글씨로 (한·영 모두).
+/* 2026-12-26 01:40·01:46 사용자: 오른쪽 위 WowEzBox를 빨간 바탕에 흰 글씨로 (한·영 모두, 13:12에 파랑 → 빨강).
    언어 선택은 창 구석에 떠서 WowEzBox를 가렸음 → 같은 줄에서 WowEzBox 바로 왼쪽에 (lang.js가 넣음) */
-.yt-brand { flex: none; padding: 3px 10px; border-radius: 7px; background: #1557c0; color: #fff; opacity: 1; line-height: 1.35; }
+.yt-brand { flex: none; padding: 3px 10px; border-radius: 7px; background: #d0111f; color: #fff; opacity: 1; line-height: 1.35; }
 .yt-top .lang-switch.ls-inbar { flex: none; margin: 0 0 0 auto; }
 .yt-top .lang-switch + .yt-brand { margin-left: 0; }
 .yt-title { white-space: nowrap; }
