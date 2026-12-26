@@ -47,7 +47,51 @@
         return pts;
     }
     var geoCache = {};
-    function lineOf(s) {
+    /* 2026-12-26 17:04 사용자: 두 방향이 벌어졌다 붙지 않고 처음부터 붙어 있게 —
+       S 방향 선을 같은 노선 E 방향 선 위로 옮김(JOIN_M 안쪽만). 더 멀리 떨어져 따로 가는 곳은 실제 자리 그대로 */
+    var JOIN_M = 250, joined = {};
+    function joinDirs(d) {
+        var E = {}, seenK = {};
+        (d.s || []).forEach(function (s) {
+            if (s[6] !== "E") return;
+            var o = E[s[5]] || (E[s[5]] = { p: [], a: [0] });
+            lineRaw(s).forEach(function (q) { var l = o.p[o.p.length - 1]; if (l && l[0] === q[0] && l[1] === q[1]) return; if (l) o.a.push(o.a[o.a.length - 1] + km(l, q) * 1000); o.p.push(q); });
+        });
+        Object.keys(E).forEach(function (c) { var o = E[c]; o.x = o.p.map(function (q) { return q[0] * 89400; }); o.y = o.p.map(function (q) { return q[1] * 111200; }); });   // 미터로 (빨리 견주려고)
+        function hit(o, q, near) {   // E 선에서 q에 가장 가까운 자리. 비슷하게 가까우면(20m) 앞 점(near, 선 따라 잰 거리)과 이어지는 쪽
+            var best = null, X = o.x, Y = o.y, x = q[0] * 89400, y = q[1] * 111200, x0 = x - JOIN_M, x1 = x + JOIN_M, y0 = y - JOIN_M, y1 = y + JOIN_M;
+            for (var i = 1, n = X.length; i < n; i++) {
+                var ax = X[i - 1], bx = X[i], ay = Y[i - 1], by = Y[i];
+                if ((ax < x0 && bx < x0) || (ax > x1 && bx > x1) || (ay < y0 && by < y0) || (ay > y1 && by > y1)) continue;
+                var vx = bx - ax, vy = by - ay, wx = x - ax, wy = y - ay, v2 = vx * vx + vy * vy, t = v2 ? Math.max(0, Math.min(1, (wx * vx + wy * vy) / v2)) : 0, m = Math.hypot(wx - vx * t, wy - vy * t);
+                if (m > JOIN_M) continue;
+                var at = o.a[i - 1] + (o.a[i] - o.a[i - 1]) * t, c = m + (near == null ? 0 : Math.min(20, Math.abs(at - near) / 200));
+                if (!best || c < best.c) { var A = o.p[i - 1], B = o.p[i]; best = { c: c, at: at, i: i, q: [A[0] + (B[0] - A[0]) * t, A[1] + (B[1] - A[1]) * t] }; }
+            }
+            return best;
+        }
+        (d.s || []).forEach(function (s) {
+            var k = s[5] + "|" + key4(s), o = E[s[5]];
+            if (s[6] !== "S" || !o || o.p.length < 2 || seenK[k] || joined[k]) return;
+            seenK[k] = 1;
+            var out = [], last = null, prev = null;
+            lineRaw(s).forEach(function (q) {
+                var h = hit(o, q, last && last.at);
+                if (h && last) {   // 두 자리 사이에 있는 E 선의 꺾인 점들도 그대로 따라감
+                    var span = Math.abs(h.at - last.at), step = km(prev, q) * 1000, mid = [];
+                    if (span < step * 1.6 + 200) {
+                        for (var i = Math.min(h.i, last.i) - 1; i <= Math.max(h.i, last.i); i++) if (o.a[i] > Math.min(h.at, last.at) && o.a[i] < Math.max(h.at, last.at)) mid.push(o.p[i]);
+                        if (h.at < last.at) mid.reverse();
+                        out = out.concat(mid);
+                    }
+                }
+                out.push(h ? h.q : q); last = h; prev = q;
+            });
+            joined[k] = out;
+        });
+    }
+    function lineOf(s) { return (s[6] === "S" && joined[s[5] + "|" + key4(s)]) || lineRaw(s); }
+    function lineRaw(s) {
         var G = window.TRAFFIC_GEO, k = key4(s);
         if (G && G.g && G.g[k]) return geoCache[k] || (geoCache[k] = decode(G.g[k]));
         return [[s[0], s[1]], [s[2], s[3]]];
@@ -249,12 +293,12 @@
         ".tm-ev svg { width: 24px; height: 22px; display: block; }",
         ".tm-ra { width: 22px; height: 22px; border-radius: 50%; background: #1d4f91; border: 2px solid #fff; box-shadow: 0 1px 3px rgba(0,0,0,.35); display: flex; align-items: center; justify-content: center; cursor: pointer; z-index: 1; box-sizing: border-box; }",
         ".tm-ra svg { width: 12px; height: 12px; display: block; }",
-        /* 2026-12-26 도로별 최저가 이름표 — 16:51 사용자 "시안4"(눈에 안 띄고 세련되게): 연한 하늘 알약 + 남색 글씨, 뾰족한 끝이 휴게소 자리 */
-        ".tm-ra.low { width: auto; height: auto; padding: 3px 8px 3px 3px; gap: 6px; border: 1px solid #cddaec; border-radius: 14px; background: #f4f7fc; box-shadow: 0 1px 5px rgba(38,60,72,.2); color: #27406a; white-space: nowrap; z-index: 2; }",
-        ".tm-ra.low::after { content: ''; position: absolute; left: 50%; bottom: -5px; width: 8px; height: 8px; margin-left: -4px; box-sizing: border-box; background: #f4f7fc; border: solid #cddaec; border-width: 0 1px 1px 0; transform: rotate(45deg); } .tm-ra.low.dn::after { bottom: auto; top: -5px; border-width: 1px 0 0 1px; }",
-        ".tm-ra.low .pu { flex: none; width: 20px; height: 20px; border-radius: 50%; background: #56759f; display: flex; align-items: center; justify-content: center; }",
-        ".tm-ra.low .fr { display: block; line-height: 1.3; font-size: 12.5px; font-weight: 700; } .tm-ra.low .fr i { font-style: normal; font-weight: 500; font-size: 10.5px; color: #7d90ac; margin-right: 4px; } .tm-ra.low .lo { font-size: 10px; font-weight: 700; color: #56759f; }",
-        ".tm-lt { margin: 4px 0 2px; font-weight: 700; color: #56759f; } .tm-ip .tm-here { display: inline-block; padding: 0 6px; border-radius: 8px; background: #e6edf7; color: #3b5b8a; font-weight: 700; font-size: 11px; } .tm-ip td.wh { padding-left: 7px; font-size: 11px; color: #6b7a8e; }",
+        /* 2026-12-26 도로별 최저가 이름표 — 17:04 사용자: 아이보리 + 브론즈, 뾰족한 끝이 휴게소 자리 */
+        ".tm-ra.low { width: auto; height: auto; padding: 3px 8px 3px 3px; gap: 6px; border: 1px solid #e7dcc9; border-radius: 14px; background: #fcf9f3; box-shadow: 0 1px 5px rgba(38,60,72,.2); color: #4b4033; white-space: nowrap; z-index: 2; }",
+        ".tm-ra.low::after { content: ''; position: absolute; left: 50%; bottom: -5px; width: 8px; height: 8px; margin-left: -4px; box-sizing: border-box; background: #fcf9f3; border: solid #e7dcc9; border-width: 0 1px 1px 0; transform: rotate(45deg); } .tm-ra.low.dn::after { bottom: auto; top: -5px; border-width: 1px 0 0 1px; }",
+        ".tm-ra.low .pu { flex: none; width: 20px; height: 20px; border-radius: 50%; background: #a68458; display: flex; align-items: center; justify-content: center; }",
+        ".tm-ra.low .fr { display: block; line-height: 1.3; font-size: 12.5px; font-weight: 700; } .tm-ra.low .fr i { font-style: normal; font-weight: 500; font-size: 10.5px; color: #94856f; margin-right: 4px; } .tm-ra.low .lo { font-size: 10px; font-weight: 700; color: #a07a48; }",
+        ".tm-lt { margin: 4px 0 2px; font-weight: 700; color: #97703d; } .tm-ip .tm-here { display: inline-block; padding: 0 6px; border-radius: 8px; background: #f3ead9; color: #8a6636; font-weight: 700; font-size: 11px; } .tm-ip td.wh { padding-left: 7px; font-size: 11px; color: #7d7263; }",
         ".tm-map .maplibregl-ctrl-top-left, .tm-map .maplibregl-ctrl-top-right { z-index: 5; }",   /* 이름표가 지도 버튼을 덮지 않게 */
         ".tm-modal .maplibregl-popup { z-index: 6; }",   /* 21:2x 말풍선이 다른 휴게소·돌발 아이콘보다 위에 (아이콘에 가려지지 않게) */
         /* 20:5x: 전체 보기·노선을 막 고른 화면에선 숨기고, 사용자가 직접 확대(줌 8 이상)했을 때만 보임 */
@@ -753,9 +797,7 @@
         map.setPaintProperty("trf-line", "line-opacity", op);
         map.setPaintProperty("trf-case", "line-opacity", sel ? ["case", ["==", ["get", "c"], sel], 1, solo ? 0 : 0.12] : 0.95);
         var hot = ["all", ["==", ["get", "c"], sel || "none"], [">=", ["get", "g"], 2]];   // 고른 노선의 서행·정체 구간은 굵게
-        function zw(stops) { var e = ["interpolate", ["linear"], ["zoom"]]; stops.forEach(function (x) { e.push(x[0], sel ? ["case", hot, x[2], x[1]] : x[1]); }); return e; }
-        map.setPaintProperty("trf-line", "line-width", zw(ROAD));
-        map.setPaintProperty("trf-case", "line-width", zw(ROAD.map(function (x, n) { return [x[0], x[1] + ROAD_EDGE[n], x[2] + ROAD_EDGE[n]]; })));
+        ["trf-hot", "trf-hotcase"].forEach(function (id) { if (map.getLayer(id)) map.setFilter(id, hot); });   // 굵기는 따로 그린 줄로 (배율에만 따라야 확대 도중 두 방향이 안 벌어짐)
         ["trf-sh", "trf-sh2"].forEach(function (id) { if (map.getLayer(id)) map.setPaintProperty(id, "icon-opacity", sel ? ["case", ["==", ["get", "c"], sel], 1, solo ? 0 : 0.35] : 1); });
         if (map.getLayer("ic-dot")) ["icon-opacity", "text-opacity"].forEach(function (k) { map.setPaintProperty("ic-dot", k, sel ? ["case", ["in", "|" + sel + "|", ["get", "c"]], 1, solo ? 0 : 0.4] : 1); });
         if (map.getLayer("jam-dot")) { var jf = sel ? ["==", ["get", "c"], sel] : null; map.setFilter("jam-dot", jf); map.setFilter("jam-label", jf); }
@@ -1050,7 +1092,7 @@
     LayerControl.prototype.onRemove = function () {};
 
     function addTraffic() {
-        map.addSource("trf", { type: "geojson", data: featureCollection(D) });
+        map.addSource("trf", { type: "geojson", data: featureCollection(D), tolerance: 0 });   // 선을 줄여 그리지 않게 (줄이면 확대 도중 두 방향이 어긋나 벌어져 보임)
         function ramp(f) { var e = ["interpolate", ["linear"], ["zoom"]]; ROAD.forEach(function (x, n) { e.push(x[0], f(x, n)); }); return e; }
         var off = ramp(function (x) { return x[3]; });
         addPics();
@@ -1058,6 +1100,12 @@
             paint: { "line-color": "#ffffff", "line-width": ramp(function (x, n) { return x[1] + ROAD_EDGE[n]; }), "line-offset": off, "line-opacity": 0.95 } });
         map.addLayer({ id: "trf-line", type: "line", source: "trf", layout: { "line-cap": "butt", "line-join": "round", "line-sort-key": ["get", "g"] },
             paint: { "line-color": ["match", ["get", "g"], 1, LINE[1], 2, LINE[2], 3, LINE[3], LINE[0]], "line-width": ramp(function (x) { return x[1]; }), "line-offset": off } });
+        /* 고른 노선의 서행·정체는 바깥쪽으로만 더 굵게 (가운데에서 두 방향이 맞붙은 자리는 그대로) */
+        var hotOff = ramp(function (x) { return x[3] + (x[2] - x[1]) / 2; }), none = ["==", ["get", "c"], "none"];
+        map.addLayer({ id: "trf-hotcase", type: "line", source: "trf", filter: none, layout: { "line-cap": "round", "line-join": "round" },
+            paint: { "line-color": "#ffffff", "line-width": ramp(function (x, n) { return x[2] + ROAD_EDGE[n]; }), "line-offset": hotOff, "line-opacity": 0.95 } }, "trf-line");
+        map.addLayer({ id: "trf-hot", type: "line", source: "trf", filter: none, layout: { "line-cap": "butt", "line-join": "round", "line-sort-key": ["get", "g"] },
+            paint: { "line-color": ["match", ["get", "g"], 2, LINE[2], LINE[3]], "line-width": ramp(function (x) { return x[2]; }), "line-offset": hotOff } });
         /* 노선 번호: 확대하면(SH_HIDE~) 도로를 따라 띄엄띄엄. IC 이름과 겹치는 자리는 저절로 빠짐 */
         [["trf-sh", 1, SH_HIDE], ["trf-sh2", 2, 10.5]].forEach(function (x) {
             map.addLayer({ id: x[0], type: "symbol", source: "trf", minzoom: x[2], filter: ["==", ["get", "sh"], x[1]],
@@ -1197,7 +1245,7 @@
         opts = opts || {};
         if (modal) close();
         stepsClear(); undoGo = null; waitGo = null;
-        D = d; R = buildRoutes(d); sel = ""; onClose = opts.onClose || null;
+        D = d; joinDirs(d); R = buildRoutes(d); sel = ""; onClose = opts.onClose || null;
         tab = jams().length ? "jam" : "major";   // 19:3x: 정체가 있으면 정체 목록부터
         if (!document.getElementById("tm-css")) { var st = document.createElement("style"); st.id = "tm-css"; st.textContent = css; document.head.appendChild(st); }
         modal = document.createElement("div");
@@ -1318,7 +1366,7 @@
     }
     function update(d) {   // 5분마다 새 데이터
         if (!modal || !map || !map.getSource("trf")) return;
-        D = d; R = buildRoutes(d);
+        D = d; joinDirs(d); R = buildRoutes(d);
         map.getSource("trf").setData(featureCollection(d));
         if (map.getSource("ic")) map.getSource("ic").setData(icCollection(d));
         if (map.getSource("jam")) map.getSource("jam").setData(jamCollection());
@@ -1328,5 +1376,5 @@
         drawEvents();   // 2026-12-19
     }
 
-    window.TrafficMap = { open: open, update: update, close: close, isOpen: function () { return !!modal; }, lineOf: lineOf };
+    window.TrafficMap = { open: open, update: update, close: close, isOpen: function () { return !!modal; }, lineOf: lineRaw };
 })();
