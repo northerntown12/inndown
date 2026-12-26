@@ -60,7 +60,7 @@
             <div class="j-settings">
                 <label class="j-set"><span>초 실력</span><select id="lvC"><option value="easy">쉬움</option><option value="normal" selected>보통</option><option value="hard">어려움</option></select></label>
                 <label class="j-set"><span>한 실력</span><select id="lvH"><option value="easy">쉬움</option><option value="normal" selected>보통</option><option value="hard">어려움</option></select></label>
-                <label class="j-set"><span>두는 빠르기</span><select id="spd"><option value="3000">느리게</option><option value="1700" selected>보통</option><option value="700">빠르게</option></select></label>
+                <label class="j-set"><span>두는 빠르기</span><select id="spd"><option value="9000">느리게</option><option value="5100" selected>보통</option><option value="2100">빠르게</option></select></label>
                 <label class="j-check"><input type="checkbox" id="kor"> 말 글자를 한글로 (차·포·마…)</label>
             </div>
             <details class="g-rules" open><summary>어떻게 해요?</summary><ul>
@@ -85,6 +85,7 @@
     var SIZE = { 1: .92, 2: .62, 3: .76, 4: .76, 5: .78, 6: .76, 7: .62 };
     var bd, turn, ply, over, sel, legal, last, seen, tips, log, ask, waiting, started = false, paused = false, watchOn, askedEnd, leftAfter, reqId = 0, timer = null, slide = null, cell, mg, muted = false;
 
+    function SLIDE() { return Math.min(1700, Math.max(200, +$("spd").value * .35)); }   /* 말이 움직이는 시간 (12-27 02:01: 3배 느리게) */
     function nm(s) { return s > 0 ? "초" : "한"; }
     function cls(s) { return s > 0 ? "cho" : "han"; }
     function score(s) { return J.material(bd, s) + (s < 0 ? DEOM : 0); }
@@ -130,7 +131,7 @@
         $("pc").innerHTML = h;
         if (slide) {
             var b = $("pc").querySelector('[data-i="' + slide[1] + '"]'), a = P(slide[0]), c = P(slide[1]);
-            if (b && b.animate && !matchMedia("(prefers-reduced-motion: reduce)").matches) { b.style.zIndex = 3; b.animate([{ translate: (a[0] - c[0]) + "px " + (a[1] - c[1]) + "px", scale: 1.12 }, { translate: "0px 0px", scale: 1 }], { duration: Math.min(650, +$("spd").value * .6), easing: "cubic-bezier(.35,.05,.25,1)" }); }
+            if (b && b.animate && !matchMedia("(prefers-reduced-motion: reduce)").matches) { b.style.zIndex = 3; b.animate([{ translate: (a[0] - c[0]) + "px " + (a[1] - c[1]) + "px", scale: 1.12 }, { translate: "0px 0px", scale: 1 }], { duration: SLIDE(), easing: "cubic-bezier(.35,.05,.25,1)" }); }
             slide = null;
         }
         var m = "";
@@ -190,7 +191,7 @@
         if (m == null) { last = null; toast(nm(turn) + " 한 수 쉼"); }
         else {
             if (mine) { var a = Math.abs(bd[(m / 100) | 0]), c0 = bd[m % 100]; tips--; log.push({ n: ply, s: turn, t: NAME[a] + (c0 ? "로 " + NAME[Math.abs(c0)] + " 잡기" : " 옮기기") }); log[log.length - 1].t = log[log.length - 1].t.replace(/^(궁|상)로/, "$1으로"); toast("훈수!"); }
-            var cap = J.makeMove(bd, m); last = [(m / 100) | 0, m % 100]; slide = last.slice(); setTimeout(function () { put(!!cap); }, 180);
+            var cap = J.makeMove(bd, m); last = [(m / 100) | 0, m % 100]; slide = last.slice(); setTimeout(function () { put(!!cap); }, SLIDE() - 120);
         }
         turn = -turn; sel = -1; waiting = false;
         seen[key()] = (seen[key()] || 0) + 1;
