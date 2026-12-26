@@ -1,10 +1,7 @@
 /* =========================================================
    오늘의 유튜브 음악 (2026-12-02 시안) — 홈 왼쪽 위 시계·종이 칸 자리
-   - 페이지가 다 열린 뒤(1.2초 뒤) 오늘의 1위 영상을 소리 없이 30초 (시계+종이 칸을 잠깐 덮음, 200px 이상)
-   - 끝나면 시계·펜글씨로 돌아가고, 종이 칸 아래쪽 띠 "🎵 오늘의 1위 · 곡 제목 ▶"가 반짝
-   - 띠를 누르면 소리 켜고 처음부터 (닫기 ✕), ▾를 누르면 1~30위 목록
-   - 자동 재생은 한 번 방문(탭)에 한 번, 화면에 절반 넘게 보일 때만 (유튜브 규칙)
-   - 폰: 자동 재생 없음, 띠만. 누르면 영상 열림
+   - 2026-12-26 23:3x: 처음 30초 자동 재생(소리 없음)은 없앰 (사용자) → 띠의 ▶를 누르면 소리 나며 처음부터 재생
+   - ▾를 누르면 1~30위 목록, 재생 중 ✕로 닫으면 시계·펜글씨로 돌아감
    - 2026-12-02 19:4x: 폰에서는 띠가 "fine..."을 가려서 띠를 시계·종이 칸 아래로 뺌
    - 20:0x: 우리 "⤢ 크게" 버튼은 없앰 (사용자 선택) → 크게 보려면 유튜브 플레이어 자체 전체 화면 버튼(⛶, fs:1).
      폰에서는 "✕ 닫기"를 영상 바로 아래 가운데에 (오른쪽 끝에서 가려지던 것)
@@ -12,10 +9,6 @@
 (function () {
     "use strict";
     var MUSIC_URL = "https://square-hill-7399.sumerboy.workers.dev/music";
-    var PLAY_SEC = 30;         // 자동으로 보여 주는 길이 (초)
-    var START_SEC = 0;         // 몇 초부터 틀지 (0 = 처음부터)
-    var AUTO_DELAY = 1200;     // 페이지가 다 열리고 나서 기다리는 시간
-    var SEEN_KEY = "muAutoplayed.v1";
 
     var en = (document.documentElement.lang || "").indexOf("en") === 0;
     function T(ko, e) { return en ? e : ko; }
@@ -80,7 +73,7 @@
     function start(home, note) {
         var mobile = !!home.closest(".dc-mobile") || (window.matchMedia && window.matchMedia("(max-width: 768px)").matches);
         var carol = false;
-        var items = [], cur = 0, stage = null, player = null, autoTimer = null;
+        var items = [], cur = 0, stage = null, player = null, mix = "";
 
         var bar = document.createElement("div");
         bar.className = "mu-bar"; bar.hidden = true;
@@ -117,9 +110,14 @@
             var h = "";
             items.forEach(function (it, i) {
                 h += '<li><button type="button" data-i="' + i + '" title="' + esc(it.title + " — " + (it.channel || "")) + '"><b>' + (i + 1) + "</b><span>" + esc(name(it)) + "</span>" +
-                    (it.rank ? "<i>" + T("YouTube " + it.rank + "위", "YouTube #" + it.rank) + "</i>" : "") + "</button></li>";
+                    (mix && it.kind !== "pop" ? "<i>" + (it.kind === "carol" ? T("캐롤", "Carol") : (mix === "newyear" ? T("신년", "New Year") : T("송년", "New Year"))) + "</i>" : it.rank ? "<i>" + T("YouTube " + it.rank + "위", "YouTube #" + it.rank) + "</i>" : "") + "</button></li>";
             });
-            h += '<li class="mu-src">' + (carol
+            h += '<li class="mu-src">' + (mix
+                ? T("출처: YouTube · " + (mix === "mix" ? "캐롤, 송년 노래, 한국 인기 음악 순위 곡을 3분의 1씩(12월 31일까지)" : mix === "newyear" ? "신년 노래와 한국 인기 음악 순위 곡을 절반씩(1월 3일까지)" : "한국 인기 음악 순위") +
+                    ". 모두 공식 채널 영상임. 목록은 일주일에 두 번 새로 받고, 6시간마다(0·6·12·18시) 순서 바뀜.<br>재생시 ",
+                    "Source: YouTube · " + (mix === "mix" ? "one third carols, one third year-end songs, one third from the US popular music chart (until Dec 31)" : mix === "newyear" ? "half New Year songs, half from the US popular music chart (until Jan 3)" : "US popular music chart") +
+                    " · all from official channels · list refreshed twice a week, order changes every 6 hours (12 and 6 o'clock, AM/PM, US Eastern time)<br>Playback is subject to the ")
+                : carol
                 ? T("출처: YouTube 캐롤 인기 영상(조회수 기준) · 모든 곡은 공식 뮤직비디오임. 6시간마다(0·6·12·18시) 순서 바뀜(12월 31일까지).<br>재생시 ", "Source: popular YouTube Christmas music videos (by views) · all official music videos · order changes every 6 hours (12 and 6 o'clock, AM/PM, US Eastern time) until Dec 31<br>Playback is subject to the ")
                 : T("출처: YouTube 한국 인기 음악 순위 · 모든 곡은 공식 뮤직비디오임. 매일 자정 업데이트.<br>재생시 ", "Source: YouTube popular music chart (US) · all official music videos · updated daily at midnight US Eastern time<br>Playback is subject to the ")) +
                 '<a href="https://www.youtube.com/t/terms" target="_blank" rel="noopener">' + T("YouTube 약관", "YouTube Terms of Service") + "</a>" + T(" 적용", "") + "</li>";
@@ -190,7 +188,6 @@
         document.addEventListener("fullscreenchange", function () { setTimeout(placeStage, 300); });
         if (window.ResizeObserver) { try { new ResizeObserver(function () { placeStage(); }).observe(home); } catch (e) { /* 무시 */ } }
         function close(shine) {
-            clearTimeout(autoTimer);
             if (player) { try { player.destroy(); } catch (e) { /* 무시 */ } player = null; }
             if (stage) { clearInterval(stage._iv); stage.remove(); stage = null; }
             home.classList.remove("mu-open");
@@ -198,7 +195,7 @@
             if (shine) { bar.classList.remove("mu-shine"); void bar.offsetWidth; bar.classList.add("mu-shine"); }
         }
         /* 12-03 17:4x: 연속 재생 — 띠·목록으로 직접 틀면 곡이 끝날 때 다음 곡, 마지막 곡 다음엔 1번으로 (닫을 때까지 계속).
-           같은 플레이어에서 영상만 바꿔서(loadVideoById) 폰 전체 화면도 그대로 이어지고 소리도 안 끊김. 처음 자동 30초는 그대로 */
+           같은 플레이어에서 영상만 바꿔서(loadVideoById) 폰 전체 화면도 그대로 이어지고 소리도 안 끊김. */
         var errRun = 0;
         function nextTrack(isErr) {
             if (!player || !items.length) return;
@@ -208,9 +205,9 @@
             label();
             var tt = stage && stage.querySelector(".mu-tt"); if (tt) { tt.textContent = (carol ? "🎄 " : "🎵 ") + title.textContent; tt.title = bar.title; }
             if (!list.hidden) [].forEach.call(list.querySelectorAll("button"), function (b) { b.classList.toggle("on", +b.getAttribute("data-i") === cur); });
-            try { player.loadVideoById(items[cur].id); } catch (e) { play(cur, false); }
+            try { player.loadVideoById(items[cur].id); } catch (e) { play(cur); }
         }
-        function play(i, auto) {
+        function play(i) {
             var it = items[i]; if (!it) return;
             cur = i; label(); setList(false);
             close(false);
@@ -219,7 +216,7 @@
             var ctl;
             if (mobile) {   // 폰: 영상 아래 가운데 — ⛶ 전체 화면 + ✕ 닫기 (안내 바는 원래 영상 아래에 보임)
                 ctl = '<div class="mu-ctl"><button type="button" class="mu-fs">⛶ ' + T("전체 화면", "Full screen") + '</button><button type="button" class="mu-close">✕ ' + T("닫기", "Close") + "</button></div>";
-            } else {        // PC: 영상 바로 위 반투명 안내 바 (자동 재생 때도)
+            } else {        // PC: 영상 바로 위 반투명 안내 바 
                 ctl = '<div class="mu-top"><span class="mu-tt"></span><button type="button" class="mu-tmore" aria-label="' + T("차트 보기", "Chart") + '">▾</button>' +
                     '<button type="button" class="mu-close" aria-label="' + T("닫기", "Close") + '">✕</button></div>';
             }
@@ -240,8 +237,7 @@
             var tm = stage.querySelector(".mu-tmore"); if (tm) tm.addEventListener("click", function (e) { e.stopPropagation(); setList(list.hidden); });
             var top = stage.querySelector(".mu-top"); if (top) trackList(top);
             var fb = stage.querySelector(".mu-fs"); if (fb) fb.addEventListener("click", function (e) { e.stopPropagation(); goFull(); });
-            var vars = { autoplay: 1, playsinline: 1, rel: 0, controls: 1, fs: 1, start: auto ? START_SEC : 0 };   // fs:1 = 유튜브 전체 화면 버튼
-            if (auto) { vars.mute = 1; vars.end = START_SEC + PLAY_SEC; }
+            var vars = { autoplay: 1, playsinline: 1, rel: 0, controls: 1, fs: 1, start: 0 };   // fs:1 = 유튜브 전체 화면 버튼
             withYT(function () {
                 if (!stage) return;
                 /* 20:1x: 유튜브 API가 만드는 틀에는 allow에 "fullscreen"이 없어서 삼성 인터넷 등에서 전체 화면(⛶)이
@@ -259,47 +255,33 @@
                 slot.parentNode.replaceChild(fr, slot);
                 player = new YT.Player(fr, {
                     events: {
-                        onReady: function (e) { if (auto) e.target.mute(); e.target.playVideo(); },
+                        onReady: function (e) { try { e.target.unMute(); } catch (err) { /* 무시 */ } e.target.playVideo(); },
                         onStateChange: function (e) {
                             if (e.data === 1) errRun = 0;
-                            if (e.data === 0) { if (auto) close(true); else nextTrack(false); }   // 12-03: 직접 들을 땐 끝나면 다음 곡 (연속 재생)
+                            if (e.data === 0) nextTrack(false);   // 12-03: 직접 들을 땐 끝나면 다음 곡 (연속 재생)
                         },
                         onError: function () {   // 퍼가기 막힌 영상 등 → 다음 곡으로
-                            if (auto) { if (i + 1 < items.length && i < 5) play(i + 1, true); else close(true); }
-                            else nextTrack(true);
+                            nextTrack(true);
                         }
                     }
                 });
             });
-            if (auto) autoTimer = setTimeout(function () { close(true); }, (PLAY_SEC + 20) * 1000);   // 늦게 열려도 50초 뒤엔 닫기
         }
 
-        bar.querySelector(".mu-play").addEventListener("click", function (e) { e.stopPropagation(); play(cur, false); });
+        bar.querySelector(".mu-play").addEventListener("click", function (e) { e.stopPropagation(); play(cur); });
         more.addEventListener("click", function (e) { e.stopPropagation(); setList(list.hidden); });
-        list.addEventListener("click", function (e) { var b = e.target.closest("button[data-i]"); if (b) { e.stopPropagation(); play(+b.getAttribute("data-i"), false); } });
+        list.addEventListener("click", function (e) { var b = e.target.closest("button[data-i]"); if (b) { e.stopPropagation(); play(+b.getAttribute("data-i")); } });
         document.addEventListener("click", function (e) { if (!list.hidden && !list.contains(e.target) && !bar.contains(e.target) && !(stage && stage.contains(e.target))) setList(false); });
         document.addEventListener("keydown", function (e) { if (e.key === "Escape") { if (!list.hidden) setList(false); else if (stage) close(false); } });
 
-        /* 자동 재생: 한 번 방문(탭)에 한 번, 시계 칸이 화면에 절반 넘게 보일 때 */
-        function autoStart() {
-            var seen = false; try { seen = sessionStorage.getItem(SEEN_KEY) === "1"; } catch (e) { /* 무시 */ }
-            if (mobile || seen) { bar.hidden = false; return; }
-            var go = function () { try { sessionStorage.setItem(SEEN_KEY, "1"); } catch (e) { /* 무시 */ } play(0, true); };
-            if (!("IntersectionObserver" in window)) { go(); return; }
-            var io = new IntersectionObserver(function (en2) {
-                if (en2[0].intersectionRatio > 0.5) { io.disconnect(); go(); }
-            }, { threshold: [0, 0.5, 0.51, 1] });
-            io.observe(home);
-            bar.hidden = false;
-        }
         function got(data) {
             items = (data && data.items || []).filter(function (it) { return it && it.id && it.title; }).slice(0, 30);
             if (!items.length) return;
+            mix = /^(mix|newyear|pop)$/.test(data.mode) ? data.mode : "";   // 12-26: mix=캐롤·송년·인기곡(12월 26~31일), newyear=신년·인기곡(1월 1~3일), pop=인기곡(1월 4일부터)
             carol = data.mode === "carol";   // 12월: 오늘의 캐롤 (12-03)
             var ic = bar.querySelector('.mu-play span[aria-hidden]'); if (ic) ic.textContent = carol ? "🎄" : "🎵";
             cur = 0; label(); fillList(data);
-            var later = function () { setTimeout(autoStart, AUTO_DELAY); };
-            if (document.readyState === "complete") later(); else window.addEventListener("load", later);
+            bar.hidden = false;
         }
         if (window.__MUSIC_DEMO) got(window.__MUSIC_DEMO);
         /* 12-03: 영문 홈은 ?geo=US (미국, 12월엔 영어 캐롤) */
