@@ -333,7 +333,7 @@
             return { type: "Feature", properties: { k: j.k, c: j.c[3], v: j.c[2] + "km/h" }, geometry: { type: "Point", coordinates: midOf(j.i) } };
         }) };
     }
-    /* 2026-12-23 19:30: 한 도로에 정체 구간이 2곳 이상이면 — 말풍선을 3초(TOUR_MS, 12-25 08:45 사용자: 2초는 읽기에 부족) 보여 준 뒤 위치순으로 다음 정체 구간으로 옮겨 가 확대, 차례로 한 번씩.
+    /* 2026-12-23 19:30: 한 도로에 정체 구간이 2곳 이상이면 — 말풍선을 3초(TOUR_MS, 12-25 08:45 사용자: 2초는 읽기에 부족) 보여 준 뒤 위치순으로 다음 구간으로 옮겨 가 확대, 차례로 한 번씩.
        화면을 만지거나(누르기·끌기·휠·키) 다른 것을 고르면 거기서 멈춤. 이미 그 도로를 보는 중에 정체 구간을 골라 누르면 그곳만 봄 */
     var TOUR_MS = 3000, tour = null;
     function tourStop() { tour = null; }
@@ -381,34 +381,36 @@
         if (own >= 0) best = own;
         return fwd ? best : at - best;
     }
-    function tourPlan(k) {   // { first: 처음 볼 정체, left: 그다음 것들 }
-        var code = D.c[k][3], L = jams().filter(function (j) { return j.c[3] === code; });
-        var W = runsOf(code, 2);
-        if (L.length + W.length < 2) return null;
-        L.forEach(function (j) { j.p = roadPos(midSeg(jamRun(j.c))); });
-        L.sort(function (x, y) { return x.p - y.p; });
-        var at = 0; L.forEach(function (j, n) { if (j.k === k) at = n; });
-        W = W.map(function (run) { return { run: run, p: roadPos(midSeg(run)) }; }).sort(function (x, y) { return x.p - y.p; });
-        if (at > (L.length - 1) / 2) { L.reverse(); W.reverse(); }
-        return { first: L[0].k, left: L.slice(1).map(function (j) { return { jam: jamKey(j.c) }; }).concat(W.map(function (w) { return { slow: runKey(w.run), code: code }; }))
-            .concat(W.length ? [{ jam: jamKey(D.c[k]) }] : []) };   // 2026-12-24 17:03 사용자: 서행까지 다 보여 준 뒤 다시 정체 구간(처음 누른 곳)으로 돌아와 멈춤
-    }
-    /* 2026-12-25 08:23 사용자: 주요 노선·전체 노선 목록에서 도로를 고르면 — 도로 전체를 보여 준 뒤 정체 → 서행을 차례로 확대해 보여 주고(합쳐서 ROUTE_MAX곳까지), 마지막에 다시 그 도로 전체.
-       더 많으면 정체 먼저, 긴 구간 먼저 골라 기점 쪽부터 위치순으로. 정체·서행이 없으면 null */
-    var ROUTE_MAX = 5;
-    function routePlan(code) {
-        function pickLong(L, n) {
-            return L.sort(function (x, y) { return y.len - x.len; }).slice(0, Math.max(0, n)).sort(function (x, y) { return x.p - y.p; });
-        }
+    /* 2026-12-26 15:27 사용자: 노선 목록이든 정체 목록·빨간 점이든 모두 같은 규칙 —
+       ① 긴 구간부터 뽑음: 정체 + 서행이 다 있으면 합쳐서 ROUTE_MAX(5)곳, 정체만·서행만 있으면 ONE_MAX(3)곳까지. 순위가 낮은 곳은 건너뜀
+       ② 긴 서행에 밀려 정체가 하나도 안 뽑히면 가장 긴 정체 1곳은 꼭 넣음. 직접 누른 정체(must)도 꼭 넣음
+       ③ 보여 주는 순서는 도로 한쪽 끝 → 다른 쪽 끝, 정체·서행을 섞어 한 방향으로 (왔다 갔다 안 함). 누른 정체가 있으면 그쪽에서 가까운 끝부터
+       ④ 다 보여 준 뒤 그 도로 전체 지도로. 정체·서행이 없으면 null */
+    var ROUTE_MAX = 5, ONE_MAX = 3;
+    function routePlan(code, must) {
         function item(run, o) { o.p = roadPos(midSeg(run)); o.len = lenOf(lineOfRun(run)); return o; }
-        var J = pickLong(jams().filter(function (j) { return j.c[3] === code; }).map(function (j) { return item(jamRun(j.c), { jam: jamKey(j.c) }); }), ROUTE_MAX);
-        var W = pickLong(runsOf(code, 2).map(function (run) { return item(run, { slow: runKey(run), code: code }); }), ROUTE_MAX - J.length);
-        return J.length + W.length ? { left: J.concat(W), end: code } : null;
+        function byLen(x, y) { return y.len - x.len; }
+        var J = jams().filter(function (j) { return j.c[3] === code; }).map(function (j) { return item(jamRun(j.c), { jam: jamKey(j.c) }); }).sort(byLen);
+        var W = runsOf(code, 2).map(function (run) { return item(run, { slow: runKey(run), code: code }); }).sort(byLen);
+        if (!J.length && !W.length) return null;
+        var L = J.concat(W).sort(byLen).slice(0, J.length && W.length ? ROUTE_MAX : ONE_MAX);
+        var hit = must ? J.filter(function (x) { return x.jam === must; })[0] : null;
+        var need = hit || (L.some(function (x) { return x.jam; }) ? null : J[0]);
+        if (need && L.indexOf(need) < 0) {   // 가장 짧은 서행 자리에 (서행이 없으면 가장 짧은 정체 자리에)
+            var at = L.length - 1; for (var i = at; i >= 0; i--) if (L[i].slow) { at = i; break; }
+            L[at] = need;
+        }
+        L.sort(function (x, y) { return x.p - y.p; });
+        if (hit && L.indexOf(hit) > (L.length - 1) / 2) L.reverse();
+        return { left: L, end: code };
     }
     function routeGo(code) {
         var me = routePlan(code);
         if (!me) { select(code, true); return; }
-        select(code, 1200, true);   // 08:36 사용자: 먼저 도로 전체(1.2초) → 멈춤(2초) → 정체·서행 확대 → 다시 도로 전체
+        routeRun(code, me);
+    }
+    function routeRun(code, me) {
+        select(code, 1200, true);   // 12-25 08:36 사용자: 먼저 도로 전체(1.2초) → 멈춤(2초) → 정체·서행 확대 → 다시 도로 전체
         tour = me;
         setTimeout(function () { if (modal && map && tour === me && sel === code) tourStep(me); }, 3200);
     }
@@ -425,7 +427,7 @@
             if (k >= 0 && jamSeg(D.c[k]) >= 0) { showJam(k, me); return; }
         }
         tour = null;
-        if (me.end && R[me.end]) { curJam = -1; select(me.end, 1500); }
+        if (me.end && R[me.end]) { curJam = -1; if (cv.t === "jam") cv = { t: "route", sel: me.end }; select(me.end, 1500); }
     }
     function tourNext(me, pp) {   // 말풍선이 뜬 뒤
         setTimeout(function () {
@@ -437,14 +439,21 @@
         if (modal && !(map && map.getLayer("trf-line"))) { waitGo = function () { showJam(k, onTour); }; return; }
         var slow = k && k.run ? k : null, c = slow ? null : (D.c || [])[k]; if ((!c && !slow) || !map) return;
         if (c && jamSeg(c) < 0) return;
-        var plan = slow || onTour || sel === c[3] ? null : tourPlan(k);
-        if (plan) { k = plan.first; c = D.c[k]; }   // 여러 곳이면 도로 끝쪽 정체부터
+        if (!slow && !onTour && sel !== c[3]) {   // 2026-12-26: 정체 목록·빨간 점도 노선 목록과 같게 — 도로 전체 → 긴 곳 몇 군데를 한 방향으로 → 도로 전체
+            var plan = routePlan(c[3], jamKey(c));
+            if (plan) {
+                stepTo({ t: "jam", sel: c[3], key: jamKey(c) });
+                try { if (hs() === 2) history.replaceState({ tm: 2, r: c[3] }, ""); else if (hs() === 1) history.pushState({ tm: 2, r: c[3] }, ""); } catch (e) {}
+                routeRun(c[3], plan);
+                return;
+            }
+        }
         var run = slow ? slow.run : jamRun(c), pts0 = lineOfRun(run), s = D.s[run[0]], r = R[s[5]], to = s[6] === "E" ? (r && r.to) : (r && r.from);
         var already = sel === s[5];   // 2026-12-19: 이미 그 도로를 보고 있으면 "도로 전체" 단계 없이 바로 확대
         var back = onTour === "undo";   // ↺로 되돌아온 것: 기록 안 하고, 차례로 돌지도 않음
         if (onTour && !back) { if (cv.t === "jam") { cv.key = slow ? slow.key : jamKey(c); cv.slow = !!slow; } }
         else if (!back && !slow) stepTo({ t: "jam", sel: s[5], key: jamKey(c) });
-        var myTour = tour = back ? null : onTour || plan;
+        var myTour = tour = back ? null : onTour || (slow ? null : { left: [], end: s[5] });   // 이미 그 도로를 보는 중에 누른 정체: 그곳만 보여 주고 도로 전체로
         var b = new maplibregl.LngLatBounds(); pts0.forEach(function (p) { b.extend(p); });
         /* 2026-12-18 19:3x: 말풍선이 정체 구간 선을 가리지 않게 — 구간을 다 보이게 맞춘 뒤, 화면에서 선의 가운데 점을 찾아
            선과 직각 방향(지도 가운데 쪽)으로 말풍선을 띄워요. 위·아래 여백은 말풍선 자리만큼 더 줌 */
@@ -721,6 +730,18 @@
         dlg.classList.toggle("mini", !!on);
         if (on) drawMini(); else if (sel) sideTop();
         requestAnimationFrame(function () { if (map) map.resize(); });
+    }
+    /* 2026-12-26 15:30 사용자: 폰에서 큰 지도를 열면 아래 노선 목록을 2초(FOLD_MS)만 보여 주고 저절로 접어 전국 지도가 크게 보이게.
+       그 2초 안에 목록을 만지거나 도로를 고르면 접지 않음 (고르는 중이라) */
+    var FOLD_MS = 2000;
+    function autoFold() {
+        if (!isPhone() || !modal) return;
+        var m = modal, sd = m.querySelector(".tm-side"), t = setTimeout(function () {
+            if (modal !== m || !map || sel || tour || cv.t !== "all" || m.querySelector(".tm-dlg.mini")) return;
+            setMini(true);
+            requestAnimationFrame(function () { requestAnimationFrame(function () { if (modal === m && !sel && cv.t === "all") fitAll(); }); });   // 넓어진 자리에 전국을 다시 맞춤
+        }, FOLD_MS);
+        if (sd) sd.addEventListener("pointerdown", function () { clearTimeout(t); }, { capture: true, once: true, passive: true });
     }
     function centerRoute() {   // 고른 노선이 없으면 지도 가운데에 가장 가까운 고속도로
         if (!map || !map.getLayer("trf-line")) return "";
@@ -1111,7 +1132,7 @@
                 map.on("zoom", function () { var z = map.getZoom(); shields.forEach(function (m) { m.getElement().style.display = z >= SH_HIDE ? "none" : ""; }); });
                 map.on("zoomend", function () { var z = map.getZoom(); if ((z < 6.6) !== (lastZ < 6.6)) drawShields(); lastZ = z; });
                 var go = waitGo; waitGo = null;
-                if (go) go(); else if (opts.select) pickRoute(opts.select); else if (sel) select(sel, true);
+                if (go) go(); else if (opts.select) pickRoute(opts.select); else if (sel) select(sel, true); else autoFold();
             });
             window.__tm = { map: map, select: select, routes: R };   // 시험용
         });
