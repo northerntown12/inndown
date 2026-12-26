@@ -767,7 +767,9 @@
        (전) 선 밖으로 1~2px만 벗어나도 기다림이 처음부터라 다른 도로로 거의 안 바뀜, 처음 지나친 도로는 바로 떠서 고정
        (후) 마우스 둘레 7px 안의 도로를 봄. 처음 뜰 때도 HV_FIRST, 바꿀 때 HV_WAIT 동안 그 도로 가까이 있어야 함
             (중간에 0.25초 넘게 떨어지면 취소 → 지나가는 선은 무시) */
-    var hvT = null, hvC = "", seen = {}, HV_FIRST = 300, HV_WAIT = 500, HV_GAP = 250;
+    /* 2026-12-26 15:03 사용자 "그래라": 마우스를 새 도로 위에 딱 멈추면 움직임이 없어 0.25초 규칙에 걸려 앞 도로 이름이 남았음
+       → hvNow(지금 마우스 밑 도로)가 그 도로면 바꿈 */
+    var hvNow = "", hvT = null, hvC = "", seen = {}, HV_FIRST = 300, HV_WAIT = 500, HV_GAP = 250;
     function hoverWait() { clearTimeout(hvT); hvT = null; hvC = ""; }
     function roadAt(pt) {
         var L = ["trf-line"], f = map.queryRenderedFeatures(pt, { layers: L });
@@ -778,6 +780,7 @@
         return f[0].properties.c;
     }
     function hoverSeen(code) {
+        hvNow = code || "";
         if (!code || code === sel) return;
         var now = Date.now(); seen[code] = now;
         var b = modal && modal.querySelector(".tm-hv"); if (!b) return;
@@ -789,7 +792,7 @@
             hvT = setTimeout(function () {
                 hvT = null;
                 if (!modal || hvC !== c) return;
-                if (Date.now() - (seen[c] || 0) < HV_GAP) { hvC = ""; hoverBar(c); } else hvC = "";
+                if (hvNow === c || Date.now() - (seen[c] || 0) < HV_GAP) { hvC = ""; hoverBar(c); } else hvC = "";
             }, cur ? HV_WAIT : HV_FIRST);
         })(code);
     }
@@ -958,6 +961,7 @@
             var hoverPop = new maplibregl.Popup({ closeButton: false, closeOnClick: false, offset: 10, className: "tm-hover", maxWidth: "260px" });
             map.on("mousemove", "trf-line", function (e) {
                 if (onIcon(e)) { hoverPop.remove(); return; }   // 21:2x 아이콘 위에선 도로 안내 안 띄움
+                if (!sel || (popup && popup.isOpen())) { hoverPop.remove(); return; }   // 2026-12-26 14:59 사용자: 전체 보기에선 마우스 말풍선이 클릭을 방해 → 안 띄움. 누른 뒤 뜬 말풍선이 열려 있을 때도 (겹쳐서 덮지 않게)
                 var f = e.features && e.features[0]; if (!f) return;
                 var s = D.s[f.properties.i], r = R[s[5]];
                 hoverPop.setLngLat(e.lngLat).setHTML('<div class="tm-pop"><b>' + esc(r ? r.name : s[5]) + "</b> " + esc((nameA(s) || "?") + " → " + (nameB(s) || "?")) +
@@ -1073,7 +1077,8 @@
             map.touchZoomRotate.disableRotation();
             map.addControl(new maplibregl.NavigationControl({ showCompass: false }), "top-right");
             map.addControl(new HomeControl(), "top-right");   // 2026-12-17: 확대·축소 버튼 바로 아래 "⌂ 처음 위치"
-            box.addEventListener("mouseleave", function () { hoverBar(""); });
+            box.addEventListener("mouseleave", function () { hvNow = ""; hoverBar(""); });
+            box.addEventListener("mousemove", function () { hvNow = ""; }, true);   // 도로 이름 막대·버튼 위로 가면 비움 (도로 위면 바로 아래 map mousemove가 다시 적음)
             var pcDbl = !isPhone() && !!(window.matchMedia && window.matchMedia("(hover: hover)").matches);
             if (pcDbl) map.doubleClickZoom.disable();   // PC는 더블클릭을 직접 처리 (MapLibre 기본 확대가 먼저 일어나서)
             /* 2026-12-17 18:5x: 도로 위(둘레 7px) 더블클릭 = 그 노선으로 (확대 안 함), 빈 곳 더블클릭 = 확대 (그대로) */
