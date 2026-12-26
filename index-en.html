@@ -471,8 +471,18 @@
         e.preventDefault();
         var w = Math.min(1000, screen.availWidth - 40), h = Math.min(900, screen.availHeight - 60);
         var x = Math.max(0, (screen.availWidth - w) / 2), y = Math.max(0, (screen.availHeight - h) / 2);
-        var win = window.open(url, "toolsWin", "width=" + w + ",height=" + h + ",left=" + x + ",top=" + y + ",resizable=yes,scrollbars=yes");
-        if (win) win.focus(); else window.open(url, "_blank");
+        /* 2026-12-26 23:0x: 게임 창과 같게 — 홈 뒤에 남아 있던 도구 창은 닫고 새 창으로 열어서 늘 홈 앞에 뜨게 */
+        var feat = "width=" + w + ",height=" + h + ",left=" + x + ",top=" + y + ",resizable=yes,scrollbars=yes";
+        var win = window.open("", "toolsWin", feat), old = false;
+        try { old = !!win && win.location.href !== "about:blank"; } catch (err) { old = true; }
+        if (old) {
+            try { win.name = ""; } catch (err) {}
+            win.close();
+            win = window.open(url, "toolsWin", feat);
+        } else if (win) win.location.replace(new URL(url, location.href).href);
+        if (!win) { window.open(url, "_blank"); return; }
+        win.focus();
+        setTimeout(function () { try { win.focus(); } catch (err) {} }, 200);
     });
     </script>
     <!-- 2026-11-18: 도구 창(생활 도구 모음 등)에서 홈의 칸(계산기·환율 등)을 눌러 이 홈으로 왔으면,
