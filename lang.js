@@ -197,6 +197,27 @@
     var CF_BEACON_TOKEN = "deb5d12849e04599ad15331e6003e6bc";   /* 2026-12-10 Cloudflare에서 받은 값 */
     if (!CF_BEACON_TOKEN || CF_BEACON_TOKEN.indexOf("__") === 0) return;
     if (!/(^|\.)wowezbox\.com$/i.test(location.hostname)) return;   // 내 PC·미리 보기에서는 세지 않음
+    /* 2026-12-26 20:13 사용자: 운영자 기기와 Claude의 확인 방문은 통계에서 뺌 (화면·기능은 그대로, 세는 코드만 안 붙임)
+       기기·브라우저마다 한 번: https://wowezbox.com/?count=off = 이 기기는 안 셈 / ?count=on = 다시 셈. 이 브라우저에만 기억(noCount.v1) */
+    var off = false;
+    try {
+        var m = /[?&]count=(on|off)(?:&|$)/.exec(location.search);
+        if (m) {
+            if (m[1] === "off") localStorage.setItem("noCount.v1", "1"); else localStorage.removeItem("noCount.v1");
+            var say = function () {
+                var d = document.createElement("div");
+                d.setAttribute("role", "status");
+                d.style.cssText = "position:fixed;left:50%;top:18px;transform:translateX(-50%);z-index:99999;width:max-content;max-width:86vw;box-sizing:border-box;word-break:keep-all;padding:13px 22px;border-radius:14px;background:#1d3f73;color:#fff;font:700 16px/1.5 sans-serif;text-align:center;box-shadow:0 6px 20px rgba(0,0,0,.35)";
+                d.textContent = localStorage.getItem("noCount.v1") === "1" ? T("✅ 이 기기는 이제 방문 통계에서 빠져요", "✅ This device is no longer counted in the visit stats")
+                                                                            : T("이 기기를 방문 통계에 다시 세요", "This device is counted in the visit stats again");
+                document.body.appendChild(d);
+                setTimeout(function () { d.remove(); }, 6000);
+            };
+            if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", say); else say();
+        }
+        off = localStorage.getItem("noCount.v1") === "1";
+    } catch (e) { /* 저장을 못 쓰는 브라우저는 그대로 셈 */ }
+    if (off || /\bClaude\//.test(navigator.userAgent)) return;
     var s = document.createElement("script");
     s.type = "module";   /* Cloudflare가 준 코드 그대로 type=module */
     s.src = "https://static.cloudflareinsights.com/beacon.min.js";
