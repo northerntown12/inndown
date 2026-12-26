@@ -1065,11 +1065,12 @@
         });
         restVis();
     }
-    var userZoomed = false, LAY_ZOOM = 8, EV_ZOOM = 7, EV_ZOOM_PHONE = 6.4, userAct = 0;   // 2026-12-26 17:16 폰은 전국 화면이 6 근처라 조금만 확대해도 보이게
+    var userZoomed = false, LAY_ZOOM = 8, EV_ZOOM = 7, EV_ZOOM_PHONE = 6.4, homeZ = 0, userAct = 0;   // 2026-12-26 17:16 폰은 전국 화면이 6 근처라 조금만 확대해도 보이게
       // 22:4x 폰은 처음 줌이 5.5쯤이라 사고·공사·날씨는 조금 덜 확대해도 보이게
+    // 2026-12-26 18:47 사용자: PC에서는 사고·공사가 안 보임 → PC도 전국 화면(homeZ)에서 휠을 두세 칸만 확대하면 보이게 (예전엔 7까지 열 칸쯤 굴려야 했음)
     function restVis() {   // 2026-12-19 20:5x: 사용자가 직접 확대했고(버튼·휠·두 손가락·더블클릭) 줌 8 이상일 때만 휴게소·돌발상황 보임
         if (!map) return;
-        var z = map.getZoom(), evHide = !(userZoomed && z >= (isPhone() ? EV_ZOOM_PHONE : EV_ZOOM)), raHide = !(userZoomed && z >= LAY_ZOOM), box = map.getContainer();
+        var z = map.getZoom(), evHide = !(userZoomed && z >= (isPhone() ? EV_ZOOM_PHONE : Math.min(EV_ZOOM, homeZ + 0.25))), raHide = !(userZoomed && z >= LAY_ZOOM), box = map.getContainer();
         box.classList.toggle("ev-hide", evHide); box.classList.toggle("ra-hide", raHide);
         if (evHide) iconPops(evMarks); if (raHide) iconPops(raMarks);   // 21:3x 아이콘이 숨으면 그 말풍선도 닫기
     }
@@ -1157,7 +1158,7 @@
         if (sel !== code) {
             try { if (hs() === 2) history.replaceState({ tm: 2, r: code }, ""); else if (hs() === 1) history.pushState({ tm: 2, r: code }, ""); } catch (er) {}
             var uz = userZoomed; select(code, false);
-            if (zoomed && uz) { userZoomed = true; restVis(); }   // 2026-12-26 17:16 확대해 둔 채 도로를 누르면 사고·휴게소 표시는 그대로 (폰은 도로 근처만 눌러도 골라져서 늘 숨었음)
+            if (uz) { userZoomed = true; restVis(); }   // 2026-12-26 17:16 확대해 둔 채 도로를 누르면 사고·휴게소 표시는 그대로 (18:47 화면이 그대로인 모든 경우로 넓힘, 폰은 도로 근처만 눌러도 골라져서 늘 숨었음)
         }
         if (!zoomed) return;
         var to = s[6] === "E" ? r.to : r.from;
@@ -1337,7 +1338,7 @@
                 try { koreanLabels(); } catch (e) {}
                 addTraffic();
                 drawShields();
-                try { map.addControl(new LayerControl(), "top-left"); layerClass(); drawEvents(); loadRest(); var z0 = map.getZoom(); map.on("zoomstart", function () { z0 = map.getZoom(); }); map.on("zoom", function (e) { if (((e && e.originalEvent) || Date.now() - userAct < 800) && map.getZoom() > z0) userZoomed = true; restVis(); }); restVis(); } catch (e) {}   // 2026-12-19 돌발상황·휴게소
+                try { map.addControl(new LayerControl(), "top-left"); layerClass(); drawEvents(); loadRest(); var z0 = homeZ = map.getZoom(); map.on("zoomstart", function () { z0 = map.getZoom(); }); map.on("zoom", function (e) { if (((e && e.originalEvent) || Date.now() - userAct < 800) && map.getZoom() > z0) userZoomed = true; restVis(); }); restVis(); } catch (e) {}   // 2026-12-19 돌발상황·휴게소
                 var lastZ = map.getZoom();
                 map.on("zoom", function () { var z = map.getZoom(); shields.forEach(function (m) { m.getElement().style.display = z >= SH_HIDE ? "none" : ""; }); });
                 map.on("zoomend", function () { var z = map.getZoom(); if ((z < 6.6) !== (lastZ < 6.6)) drawShields(); lastZ = z; });
