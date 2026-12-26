@@ -540,7 +540,7 @@
         if (!slow && !onTour && sel !== c[3]) {   // 2026-12-26: 정체 목록·빨간 점도 노선 목록과 같게 — 도로 전체 → 긴 곳 몇 군데를 한 방향으로 → 도로 전체
             var plan = routePlan(c[3], jamKey(c));
             if (plan) {
-                stepTo({ t: "jam", sel: c[3], key: jamKey(c) });
+                stepTo({ t: "route", sel: c[3] });
                 try { if (hs() === 2) history.replaceState({ tm: 2, r: c[3] }, ""); else if (hs() === 1) history.pushState({ tm: 2, r: c[3] }, ""); } catch (e) {}
                 routeRun(c[3], plan);
                 return;
@@ -548,10 +548,8 @@
         }
         var run = slow ? slow.run : jamRun(c), pts0 = lineOfRun(run), s = D.s[run[0]], r = R[s[5]], to = s[6] === "E" ? (r && r.to) : (r && r.from);
         var already = sel === s[5];   // 2026-12-19: 이미 그 도로를 보고 있으면 "도로 전체" 단계 없이 바로 확대
-        var back = onTour === "undo";   // ↺로 되돌아온 것: 기록 안 하고, 차례로 돌지도 않음
-        if (onTour && !back) { if (cv.t === "jam") { cv.key = slow ? slow.key : jamKey(c); cv.slow = !!slow; } }
-        else if (!back && !slow) stepTo({ t: "jam", sel: s[5], key: jamKey(c) });
-        var myTour = tour = back ? null : onTour || (slow ? null : { left: [], end: s[5] });   // 이미 그 도로를 보는 중에 누른 정체: 그곳만 보여 주고 도로 전체로
+        if (!onTour && !slow) stepTo({ t: "jam", sel: s[5] });
+        var myTour = tour = onTour || (slow ? null : { left: [], end: s[5] });   // 이미 그 도로를 보는 중에 누른 정체: 그곳만 보여 주고 도로 전체로
         var b = new maplibregl.LngLatBounds(); pts0.forEach(function (p) { b.extend(p); });
         /* 2026-12-18 19:3x: 말풍선이 정체 구간 선을 가리지 않게 — 구간을 다 보이게 맞춘 뒤, 화면에서 선의 가운데 점을 찾아
            선과 직각 방향(지도 가운데 쪽)으로 말풍선을 띄워요. 위·아래 여백은 말풍선 자리만큼 더 줌 */
@@ -597,7 +595,7 @@
             var pad = narrow() ? { top: 60, bottom: 60, left: 50, right: 50 } : { top: 110, bottom: 110, left: 150, right: 150 };   // 폰(좁은 지도)은 여백 작게
             step(function () { map.fitBounds(b, { padding: pad, maxZoom: 12, duration: 2000, essential: true }); }, 2300, place);
         }
-        if (whole.isEmpty() || already || back) { zoomIn(); return; }
+        if (whole.isEmpty() || already) { zoomIn(); return; }
         step(function () { map.fitBounds(whole, { padding: { top: 50, bottom: 40, left: 40, right: 40 }, maxZoom: 11, duration: 1200, essential: true }); }, 1450,
             function () { setTimeout(function () { if (live()) zoomIn(); }, 900); });
     }
@@ -713,51 +711,37 @@
         box.classList.add("on");
     }
 
-    /* 2026-12-23 19:44: ↺ 되돌리기 — 누를 때마다 바로 앞 화면으로 한 단계씩, 다 되돌리면 맨 처음 전국 화면.
-       cv = 지금 화면이 무엇인지: all(전국) / route(노선 전체) / jam(정체 구간) / free(직접 움직였거나 막대로 확대한 자리)
-       한 단계 = 노선 고르기, 정체 구간 보기(차례로 도는 것 모두 합쳐 1), 막대 칸, 직접 움직이기(1.2초 안에 이어서 움직이면 1).
-       "전체 보기"·폰 뒤로가기로 전국 화면에 오면 기록을 비움 */
-    var steps = [], cv = { t: "all" }, isSolo = false, undoGo = null, GEST_MS = 1200;
-    function stepTo(v) { steps.push(cv); if (steps.length > 40) steps.shift(); cv = v; }
-    function stepsClear() { steps = []; cv = { t: "all" }; }
-    function gestStart(e) {   // 사용자가 직접 끌기·확대를 시작할 때
-        if (!e || !e.originalEvent || !map) return;
-        if (cv.t === "free" && cv.g && Date.now() - cv.at < GEST_MS) return;
-        stepTo({ t: "free", g: 1, sel: sel, solo: isSolo, at: Date.now() });
+    /* ↺ 되돌리기 (2026-12-26 19:10 사용자와 정한 규칙, 12-23의 "바로 앞 화면으로"를 바꿈) — 누를 때마다 한 단계씩 넓은 화면으로:
+       ① 확대했거나 움직인 화면(몇 번 움직였든, 차례 보기가 어디서 멈췄든) → 지금 보던 도로 전체
+       ② 도로 전체 → 바로 전에 본 도로 전체   ③ 처음 본 도로 전체 → 전국 화면. 도로를 안 고르고 확대만 했으면 바로 전국 화면
+       cv = 지금 화면: all(전국) / route(도로 전체 — 차례 보기로 확대 중이면 atSec) / jam(정체 구간) / free(직접 움직였거나 막대로 확대)
+       steps = 앞에서 본 도로 코드들. "전체 보기"·폰 뒤로가기로 전국 화면에 오면 비움 */
+    var steps = [], cv = { t: "all" }, isSolo = false, undoGo = null;
+    function stepTo(v) {
+        if (cv.sel && cv.sel !== v.sel) { steps.push(cv.sel); if (steps.length > 40) steps.shift(); }
+        cv = v;
     }
-    function gestEnd() { if (map && cv.t === "free") { cv.c = map.getCenter(); cv.z = map.getZoom(); cv.at = Date.now(); } }
+    function stepsClear() { steps = []; cv = { t: "all" }; }
+    function gestStart(e) { if (e && e.originalEvent && map && cv.t !== "free") stepTo({ t: "free", sel: sel }); }   // 사용자가 직접 끌기·확대를 시작할 때
     function undo() {
         if (undoGo) return;   // 앞의 되돌리기가 끝나는 중이면 기다림 (아주 빠른 두 번 누르기)
         tour = null;
-        var v = steps.length ? steps.pop() : { t: "all" };
-        if (v.t === "all") steps = [];
-        cv = v;
-        var code = v.t === "all" ? "" : v.sel;
-        if (!code && hs() === 2) { undoGo = v; history.back(); return; }   // 폰 뒤로가기 기록도 같이 한 칸 → onPop에서 이어서
-        undoShow(v);
+        var code = cv.sel && (cv.t !== "route" || atSec) ? cv.sel : "";   // ①
+        while (!code && cv.t === "route" && steps.length) { code = steps.pop(); if (!R[code]) code = ""; }   // ②
+        if (!code || !R[code]) {   // ③
+            stepsClear();
+            if (hs() === 2) { undoGo = cv; history.back(); return; }   // 폰 뒤로가기 기록도 같이 한 칸 → onPop에서 이어서
+            undoShow(); return;
+        }
+        cv = { t: "route", sel: code };
+        try { if (hs() === 2) history.replaceState({ tm: 2, r: code }, ""); else if (hs() === 1) history.pushState({ tm: 2, r: code }, ""); } catch (e) {}
+        select(code, true);
     }
-    function undoShow(v) {
+    function undoShow() {   // 전국 화면
         if (!map) return;
-        if (v.t === "all") {
-            var dl = modal && modal.querySelector(".tm-dlg");
-            if (dl && dl.classList.contains("mini")) { setMini(false); setTimeout(function () { if (modal && cv.t === "all") select("", true); }, 80); return; }   // 폰: 접힌 목록도 처음처럼 펴고 전국 화면
-            select("", true); return;
-        }
-        if (v.sel && !R[v.sel]) { stepsClear(); select("", true); return; }
-        if (v.sel) { try { if (hs() === 2) history.replaceState({ tm: 2, r: v.sel }, ""); else if (hs() === 1) history.pushState({ tm: 2, r: v.sel }, ""); } catch (e) {} }
-        if (v.t === "jam" && v.slow) {
-            var w = null; runsOf(v.sel, 2).forEach(function (x) { if (!w && runKey(x) === v.key) w = x; });
-            if (w) showJam({ run: w, key: v.key }, "undo"); else select(v.sel, true);
-            return;
-        }
-        if (v.t === "jam") {
-            var k = -1; (D.c || []).forEach(function (c, n) { if (k < 0 && jamKey(c) === v.key) k = n; });
-            if (k >= 0 && jamSeg(D.c[k]) >= 0) { showJam(k, "undo"); return; }
-            select(v.sel, true); return;   // 그사이 풀린 정체면 그 노선 전체
-        }
-        if (v.t === "route" || !v.c) { select(v.sel, true); return; }
-        select(v.sel, false, v.solo);
-        map.easeTo({ center: v.c, zoom: v.z, duration: 600 });
+        var dl = modal && modal.querySelector(".tm-dlg");
+        if (dl && dl.classList.contains("mini")) { setMini(false); setTimeout(function () { if (modal && cv.t === "all") select("", true); }, 80); return; }   // 폰: 접힌 목록도 처음처럼 펴고 전국 화면
+        select("", true);
     }
     /* 2026-12-16: 폰 "뒤로가기" — 큰 지도를 열면 기록 한 칸(tm:1), 노선을 고르면 한 칸 더(tm:2).
        뒤로가기: 노선 보던 중이면 전체 보기로, 전체 보기면 큰 지도 닫기 (홈을 떠나지 않아요) */
@@ -777,7 +761,7 @@
     }
     function onPop() {
         if (!modal) return;
-        if (undoGo) { var ug = undoGo; undoGo = null; undoShow(ug); return; }   // ↺ 되돌리기
+        if (undoGo) { undoGo = null; undoShow(); return; }   // ↺ 되돌리기
         if (hs() === 2 && history.state.r && R[history.state.r]) { stepTo({ t: "route", sel: history.state.r }); select(history.state.r, true); return; }   // 앞으로가기
         if (hs() === 1) { stepsClear(); if (sel) select("", true); return; }   // 노선 → 전체 보기
         close(true);                                              // 전체 보기 → 큰 지도 닫기
@@ -1157,6 +1141,7 @@
         }
         if (sel !== code) {
             try { if (hs() === 2) history.replaceState({ tm: 2, r: code }, ""); else if (hs() === 1) history.pushState({ tm: 2, r: code }, ""); } catch (er) {}
+            if (cv.t !== "all") stepTo({ t: "free", sel: code });   // 확대한 채 다른 도로를 누름 → ↺는 이 도로 전체부터
             var uz = userZoomed; select(code, false);
             if (uz) { userZoomed = true; restVis(); }   // 2026-12-26 17:16 확대해 둔 채 도로를 누르면 사고·휴게소 표시는 그대로 (18:47 화면이 그대로인 모든 경우로 넓힘, 폰은 도로 근처만 눌러도 골라져서 늘 숨었음)
         }
@@ -1209,7 +1194,7 @@
     function flash(i) {   // 노선 막대 칸을 누르면 그 구간으로 이동
         var s = D.s[i]; if (!s || !map) return;
         var b = new maplibregl.LngLatBounds(); lineOf(s).forEach(function (p) { b.extend(p); });
-        stepTo({ t: "free", sel: sel, solo: isSolo });   // 움직임이 끝나면 gestEnd가 자리를 적음
+        stepTo({ t: "free", sel: sel });
         map.fitBounds(b, { padding: 80, maxZoom: 13, duration: 600 });
     }
 
@@ -1329,7 +1314,7 @@
             });
             map.on("mousemove", function (e) { if (onIcon(e)) return; if (!isPhone() && map.getLayer("trf-line") && window.matchMedia && window.matchMedia("(hover: hover)").matches) hoverSeen(roadAt(e.point)); });
             ["zoomstart", "dragstart"].forEach(function (ev) { map.on(ev, function (e) { if (e && e.originalEvent && isPhone()) setMini(true); }); });
-            map.on("movestart", gestStart); map.on("moveend", gestEnd);   // ↺ 되돌리기용
+            map.on("movestart", gestStart);   // ↺ 되돌리기용
             map.on("moveend", function () { if (modal && modal.querySelector(".tm-dlg.mini")) drawMini(); });
             /* 2026-12-24 16:5x: "load"(바탕 그림을 모두 받은 때)는 바탕 서버가 느리거나 지도가 계속 움직이면 안 와서 도로가 안 그려졌음
                → 지도 설계도(style)만 오면 바로 도로를 그림. 그 전에 누른 도로는 기억했다가(waitGo) 그린 뒤 이어서 보여 줌 */
