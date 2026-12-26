@@ -217,3 +217,23 @@ button { font: inherit; }
     html[lang] .yt-tabs { gap: 8px 10px; }
     .yt-tab { padding: 8px 5px; font-size: .9rem; gap: 5px; }
 }
+
+/* 2026-12-26 13:23 사용자: 탭 높이를 낮게 (시안 2, 37 → 25px). PC만, 폰은 손가락으로 눌러야 해서 그대로.
+   위 막대가 43px 낮아져서 재생 화면은 그만큼 크게 (252 → 209px) */
+@media (min-width: 601px) {
+    .yt-tab { height: 25px; line-height: 25px; padding-top: 0; padding-bottom: 0; }
+    html[lang] .yt-tabs { row-gap: 6px; padding-bottom: 10px; }
+}
+@media (min-width: 1000px) {
+    .yt-stage { width: min(100%, calc((100vh - 209px) * 16 / 9)); }
+}
+
+/* 2026-12-26 13:23 사용자: 순위 숫자 바탕은 홈 맨 위 고정 줄(WowEzBox.com)과 같은 반투명 흰색, 숫자는 진한 빨강.
+   어두운 그림 위에서도 읽히게 숫자 둘레에 얇은 흰 테. 폰 2위부터는 그림 옆 숫자라 색만 바뀜 */
+.yt-rank, .yt-item:nth-child(-n+3) .yt-rank { color: #b00010; }
+@media (min-width: 601px) {
+    .yt-rank { color: #b00010 !important; background: rgba(255, 255, 255, 0.35); text-shadow: -1px 0 1px #fff, 1px 0 1px #fff, 0 -1px 1px #fff, 0 1px 1px #fff, 0 0 3px #fff; }
+}
+@media (max-width: 600px) {
+    .yt-item:first-child .yt-rank { color: #b00010; background: rgba(255, 255, 255, 0.35); text-shadow: -1px 0 1px #fff, 1px 0 1px #fff, 0 -1px 1px #fff, 0 1px 1px #fff, 0 0 3px #fff; }
+}
