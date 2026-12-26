@@ -705,7 +705,7 @@
         var icf = ["in", "|" + (sel || "none") + "|", ["get", "c"]];
         if (map.getLayer("ic-sel-dot")) { map.setFilter("ic-sel-dot", icf); map.setFilter("ic-sel-label", icf); }
         pins.forEach(function (p) { p.remove(); }); pins = [];
-        if (!sel) { if (fit) fitAll(); return; }
+        if (!sel) { if (fit) { fitAll(); foldSoon(FOLD_BACK); } return; }
         var r = R[sel], b = new maplibregl.LngLatBounds();
         r.segs.forEach(function (i) { lineOf(D.s[i]).forEach(function (p) { b.extend(p); }); });
         if (fit && !b.isEmpty()) map.fitBounds(b, { padding: { top: 50, bottom: 40, left: 40, right: 40 }, maxZoom: 11, duration: fit > 1 ? fit : 700 });
@@ -731,17 +731,22 @@
         if (on) drawMini(); else if (sel) sideTop();
         requestAnimationFrame(function () { if (map) map.resize(); });
     }
-    /* 2026-12-26 15:30 사용자: 폰에서 큰 지도를 열면 아래 노선 목록을 2초(FOLD_MS)만 보여 주고 저절로 접어 전국 지도가 크게 보이게.
-       그 2초 안에 목록을 만지거나 도로를 고르면 접지 않음 (고르는 중이라) */
-    var FOLD_MS = 2000;
-    function autoFold() {
+    /* 폰: 전국 화면에서 아래 노선 목록을 저절로 접어 지도가 크게 보이게
+       2026-12-26 15:30 사용자: 큰 지도를 열면 2초(FOLD_OPEN) 뒤
+       16:01 사용자: 도로를 보다가 전체 보기로 돌아와도 3초(FOLD_BACK) 뒤. 그 전이라도 지도 아무 곳(바다 포함)을 누르면 바로 (foldNow)
+       목록을 만지면 고르는 중이라 저절로 접지 않음. "목록 ▲"로 직접 펼친 것도 저절로는 안 접음 */
+    var FOLD_OPEN = 2000, FOLD_BACK = 3000, foldT = null;
+    function foldSoon(ms) {
+        clearTimeout(foldT);
         if (!isPhone() || !modal) return;
-        var m = modal, sd = m.querySelector(".tm-side"), t = setTimeout(function () {
-            if (modal !== m || !map || sel || tour || cv.t !== "all" || m.querySelector(".tm-dlg.mini")) return;
-            setMini(true);
-            requestAnimationFrame(function () { requestAnimationFrame(function () { if (modal === m && !sel && cv.t === "all") fitAll(); }); });   // 넓어진 자리에 전국을 다시 맞춤
-        }, FOLD_MS);
-        if (sd) sd.addEventListener("pointerdown", function () { clearTimeout(t); }, { capture: true, once: true, passive: true });
+        var m = modal;
+        foldT = setTimeout(function () { if (modal === m && !tour && cv.t === "all") foldNow(true); }, ms);
+    }
+    function foldNow(refit) {   // 고른 도로가 없고 목록이 펴져 있을 때만. refit: 넓어진 자리에 전국을 다시 맞춤
+        clearTimeout(foldT);
+        if (!isPhone() || !modal || !map || sel || modal.querySelector(".tm-dlg.mini")) return;
+        setMini(true); map.resize();
+        if (refit && cv.t === "all") fitAll();   // 사용자가 움직여 둔 지도는 그 자리 그대로
     }
     function centerRoute() {   // 고른 노선이 없으면 지도 가운데에 가장 가까운 고속도로
         if (!map || !map.getLayer("trf-line")) return "";
@@ -770,7 +775,7 @@
             if (!sel && z < 6.6 && MAJOR.indexOf(code) < 0) return;   // 전국 화면에선 주요 노선만
             var el = document.createElement("div"); el.className = "tm-shm"; el.innerHTML = shieldHTML(code);
             el.title = R[code] ? R[code].name : code;
-            el.addEventListener("click", function (ev) { ev.stopPropagation(); if (sel !== code) pickRoute(code); });
+            el.addEventListener("click", function (ev) { ev.stopPropagation(); if (byTouch) foldNow(false); if (sel !== code) pickRoute(code); });
             shields.push(new maplibregl.Marker({ element: el }).setLngLat([r[code][1], r[code][2]]).addTo(map));
         });
         shields.forEach(function (m) { m.getElement().style.display = z >= SH_HIDE ? "none" : ""; });   // 확대하면 숨김 (IC 이름이 대신), 다시 축소하면 보임
@@ -975,33 +980,72 @@
             paint: { "text-color": "#b4231d", "text-halo-color": "#ffffff", "text-halo-width": 2 } });
         map.on("mouseenter", "jam-dot", function () { map.getCanvas().style.cursor = "pointer"; });
         map.on("mouseleave", "jam-dot", function () { map.getCanvas().style.cursor = ""; });
-        map.on("click", "jam-dot", function (e) { if (onIcon(e)) return; var f = e.features && e.features[0]; if (f) { e.preventDefault(); showJam(+f.properties.k); } });
+        map.on("click", "jam-dot", function (e) { if (byTouch || onIcon(e)) return; var f = e.features && e.features[0]; if (f) { e.preventDefault(); showJam(+f.properties.k); } });
         map.on("mouseenter", "trf-line", function () { map.getCanvas().style.cursor = "pointer"; });
-        map.on("mouseleave", "trf-line", function () { map.getCanvas().style.cursor = ""; if (hoverPop) hoverPop.remove(); });
-        if (window.matchMedia && window.matchMedia("(hover: hover)").matches) {
-            var hoverPop = new maplibregl.Popup({ closeButton: false, closeOnClick: false, offset: 10, className: "tm-hover", maxWidth: "260px" });
-            map.on("mousemove", "trf-line", function (e) {
-                if (onIcon(e)) { hoverPop.remove(); return; }   // 21:2x 아이콘 위에선 도로 안내 안 띄움
-                if (!sel || (popup && popup.isOpen())) { hoverPop.remove(); return; }   // 2026-12-26 14:59 사용자: 전체 보기에선 마우스 말풍선이 클릭을 방해 → 안 띄움. 누른 뒤 뜬 말풍선이 열려 있을 때도 (겹쳐서 덮지 않게)
-                var f = e.features && e.features[0]; if (!f) return;
-                var s = D.s[f.properties.i], r = R[s[5]];
-                hoverPop.setLngLat(e.lngLat).setHTML('<div class="tm-pop"><b>' + esc(r ? r.name : s[5]) + "</b> " + esc((nameA(s) || "?") + " → " + (nameB(s) || "?")) +
-                    ' <span style="color:' + COLOR[s[4]] + ';font-weight:800">● ' + GRADE[s[4]] + "</span>" +
-                    (s[5] !== sel ? '<small class="tm-dbl">더블클릭: 이 노선 보기</small>' : "") + "</div>").addTo(map);
-            });
-        }
+        map.on("mouseleave", "trf-line", function () { map.getCanvas().style.cursor = ""; });
+        /* 2026-12-26 15:54 사용자: 도로를 누르자마자(마우스를 올려도) 뜨던 "● 원활" 같은 말풍선은 폰·PC 모두 없앰.
+           15:56 → 지도를 확대했을 때 구간을 누르면 그때만 뜸 (roadPick). 정체·서행을 차례로 볼 때의 말풍선은 그대로 */
         map.on("click", "trf-line", function (e) {
-            if (e.defaultPrevented || onIcon(e)) return;   // 빨간 점·휴게소·돌발 아이콘을 누른 경우
-            var f = e.features && e.features[0]; if (!f) return;
-            var s = D.s[f.properties.i], r = R[s[5]];
-            var a = nameA(s) || "?", b = nameB(s) || "?";
-            var to = s[6] === "E" ? (r && r.to) : (r && r.from);
-            if (sel !== s[5]) { try { if (hs() === 2) history.replaceState({ tm: 2, r: s[5] }, ""); else if (hs() === 1) history.pushState({ tm: 2, r: s[5] }, ""); } catch (er) {} select(s[5], false); }   // 먼저 (select가 말풍선을 닫아서)
-            if (popup) popup.remove();
-            popup = new maplibregl.Popup({ closeButton: true, maxWidth: "260px" }).setLngLat(e.lngLat)
-                .setHTML('<div class="tm-pop"><b>' + esc(r ? r.name : s[5]) + "</b><br>" + (to ? esc(to) + " 방향 · " : "") + esc(a) + " → " + esc(b) +
-                    '<br><span style="color:' + COLOR[s[4]] + ';font-weight:800">● ' + GRADE[s[4]] + "</span></div>").addTo(map);
+            if (byTouch || e.defaultPrevented || onIcon(e)) return;   // 손가락은 아래 tapMap에서. 빨간 점·휴게소·돌발 아이콘을 누른 경우도 뺌
+            var f = e.features && e.features[0]; if (f) roadPick(f, e.lngLat);
         });
+        map.on("click", tapMap);
+    }
+    /* 지도 위 도로를 눌렀을 때: 화면은 그대로 두고 그 도로만 진하게. 확대한 상태면 누른 구간의 원활·서행·정체도 말풍선으로.
+       확대한 상태 = 배율 SEC_ZOOM(IC 이름이 보이는 배율) 이상이고, 도로 전체를 맞춰 보여 주는 화면(cv "route")이 아닐 때 — 짧은 도로는 전체 화면도 배율이 커서 */
+    var SEC_ZOOM = 8.5;
+    function roadPick(f, at) {
+        var s = D.s[f.properties.i], code = f.properties.c, r = R[code];
+        if (popup) { popup.remove(); popup = null; }
+        if (!s || !r) return;
+        if (sel !== code) {
+            try { if (hs() === 2) history.replaceState({ tm: 2, r: code }, ""); else if (hs() === 1) history.pushState({ tm: 2, r: code }, ""); } catch (er) {}
+            select(code, false);
+        }
+        if (map.getZoom() < SEC_ZOOM || cv.t === "route") return;
+        var to = s[6] === "E" ? r.to : r.from;
+        popup = new maplibregl.Popup({ closeButton: true, maxWidth: narrow() ? "220px" : "260px", focusAfterOpen: false }).setLngLat(at)
+            .setHTML('<div class="tm-pop"><b>' + esc(r.name) + "</b><br>" + (to ? esc(to) + " 방향 · " : "") + esc(nameA(s) || "?") + " → " + esc(nameB(s) || "?") +
+                '<br><span style="color:' + COLOR[s[4]] + ';font-weight:800">● ' + GRADE[s[4]] + "</span></div>").addTo(map);
+    }
+    /* 2026-12-26 15:54 사용자: 폰에서 도로가 잘 안 눌리고 주변이 확대만 됨 →
+       손가락은 도로에서 TAP_ROAD(24px, 약 4mm) 안이면 가장 가까운 도로를 고름. 두 번 톡 = 확대는 도로에서 그보다 먼 빈 곳에서만.
+       손가락이 조금(TAP_SLOP px) 밀려도 끌기가 아니라 누르기로 봄 */
+    var TAP_ROAD = 24, TAP_JAM = 12, TAP_SLOP = 10, byTouch = false, lastTap = null;
+    function near(pt, layer, px) {   // 손가락 둘레 px 안에서 가장 가까운 것
+        if (!map.getLayer(layer)) return null;
+        var best = null, bd = px;
+        map.queryRenderedFeatures([[pt.x - px, pt.y - px], [pt.x + px, pt.y + px]], { layers: [layer] }).forEach(function (f) {
+            if (layer === "trf-line" && isSolo && f.properties.c !== sel) return;   // 숨겨 둔 도로는 안 고름
+            var g = f.geometry, L = g.type === "Point" ? [[g.coordinates]] : g.type === "LineString" ? [g.coordinates] : g.coordinates;
+            L.forEach(function (ln) {
+                var a = null;
+                ln.forEach(function (q) {
+                    var b = map.project(q), d;
+                    if (!a) d = Math.hypot(pt.x - b.x, pt.y - b.y);
+                    else {
+                        var vx = b.x - a.x, vy = b.y - a.y, n = vx * vx + vy * vy, t = n ? Math.max(0, Math.min(1, ((pt.x - a.x) * vx + (pt.y - a.y) * vy) / n)) : 0;
+                        d = Math.hypot(pt.x - a.x - vx * t, pt.y - a.y - vy * t);
+                    }
+                    if (d <= bd) { bd = d; best = f; }
+                    a = b;
+                });
+            });
+        });
+        return best;
+    }
+    function tapMap(e) {
+        if (!byTouch || onIcon(e)) return;
+        var j = near(e.point, "jam-dot", TAP_JAM);
+        if (j) { lastTap = null; foldNow(false); showJam(+j.properties.k); return; }
+        var f = near(e.point, "trf-line", TAP_ROAD);
+        if (f) { lastTap = null; foldNow(true); roadPick(f, e.lngLat); return; }
+        foldNow(true);
+        var now = Date.now(), p = e.point;   // 빈 곳: 두 번 톡 = 확대
+        if (lastTap && now - lastTap.t < 400 && Math.hypot(p.x - lastTap.x, p.y - lastTap.y) < 40) {
+            lastTap = null;
+            map.easeTo({ zoom: map.getZoom() + 1, around: e.lngLat, duration: 300 }, { originalEvent: e.originalEvent });
+        } else lastTap = { t: now, x: p.x, y: p.y };
     }
 
     function flash(i) {   // 노선 막대 칸을 누르면 그 구간으로 이동
@@ -1094,17 +1138,20 @@
             if (!modal) return;
             var box = modal.querySelector(".tm-map");
             map = new maplibregl.Map({ container: box, style: STYLE, bounds: [[125.9, 34.3], [129.65, 38.45]], fitBoundsOptions: { padding: 20 },
-                minZoom: 5, maxZoom: 16, maxBounds: [[122, 32], [133, 40]], attributionControl: { compact: true }, dragRotate: false, pitchWithRotate: false });
+                minZoom: 5, maxZoom: 16, maxBounds: [[122, 32], [133, 40]], attributionControl: { compact: true }, clickTolerance: window.matchMedia && window.matchMedia("(pointer: coarse)").matches ? TAP_SLOP : 3, dragRotate: false, pitchWithRotate: false });
             map.touchZoomRotate.disableRotation();
             map.addControl(new maplibregl.NavigationControl({ showCompass: false }), "top-right");
             map.addControl(new HomeControl(), "top-right");   // 2026-12-17: 확대·축소 버튼 바로 아래 "⌂ 처음 위치"
             box.addEventListener("mouseleave", function () { hvNow = ""; hoverBar(""); });
             box.addEventListener("mousemove", function () { hvNow = ""; }, true);   // 도로 이름 막대·버튼 위로 가면 비움 (도로 위면 바로 아래 map mousemove가 다시 적음)
             var pcDbl = !isPhone() && !!(window.matchMedia && window.matchMedia("(hover: hover)").matches);
-            if (pcDbl) map.doubleClickZoom.disable();   // PC는 더블클릭을 직접 처리 (MapLibre 기본 확대가 먼저 일어나서)
+            map.doubleClickZoom.disable();   // 더블클릭(PC)·두 번 톡(폰, tapMap)을 직접 처리 (MapLibre 기본 확대가 먼저 일어나서)
+            byTouch = false; lastTap = null;
+            modal.querySelector(".tm-side").addEventListener("pointerdown", function () { clearTimeout(foldT); }, { capture: true, passive: true });   // 목록을 만지면 저절로 접기 취소
+            box.addEventListener("pointerdown", function (e) { byTouch = e.pointerType === "touch"; }, { capture: true, passive: true });
             /* 2026-12-17 18:5x: 도로 위(둘레 7px) 더블클릭 = 그 노선으로 (확대 안 함), 빈 곳 더블클릭 = 확대 (그대로) */
             map.on("dblclick", function (e) {
-                if (!pcDbl) return;   // 폰은 그대로(두 번 톡 = 확대)
+                if (!pcDbl || byTouch) return;   // 손가락 두 번 톡은 tapMap에서
                 if (onIcon(e)) { e.preventDefault(); return; }   // 21:2x 아이콘 위 더블클릭은 무시
                 var c = map.getLayer("trf-line") ? roadAt(e.point) : "";
                 if (!c || !R[c]) {   // 빈 곳: 기본 더블클릭 확대와 같게 (Shift면 축소)
@@ -1132,7 +1179,7 @@
                 map.on("zoom", function () { var z = map.getZoom(); shields.forEach(function (m) { m.getElement().style.display = z >= SH_HIDE ? "none" : ""; }); });
                 map.on("zoomend", function () { var z = map.getZoom(); if ((z < 6.6) !== (lastZ < 6.6)) drawShields(); lastZ = z; });
                 var go = waitGo; waitGo = null;
-                if (go) go(); else if (opts.select) pickRoute(opts.select); else if (sel) select(sel, true); else autoFold();
+                if (go) go(); else if (opts.select) pickRoute(opts.select); else if (sel) select(sel, true); else foldSoon(FOLD_OPEN);
             });
             window.__tm = { map: map, select: select, routes: R };   // 시험용
         });
