@@ -180,6 +180,27 @@ window.T = window.T || function (ko) { return ko; };   /* lang.js가 없어도 �
         { label: "세인트루이스", en: "St. Louis", lat: 38.6270, lon: -90.1994, aliases: ["saintlouis", "stlouis"] },
         { label: "호놀룰루", en: "Honolulu", lat: 21.3069, lon: -157.8583, aliases: ["하와이", "hawaii"] },
         { label: "앵커리지", en: "Anchorage", lat: 61.2181, lon: -149.9003, aliases: ["알래스카"] },
+        /* 2026-12-26 19:34 사용자: 캐나다 대도시 20곳 (큰 순서). ca: true = 처음부터 섭씨·km/h. 토론토는 그 밖의 나라에서 옮김 */
+        { label: "토론토", en: "Toronto", lat: 43.6532, lon: -79.3832, ca: true },
+        { label: "몬트리올", en: "Montreal", lat: 45.5088, lon: -73.5878, ca: true, aliases: ["montréal"] },
+        { label: "밴쿠버", en: "Vancouver", lat: 49.2497, lon: -123.1193, ca: true, aliases: ["벤쿠버"] },
+        { label: "캘거리", en: "Calgary", lat: 51.0501, lon: -114.0853, ca: true },
+        { label: "에드먼턴", en: "Edmonton", lat: 53.5501, lon: -113.4687, ca: true, aliases: ["에드먼튼"] },
+        { label: "오타와", en: "Ottawa", lat: 45.4112, lon: -75.6981, ca: true },
+        { label: "위니펙", en: "Winnipeg", lat: 49.8844, lon: -97.1470, ca: true, aliases: ["위니팩"] },
+        { label: "미시소가", en: "Mississauga", lat: 43.5789, lon: -79.6583, ca: true, aliases: ["미시사가"] },
+        { label: "브램턴", en: "Brampton", lat: 43.6834, lon: -79.7663, ca: true, aliases: ["브램튼"] },
+        { label: "퀘벡시티", en: "Quebec City", lat: 46.8123, lon: -71.2145, ca: true, aliases: ["quebec", "québec", "퀘벡"] },
+        { label: "해밀턴", en: "Hamilton", lat: 43.2501, lon: -79.8496, ca: true, aliases: ["해밀튼"] },
+        { label: "서리", en: "Surrey, BC", lat: 49.1063, lon: -122.8251, ca: true, aliases: ["surrey"] },
+        { label: "핼리팩스", en: "Halifax", lat: 44.6427, lon: -63.5769, ca: true, aliases: ["할리팩스"] },
+        { label: "런던(캐나다)", en: "London, ON", lat: 42.9834, lon: -81.2330, ca: true, aliases: ["londonontario", "londonon"] },
+        { label: "키치너", en: "Kitchener", lat: 43.4254, lon: -80.5112, ca: true },
+        { label: "윈저", en: "Windsor, ON", lat: 42.3001, lon: -83.0165, ca: true, aliases: ["windsor"] },
+        { label: "빅토리아", en: "Victoria, BC", lat: 48.4359, lon: -123.3516, ca: true, aliases: ["victoria"] },
+        { label: "새스커툰", en: "Saskatoon", lat: 52.1324, lon: -106.6689, ca: true, aliases: ["사스카툰"] },
+        { label: "리자이나", en: "Regina", lat: 50.4501, lon: -104.6178, ca: true, aliases: ["레지나"] },
+        { label: "세인트존스", en: "St. John's", lat: 47.5649, lon: -52.7093, ca: true, aliases: ["stjohns", "saintjohns"] },
         /* 2026-12-26 01:57 사용자: 영국 대도시 24곳 (인구 25만쯤 이상, 런던 먼저 그다음 큰 순서). uk: true = 처음부터 섭씨·mph */
         { label: "런던", en: "London", lat: 51.5074, lon: -0.1278, uk: true },
         { label: "버밍엄", en: "Birmingham", lat: 52.4814, lon: -1.8998, uk: true, aliases: ["버밍햄"] },
@@ -217,7 +238,6 @@ window.T = window.T || function (ko) { return ko; };   /* lang.js가 없어도 �
         { label: "하노이", en: "Hanoi", lat: 21.0278, lon: 105.8342 },
         { label: "상하이", en: "Shanghai", lat: 31.2304, lon: 121.4737 },
         { label: "베이징", en: "Beijing", lat: 39.9042, lon: 116.4074 },
-        { label: "토론토", en: "Toronto", lat: 43.6532, lon: -79.3832 },
         { label: "상파울루", en: "São Paulo", lat: -23.5505, lon: -46.6333, aliases: ["saopaulo", "상파울로"] },
         { label: "부에노스아이레스", en: "Buenos Aires", lat: -34.6037, lon: -58.3816 },
         { label: "시드니", en: "Sydney", lat: -33.8688, lon: 151.2093 },
@@ -255,22 +275,27 @@ window.T = window.T || function (ko) { return ko; };   /* lang.js가 없어도 �
     /* ===== 온도 단위 (2026-12-26, 영어 홈만) =====
        영어 홈은 처음부터 화씨(°F)·mph, 오른쪽 위 "°F °C" 단추로 섭씨(°C)·m/s 로 바꿈. 고른 단위는 기기에 기억.
        영국 도시(uk: true)만 처음부터 섭씨(°C)·mph (12-26 02:01). 고른 단위는 영국과 다른 도시를 따로 기억하고, 영국은 바람이 늘 mph.
+       캐나다 도시(ca: true)는 처음부터 섭씨(°C)·km/h (19:34), 단위도 따로 기억. °F로 바꾸면 mph.
        받아 오는 자료와 저장해 두는 자료는 늘 섭씨·m/s 이고, 보여 줄 때만 바꿔요. 한국어 홈은 늘 섭씨. */
-    var useF = !!window.SITE_EN, inUK = false, lastShown = null, paintUnit = null;
+    var useF = !!window.SITE_EN, inUK = false, inCA = false, lastShown = null, paintUnit = null;
     function isUK(place) {   // 목록의 영국 도시, 검색·현재 위치로 찾은 영국 도시, 예전에 저장된 "Oxford, England" 같은 이름
         return !!place && (place.uk === true || /, (England|Scotland|Wales|Northern Ireland)$/.test(place.label || ""));
     }
-    function unitKey() { return inUK ? "weatherUnitUK.v1" : "weatherUnit.v1"; }
+    function isCA(place) {   // 목록의 캐나다 도시(예전에 저장된 토론토도), 검색·현재 위치로 찾은 캐나다 도시, 저장된 "Banff, Alberta" 같은 이름
+        return !!place && !isUK(place) && (place.ca === true || WORLD.some(function (p) { return p.ca && p.label === place.label; }) ||
+            /, (Ontario|Quebec|Québec|British Columbia|Alberta|Manitoba|Saskatchewan|Nova Scotia|New Brunswick|Prince Edward Island|Newfoundland and Labrador|Yukon|Northwest Territories|Nunavut)$/.test(place.label || ""));
+    }
+    function unitKey() { return inUK ? "weatherUnitUK.v1" : inCA ? "weatherUnitCA.v1" : "weatherUnit.v1"; }
     function setUnitFor(place) {   // 보여 줄 도시에 맞는 단위 고르기
         if (!window.SITE_EN) return;
-        inUK = isUK(place);
+        inUK = isUK(place); inCA = isCA(place);
         var saved = null;
         try { saved = localStorage.getItem(unitKey()); } catch (e) { /* 무시 */ }
-        useF = saved === "F" || saved === "C" ? saved === "F" : !inUK;
+        useF = saved === "F" || saved === "C" ? saved === "F" : !inUK && !inCA;
         if (paintUnit) paintUnit();
     }
     function deg(c) { return Math.round(useF ? c * 9 / 5 + 32 : c) + "°"; }
-    function windText(ms) { return useF || inUK ? Math.round(ms * 2.23694) + " mph" : Number(ms).toFixed(1) + "m/s"; }
+    function windText(ms) { return useF || inUK ? Math.round(ms * 2.23694) + " mph" : inCA ? Math.round(ms * 3.6) + " km/h" : Number(ms).toFixed(1) + "m/s"; }
     function makeUnitBtn() {
         var st = document.createElement("style");
         st.textContent =
@@ -1074,7 +1099,7 @@ window.T = window.T || function (ko) { return ko; };   /* lang.js가 없어도 �
         return fetch(url)
             .then(function (res) { if (!res.ok) throw new Error("HTTP " + res.status); return res.json(); })
             .then(function (d) {
-                place.uk = d.countryCode === "GB";
+                place.uk = d.countryCode === "GB"; place.ca = d.countryCode === "CA";
                 var name = d.city || d.locality || d.principalSubdivision || "";
                 if (d.city && d.locality && d.locality !== d.city) name = d.city + " " + d.locality;
                 return name ? "📍 " + name : "📍 " + LOC_LABEL;
@@ -1098,7 +1123,7 @@ window.T = window.T || function (ko) { return ko; };   /* lang.js가 없어도 �
             var lat = Math.round(pos.coords.latitude * 10000) / 10000;
             var lon = Math.round(pos.coords.longitude * 10000) / 10000;
             var place = { label: "📍 " + LOC_LABEL, lat: lat, lon: lon, auto: true };
-            if (currentPlace && currentPlace.auto && samePlace(currentPlace, place)) { place.label = currentPlace.label; place.uk = currentPlace.uk; }   // 같은 동네면 이름 그대로
+            if (currentPlace && currentPlace.auto && samePlace(currentPlace, place)) { place.label = currentPlace.label; place.uk = currentPlace.uk; place.ca = currentPlace.ca; }   // 같은 동네면 이름 그대로
             inputEl.value = "";
             savePlace(place);
             loadWeather(place);
@@ -1108,7 +1133,7 @@ window.T = window.T || function (ko) { return ko; };   /* lang.js가 없어도 �
                 placeEl.textContent = name;
                 loadWarn(place);   // 이름을 알아야 어느 도시인지 알 수 있으니, 이때 특보를 받아요 (showWarn만 하면 받은 적이 없을 때 안 보임)
                 savePlace(place);
-                if (window.SITE_EN && lastShown && inUK !== isUK(place)) { setUnitFor(place); showNumbers(lastShown.current, lastShown.hourly); }   // 영국인지 이제 알았으면 단위만 고쳐요
+                if (window.SITE_EN && lastShown && (inUK !== isUK(place) || inCA !== isCA(place))) { setUnitFor(place); showNumbers(lastShown.current, lastShown.hourly); }   // 영국·캐나다인지 이제 알았으면 단위만 고쳐요
             });
         }, function (err) {
             if (locBtn) locBtn.classList.remove("busy");
@@ -1164,6 +1189,7 @@ window.T = window.T || function (ko) { return ko; };   /* lang.js가 없어도 �
                 var label = r.name + (r.admin1 && r.admin1 !== r.name ? ", " + r.admin1 : "");
                 var place = { label: label, lat: r.latitude, lon: r.longitude };
                 if (r.country_code === "GB") place.uk = true;
+                if (r.country_code === "CA") place.ca = true;
 
                 savePlace(place);
                 loadWeather(place);
