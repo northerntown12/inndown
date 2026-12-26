@@ -444,8 +444,19 @@
         var w = Math.min(big ? 1040 : yt ? 1320 : wide ? 1200 : 900, screen.availWidth - 40), h = Math.min(yt ? 980 : big ? 900 : 860, screen.availHeight - 60);
         var x = Math.max(0, (screen.availWidth - w) / 2), y = Math.max(0, (screen.availHeight - h) / 2);
         var name = big ? "omokGame" : page.indexOf("game2048") === 0 ? "g2048Game" : page.replace(/[^a-z]/gi, "") + "Game";
-        var win = window.open(page, name, "width=" + w + ",height=" + h + ",left=" + x + ",top=" + y + ",resizable=yes,scrollbars=yes");
-        if (win) win.focus(); else window.open(page, "_blank");
+        /* 2026-12-26 22:5x: 전에 연 같은 게임 창이 홈 뒤에 남아 있으면, 그 창이 뒤에서 새로 열리던 문제
+           → 남아 있던 창은 닫고 새 창으로 열어서 늘 홈 앞에 뜨게 */
+        var feat = "width=" + w + ",height=" + h + ",left=" + x + ",top=" + y + ",resizable=yes,scrollbars=yes";
+        var win = window.open("", name, feat), old = false;
+        try { old = !!win && win.location.href !== "about:blank"; } catch (err) { old = true; }
+        if (old) {
+            try { win.name = ""; } catch (err) {}
+            win.close();
+            win = window.open(page, name, feat);
+        } else if (win) win.location.replace(new URL(page, location.href).href);
+        if (!win) { window.open(page, "_blank"); return; }
+        win.focus();
+        setTimeout(function () { try { win.focus(); } catch (err) {} }, 200);
     });
     </script>
     <!-- 2026-11-18: 생활 도구는 모두 따로 새 창으로 ("생활 도구" 막대·펼친 칸·전체 도구, 폰 생활 도구 카드, 단위 환산 "크게 보기")

@@ -934,3 +934,7 @@ body.info-page.pg-contact { --accent: #f07a52; --accent-soft: #ffe3d8; }
 .info-bar .ib-game .ib-pop8 { top: 700%; background: linear-gradient(90deg, #c69560, #f4e1bd); color: #3b2410; }
 .info-bar .ib-game:hover .ib-pop8,
 .info-bar .ib-game:is(:focus-visible, :has(:focus-visible)) .ib-pop8 { transition-delay: 0.84s; clip-path: inset(-4px 0 0 -4px round 5px); }
+
+/* 2026-12-26 22:5x: 게임 세부 막대 길이를 2/3로 줄이고, 글씨를 막대 한가운데에 (아이콘은 글씨 오른쪽 그대로.
+   왼쪽 여백 25px = 아이콘 18 + 틈 7 → 아이콘 때문에 글씨가 왼쪽으로 밀리지 않게) */
+.info-bar .ib-game .ib-pop { width: 66.667%; padding-left: 25px; letter-spacing: 0.02em; white-space: nowrap; }
