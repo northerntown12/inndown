@@ -138,7 +138,7 @@
             var items = (d.items || []).slice(0, cat === "picks" || SHOW50.indexOf(cat) >= 0 ? 50 : SHOW);
             if (!items.length) { listEl.appendChild(el("li", "yt-msg", cat === "picks" ? T("영상을 고르고 있어요. 곧 채워질 거예요!", "Our picks are on the way — check back soon!") : T("지금은 보여 드릴 영상이 없어요.", "Nothing to show right now."))); return; }
             items.forEach(function (v, i) { listEl.appendChild(row(v, i)); });
-            firstSoon(); restSoon();
+            firstSoon();
         }, function () {
             if (cur !== cat) return;
             listEl.innerHTML = "";
@@ -181,8 +181,7 @@
 
     /* ===== 그림 자리 미리보기 (2026-12-27 사용자: 유튜브처럼, 처음엔 음소거) =====
        - PC: 그림이나 제목에 마우스를 0.7초 올리면 그 자리에서 소리 없이 재생, 떼면 다시 그림
-       - PC에서 페이지를 열거나 분야를 바꾸면 1위가 저절로 재생
-       - 폰: 화면을 내리다 멈추면 가운데 영상이 소리 없이 재생
+       - PC·폰 모두 페이지를 열거나 분야를 바꾸면 1위만 저절로 재생. 폰은 나머지 순위는 저절로 재생하지 않음(누르면 크게)
        - 스피커 단추를 누르면 소리가 나고, 다음 미리보기에도 이어짐 (페이지를 새로 열면 다시 음소거)
        - 유튜브 규칙: 플레이어 위에 아무것도 얹지 않기 → 스피커·크게 단추는 그림 바로 아래 오른쪽, 재생 중엔 시간 표시도 숨김.
          200×200 이상일 때만, 절반 넘게 보일 때만, 한 번에 하나만 (위쪽 큰 화면이 열려 있으면 안 함) */
@@ -264,32 +263,17 @@
         li.addEventListener("mouseenter", function () { clearTimeout(pvT); pvT = setTimeout(function () { startPreview(li); }, HOVER_MS); });
         li.addEventListener("mouseleave", function () { clearTimeout(pvT); if (pv && pv.li === li) endPreview(); });
     }
-    /* 폰: 멈춘 화면에서 가운데에 가장 가까운 영상 */
-    function pickMiddle() {
-        if (FINE || !stage.hidden) return;
-        var mid = window.innerHeight * 0.45, best = null, bd = 1e9;
-        [].forEach.call(listEl.querySelectorAll(".yt-item"), function (li) {
-            var th = li.querySelector(".yt-thumb"), r = th.getBoundingClientRect();
-            if (r.bottom < 0 || r.top > window.innerHeight || !canPreview(li)) return;
-            var d = Math.abs((r.top + r.bottom) / 2 - mid);
-            if (d < bd) { bd = d; best = li; }
-        });
-        if (best) startPreview(best);
-    }
-    /* PC: 페이지를 열거나 분야를 바꾸면 1위가 소리 없이 저절로 재생 (12-27 00:14 사용자). 다른 영상에 마우스를 올리면 그 영상으로 바뀜 */
+    /* PC·폰: 페이지를 열거나 분야를 바꾸면 1위가 소리 없이 저절로 재생 (12-27 00:14, 00:56 폰도 1위만 — 사용자). PC는 다른 영상에 마우스를 올리면 그 영상으로 바뀜 */
     var firstT = null;
     function firstSoon() {
         clearTimeout(firstT);
-        if (!FINE) return;
         firstT = setTimeout(function () { var li = listEl.querySelector(".yt-item"); if (li && !pv) startPreview(li); }, REST_MS);
     }
-    function restSoon() { if (FINE) return; clearTimeout(pvT); pvT = setTimeout(pickMiddle, REST_MS); }
     window.addEventListener("scroll", function () {
         if (pv && shown(pv.li.querySelector(".yt-thumb")) <= 0.5) endPreview();
-        restSoon();
     }, { passive: true });
-    window.addEventListener("resize", function () { if (pv && !canPreview(pv.li)) endPreview(); restSoon(); });
-    document.addEventListener("visibilitychange", function () { if (document.hidden) endPreview(); else restSoon(); });
+    window.addEventListener("resize", function () { if (pv && !canPreview(pv.li)) endPreview(); });
+    document.addEventListener("visibilitychange", function () { if (document.hidden) endPreview(); });
 
     /* 재생: 이 창 위쪽에서 (공식 유튜브 퍼가기 플레이어) */
     function play(v) {
@@ -314,7 +298,6 @@
         playing = null;
         $("ytFrame").innerHTML = "";
         stage.hidden = true;
-        restSoon();
         [].forEach.call(listEl.children, function (x) { x.classList.remove("on"); });
     }
     $("ytClose").addEventListener("click", stop);
