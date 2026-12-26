@@ -964,7 +964,7 @@
        휴게소: Worker ?rest=1 (큰 지도 열 때 한 번) — 줌 8.5부터, 고른 노선의 휴게소는 6.5부터. 왼쪽 위 칸으로 켜고 끄기(기억) */
     var REST_URL = (window.TRAFFIC_WORKER || "https://steep-frog-46b3.sumerboy.workers.dev/") + "?rest=1";
     var evMarks = [], raMarks = [], restData = null, LAY_KEY = "tm-layers-v1";
-    var EV_NAME = { acc: "사고", brk: "고장차", jam: "정체", ped: "보행자", work: "작업", wx: "날씨 주의" };
+    var EV_NAME = { acc: "사고", brk: "고장차", jam: "정체", ped: "보행자", work: "작업", wx: "날씨 특보" };   // 2026-12-26 17:16 사용자: 날씨 → 날씨 특보
     function triSvg(c, t) { return '<svg viewBox="0 0 24 22"><path d="M12 1.5 23 20.5H1z" fill="' + c + '" stroke="#fff" stroke-width="1.6" stroke-linejoin="round"/><text x="12" y="17.6" text-anchor="middle" font-size="11" font-weight="900" fill="#fff" font-family="Arial,sans-serif">' + t + "</text></svg>"; }
     var CONE_SVG = '<svg viewBox="0 0 24 22"><path d="M12 1.5 23 20.5H1z" fill="#f59e0b" stroke="#fff" stroke-width="1.6" stroke-linejoin="round"/><path d="M9.2 9.5h5.6l2.2 7H7z" fill="#fff"/><path d="M8.2 13h7.6" stroke="#f59e0b" stroke-width="1.6"/></svg>';
     var WX_SVG = '<svg viewBox="0 0 24 22"><circle cx="12" cy="11" r="10" fill="#2563eb" stroke="#fff" stroke-width="1.6"/><path d="M12 5.5c2.4 3.2 3.6 5.2 3.6 6.8a3.6 3.6 0 0 1-7.2 0c0-1.6 1.2-3.6 3.6-6.8z" fill="#fff"/></svg>';   // 날씨(비·눈·안개·강풍)
@@ -1065,10 +1065,11 @@
         });
         restVis();
     }
-    var userZoomed = false, LAY_ZOOM = 8, EV_ZOOM = 7;   // 22:4x 폰은 처음 줌이 5.5쯤이라 사고·공사·날씨는 조금 덜 확대해도 보이게
+    var userZoomed = false, LAY_ZOOM = 8, EV_ZOOM = 7, EV_ZOOM_PHONE = 6.4, userAct = 0;   // 2026-12-26 17:16 폰은 전국 화면이 6 근처라 조금만 확대해도 보이게
+      // 22:4x 폰은 처음 줌이 5.5쯤이라 사고·공사·날씨는 조금 덜 확대해도 보이게
     function restVis() {   // 2026-12-19 20:5x: 사용자가 직접 확대했고(버튼·휠·두 손가락·더블클릭) 줌 8 이상일 때만 휴게소·돌발상황 보임
         if (!map) return;
-        var z = map.getZoom(), evHide = !(userZoomed && z >= EV_ZOOM), raHide = !(userZoomed && z >= LAY_ZOOM), box = map.getContainer();
+        var z = map.getZoom(), evHide = !(userZoomed && z >= (isPhone() ? EV_ZOOM_PHONE : EV_ZOOM)), raHide = !(userZoomed && z >= LAY_ZOOM), box = map.getContainer();
         box.classList.toggle("ev-hide", evHide); box.classList.toggle("ra-hide", raHide);
         if (evHide) iconPops(evMarks); if (raHide) iconPops(raMarks);   // 21:3x 아이콘이 숨으면 그 말풍선도 닫기
     }
@@ -1082,7 +1083,7 @@
     LayerControl.prototype.onAdd = function () {
         var c = document.createElement("div"); c.className = "maplibregl-ctrl tm-lay";
         c.innerHTML = '<button type="button" data-l="ra"><span class="ck"></span><span class="ic ra">' + FORK_SVG + "</span>휴게소·기름값</button>" +   // 21:0x: 휴게소 위, 사고·공사 아래
-            '<button type="button" data-l="ev"><span class="ck"></span><span class="ic">' + triSvg("#e11d2e", "!") + "</span>사고·공사·날씨</button>";
+            '<button type="button" data-l="ev"><span class="ck"></span><span class="ic">' + triSvg("#e11d2e", "!") + "</span>사고·공사·날씨 특보</button>";
         c.addEventListener("click", function (e) {
             var b = e.target.closest && e.target.closest("button[data-l]"); if (!b) return;
             setLayer(b.getAttribute("data-l"), !b.classList.contains("on"));
@@ -1155,7 +1156,8 @@
         }
         if (sel !== code) {
             try { if (hs() === 2) history.replaceState({ tm: 2, r: code }, ""); else if (hs() === 1) history.pushState({ tm: 2, r: code }, ""); } catch (er) {}
-            select(code, false);
+            var uz = userZoomed; select(code, false);
+            if (zoomed && uz) { userZoomed = true; restVis(); }   // 2026-12-26 17:16 확대해 둔 채 도로를 누르면 사고·휴게소 표시는 그대로 (폰은 도로 근처만 눌러도 골라져서 늘 숨었음)
         }
         if (!zoomed) return;
         var to = s[6] === "E" ? r.to : r.from;
@@ -1303,6 +1305,10 @@
             map.doubleClickZoom.disable();   // 더블클릭(PC)·두 번 톡(폰, tapMap)을 직접 처리 (MapLibre 기본 확대가 먼저 일어나서)
             byTouch = false; lastTap = null;
             ["pointerdown", "scroll"].forEach(function (ev) { modal.querySelector(".tm-side").addEventListener(ev, function () { foldSoon(FOLD_IDLE); }, { capture: true, passive: true }); });   // 목록을 만지거나 밀면 3초를 새로 셈
+            /* 휠·두 손가락 확대도 "사용자가 움직임"으로 (이 지도판은 휠 신호에 originalEvent를 안 붙여 줌) */
+            function byHand(e) { userAct = Date.now(); var ev = { originalEvent: e }; gestStart(ev); jamStop(ev); }
+            box.addEventListener("wheel", byHand, { capture: true, passive: true });
+            box.addEventListener("touchmove", function (e) { if (e.touches && e.touches.length > 1) byHand(e); }, { capture: true, passive: true });
             box.addEventListener("pointerdown", function (e) { byTouch = e.pointerType === "touch"; if (!(e.target.closest && e.target.closest(".maplibregl-ctrl-attrib"))) attrFold(); }, { capture: true, passive: true });
             /* 2026-12-17 18:5x: 도로 위(둘레 7px) 더블클릭 = 그 노선으로 (확대 안 함), 빈 곳 더블클릭 = 확대 (그대로) */
             map.on("dblclick", function (e) {
@@ -1331,7 +1337,7 @@
                 try { koreanLabels(); } catch (e) {}
                 addTraffic();
                 drawShields();
-                try { map.addControl(new LayerControl(), "top-left"); layerClass(); drawEvents(); loadRest(); var z0 = map.getZoom(); map.on("zoomstart", function () { z0 = map.getZoom(); }); map.on("zoom", function (e) { if (e && e.originalEvent && map.getZoom() > z0) userZoomed = true; restVis(); }); restVis(); } catch (e) {}   // 2026-12-19 돌발상황·휴게소
+                try { map.addControl(new LayerControl(), "top-left"); layerClass(); drawEvents(); loadRest(); var z0 = map.getZoom(); map.on("zoomstart", function () { z0 = map.getZoom(); }); map.on("zoom", function (e) { if (((e && e.originalEvent) || Date.now() - userAct < 800) && map.getZoom() > z0) userZoomed = true; restVis(); }); restVis(); } catch (e) {}   // 2026-12-19 돌발상황·휴게소
                 var lastZ = map.getZoom();
                 map.on("zoom", function () { var z = map.getZoom(); shields.forEach(function (m) { m.getElement().style.display = z >= SH_HIDE ? "none" : ""; }); });
                 map.on("zoomend", function () { var z = map.getZoom(); if ((z < 6.6) !== (lastZ < 6.6)) drawShields(); lastZ = z; });
