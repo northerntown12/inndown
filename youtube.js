@@ -30,16 +30,17 @@
         ["docu", "🎞️", "다큐", "Documentary"],          /* 12-26 03:16 추가: 한국어 사이트만 */
         ["brit1", "UK", "영국 1", "British 1"],         /* 12-26 추가: 영어 사이트만. TV·방송. "UK" = 영국 국기 그림 */
         ["brit2", "UK", "영국 2", "British 2"],         /* 자동차·요리·역사·유튜버 */
+        ["canada", "CA", "캐나다", "Canada"],         /* 12-26 19:29 추가: 영어 사이트만. 캐나다 유튜브 인기 목록 50위. "CA" = 캐나다 국기 그림 */
         ["picks", "✨", "운영자 Picks", "More Picks"]   /* 12-22 17:30: 운영자가 직접 넣는 영상 — Cloudflare KV trends-store 의 yt-picks */
     ];
     if (EN) TABS = TABS.filter(function (t) { return t[0] !== "picks" && t[0] !== "docu"; });   /* 운영자 Picks·다큐는 한국어 사이트만 (영화·드라마는 12-24부터 영어도) */
-    else TABS = TABS.filter(function (t) { return ["brit1", "brit2"].indexOf(t[0]) < 0; });   /* 영국 탭은 영어 사이트만 */
+    else TABS = TABS.filter(function (t) { return ["brit1", "brit2", "canada"].indexOf(t[0]) < 0; });   /* 영국·캐나다 탭은 영어 사이트만 */
     /* 12-23 사용자 규칙: 운영자 Picks는 항상 맨 끝 — 위 목록 어디에 새 분야를 더해도 */
     TABS = TABS.filter(function (t) { return t[0] !== "picks"; }).concat(TABS.filter(function (t) { return t[0] === "picks"; }));
     var KEY = "ytTab.v1";
     var SHOW = 30;   /* 몇 위까지 보여 줄지 (12-22: 12 → 30, PC 3칸 × 10줄) */
     /* 12-23: 50위까지 보여 주는 탭 (worker-trends.js 의 show 와 같이) */
-    var SHOW50 = EN ? ["pop", "ent", "game", "sports", "tech", "learn", "daily", "movie", "comedy", "diy", "fit", "brit1", "brit2"] : ["pop", "ent", "game", "travel", "food", "daily", "movie", "comedy", "diy", "docu", "camp", "sports", "pets", "tech", "learn", "autos", "fit"];
+    var SHOW50 = EN ? ["pop", "ent", "game", "sports", "tech", "learn", "daily", "movie", "comedy", "diy", "fit", "brit1", "brit2", "canada"] : ["pop", "ent", "game", "travel", "food", "daily", "movie", "comedy", "diy", "docu", "camp", "sports", "pets", "tech", "learn", "autos", "fit"];
     var $ = function (id) { return document.getElementById(id); };
     var tabsEl = $("ytTabs"), listEl = $("ytList"), headEl = $("ytHead"), stage = $("ytStage");
     var cache = {}, cur = null, playing = null;
@@ -93,9 +94,12 @@
     var UK_FLAG = '<svg class="yt-flag" viewBox="0 0 60 40" aria-hidden="true"><clipPath id="ytUkT"><path d="M30 20h30v20zv20H0zH0V0zV0h30z"/></clipPath><rect width="60" height="40" fill="#012169"/>' +
         '<path d="M0 0L60 40M60 0L0 40" stroke="#fff" stroke-width="8"/><path d="M0 0L60 40M60 0L0 40" stroke="#c8102e" stroke-width="4" clip-path="url(#ytUkT)"/>' +
         '<path d="M30 0v40M0 20h60" stroke="#fff" stroke-width="12"/><path d="M30 0v40M0 20h60" stroke="#c8102e" stroke-width="7"/></svg>';
+    /* 캐나다 국기 (단풍잎은 직접 그림) */
+    var CA_FLAG = '<svg class="yt-flag" viewBox="0 0 60 40" aria-hidden="true"><path d="M0 0h60v40H0z" fill="#fff"/><path d="M0 0h15v40H0zM45 0h15v40H45z" fill="#d52b1e"/>' +
+        '<path d="M30 6l-2.6 4.8-2.6-1.3 1.4 7-3.2-3.4-.7 1.9-3.8-.8 1.3 3.8-1.5.8 6 4.9-.8 2.3 5.7-.9-.3 7.9h2.2l-.3-7.9 5.7.9-.8-2.3 6-4.9-1.5-.8 1.3-3.8-3.8.8-.7-1.9-3.2 3.4 1.4-7-2.6 1.3z" fill="#d52b1e"/></svg>';
     function label(node, icon, text) {
-        if (icon !== "UK") return fun(node, icon + " " + text);
-        node.innerHTML = UK_FLAG;
+        if (icon !== "UK" && icon !== "CA") return fun(node, icon + " " + text);
+        node.innerHTML = icon === "CA" ? CA_FLAG : UK_FLAG;
         node.appendChild(document.createTextNode(" " + text));
         return node;
     }
