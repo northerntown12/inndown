@@ -924,3 +924,8 @@ body.info-page.pg-contact { --accent: #f07a52; --accent-soft: #ffe3d8; }
 .info-bar .ib-tools a.ib-pop:last-of-type  { border-radius: 0 0 5px 5px; }
 .info-bar .ib-tools:hover .ib-pop,
 .info-bar .ib-tools:is(:focus-visible, :has(:focus-visible)) .ib-pop { clip-path: inset(0 0 0 -4px); }
+
+/* 2026-12-26: 게임 막대 7번째 칸 = 오늘의 영단어 (다시 넣음) — 연노랑 */
+.info-bar .ib-game .ib-pop7 { top: 600%; background: linear-gradient(90deg, #f3cf6b, #fff2cc); color: #6b4a00; }
+.info-bar .ib-game:hover .ib-pop7,
+.info-bar .ib-game:is(:focus-visible, :has(:focus-visible)) .ib-pop7 { transition-delay: 0.72s; }

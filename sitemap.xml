@@ -7,13 +7,13 @@
     <loc>https://wowezbox.com/</loc>
     <xhtml:link rel="alternate" hreflang="ko" href="https://wowezbox.com/"/>
     <xhtml:link rel="alternate" hreflang="en" href="https://wowezbox.com/index-en.html"/>
-    <lastmod>2026-12-14</lastmod>
+    <lastmod>2026-12-26</lastmod>
   </url>
   <url>
     <loc>https://wowezbox.com/index-en.html</loc>
     <xhtml:link rel="alternate" hreflang="ko" href="https://wowezbox.com/"/>
     <xhtml:link rel="alternate" hreflang="en" href="https://wowezbox.com/index-en.html"/>
-    <lastmod>2026-12-14</lastmod>
+    <lastmod>2026-12-26</lastmod>
   </url>
   <url>
     <loc>https://wowezbox.com/blog.html</loc>
@@ -67,13 +67,13 @@
     <loc>https://wowezbox.com/tools.html</loc>
     <xhtml:link rel="alternate" hreflang="ko" href="https://wowezbox.com/tools.html"/>
     <xhtml:link rel="alternate" hreflang="en" href="https://wowezbox.com/tools-en.html"/>
-    <lastmod>2026-12-11</lastmod>
+    <lastmod>2026-12-26</lastmod>
   </url>
   <url>
     <loc>https://wowezbox.com/tools-en.html</loc>
     <xhtml:link rel="alternate" hreflang="ko" href="https://wowezbox.com/tools.html"/>
     <xhtml:link rel="alternate" hreflang="en" href="https://wowezbox.com/tools-en.html"/>
-    <lastmod>2026-11-29</lastmod>
+    <lastmod>2026-12-26</lastmod>
   </url>
   <url>
     <loc>https://wowezbox.com/units.html</loc>
@@ -254,6 +254,20 @@
     <xhtml:link rel="alternate" hreflang="ko" href="https://wowezbox.com/game2048.html"/>
     <xhtml:link rel="alternate" hreflang="en" href="https://wowezbox.com/game2048-en.html"/>
     <lastmod>2026-11-29</lastmod>
+  </url>
+  <url>
+    <loc>https://wowezbox.com/word.html</loc>
+    <xhtml:link rel="alternate" hreflang="ko" href="https://wowezbox.com/word.html"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://wowezbox.com/word-en.html"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://wowezbox.com/word.html"/>
+    <lastmod>2026-12-04</lastmod>
+  </url>
+  <url>
+    <loc>https://wowezbox.com/word-en.html</loc>
+    <xhtml:link rel="alternate" hreflang="ko" href="https://wowezbox.com/word.html"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://wowezbox.com/word-en.html"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://wowezbox.com/word.html"/>
+    <lastmod>2026-12-04</lastmod>
   </url>
   <url>
     <loc>https://wowezbox.com/mines.html</loc>
