@@ -451,3 +451,9 @@ html[lang^="en"] .tr-geo button.tr-count::after {
     .tr-nw-btn { height: 32px; font-size: 0.8rem; }
     .tr-nw-x { width: 30px; height: 30px; font-size: 0.95rem; }
 }
+
+/* 2026-12-26 20:43 사용자: 영문 홈 "AP News" 글씨 조금 더 크게 (한국어 "네이버 뉴스"는 그대로) */
+html[lang^="en"] .news-bar-label .news-src { font-size: 0.72rem; font-weight: 700; color: rgba(255, 255, 255, 0.92); }
+@media screen and (max-width: 768px), screen and (hover: none) and (pointer: coarse) and (max-width: 1000px) {
+    html[lang^="en"] .news-bar-label .news-src { font-size: 0.8rem; }
+}
