@@ -1,0 +1,255 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <!-- 훈수 장기 시험 페이지 (2026-12-27). 어디에도 링크하지 않음, 검색 안 되게. 지우려면 janggi-hunsu-t7k2.html · janggi-hunsu-t7k2-engine.js 두 개만 -->
+    <meta name="robots" content="noindex, nofollow">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <title>훈수 장기 (시험)</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Chewy&family=Noto+Sans+KR:wght@400;600;700;900&family=Noto+Serif+KR:wght@700;900&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="janggi.css">
+    <style>
+        .h-score { display: flex; align-items: center; justify-content: center; gap: 14px; margin: 0 auto 8px; font-size: .95rem; font-weight: 700; color: #5a4c38; }
+        .h-score span { padding: 5px 12px; border-radius: 9px; background: #fffdf6; border: 2px solid transparent; }
+        .h-score span.on { border-color: currentColor; }
+        .h-score .cho { color: #1f5fae; } .h-score .han { color: #c62828; }
+        .h-score b { font-size: 1.15rem; font-variant-numeric: tabular-nums; }
+        .h-left { display: flex; align-items: center; justify-content: center; gap: 6px; margin: 12px 0 8px; font-size: .92rem; font-weight: 700; color: #4a3d2c; }
+        .h-left i { width: 15px; height: 15px; border-radius: 50%; background: #f5891f; box-shadow: inset 0 -2px 0 rgba(0,0,0,.18); }
+        .h-left i.used { background: transparent; box-shadow: inset 0 0 0 2px #cbb893; }
+        .h-row { display: flex; gap: 8px; justify-content: center; max-width: 560px; margin: 0 auto 8px; }
+        .h-row .g-btn { flex: 1; }
+        .h-row[hidden] { display: none; }
+        .h-cho { background: #1f5fae; border-color: #174a88; color: #fff; } .h-cho:hover:not(:disabled) { background: #1a5296; }
+        .h-han { background: #c62828; border-color: #9e1f1f; color: #fff; } .h-han:hover:not(:disabled) { background: #ad2222; }
+        .h-row .g-btn:focus-visible { outline: 3px solid #36347a; outline-offset: 2px; }
+        .j-board.ask-cho { outline: 4px solid #1f5fae; outline-offset: 3px; } .j-board.ask-han { outline: 4px solid #c62828; outline-offset: 3px; }
+        .j-board:not(.ask-cho):not(.ask-han) .j-pc { cursor: default; }
+        .j-board:not(.ask-cho):not(.ask-han) .j-pc:hover { transform: translate(-50%, -50%); }
+        .j-board.ask-cho .j-pc.han, .j-board.ask-han .j-pc.cho { cursor: default; }
+        .j-status.cho { background: #1f5fae; color: #fff; } .j-status.han { background: #c62828; color: #fff; }
+        .h-log { margin: 0; padding: 0; list-style: none; font-size: .86rem; line-height: 1.7; color: #4a3d2c; }
+        .h-log .cho { color: #1f5fae; } .h-log .han { color: #c62828; }
+        .h-log-h { margin: 0 0 4px; font-size: .9rem; font-weight: 700; color: #36347a; }
+        .h-test { margin: 0; padding: 7px 10px; border-radius: 8px; background: #fff4e0; color: #8a4b00; font-size: .8rem; line-height: 1.5; }
+        @media (max-width: 760px) { .g-title small { display: inline; } .h-row { padding: 0 4px; } .h-left { margin: 8px 0 6px; } }
+    </style>
+</head>
+<body>
+    <header class="g-top"><div class="g-top-in"><h1 class="g-title">훈수 장기 <small>시험 중</small></h1><span class="g-brand">WowEzBox</span></div></header>
+    <main class="g-main">
+        <section class="j-play">
+            <div class="j-statusrow"><p class="j-status" id="st" aria-live="polite"></p>
+                <button type="button" class="g-mute" id="snd" aria-label="소리 끄기"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="g-spk" d="M4 9.2h3.6L12.4 5v14l-4.8-4.2H4z"/><path class="g-wave" d="M15.3 9.2a4 4 0 0 1 0 5.6M17.8 6.8a7.4 7.4 0 0 1 0 10.4"/><path class="g-slash" d="M20.5 3.5 4 20"/></svg></button></div>
+            <div class="h-score"><span class="cho" id="sCho"></span><span class="han" id="sHan"></span></div>
+            <div class="j-wrap" id="wrap"><div class="j-board" id="bd" aria-label="장기판">
+                <svg class="j-lines" id="ln" aria-hidden="true"></svg><div class="j-marks" id="mk"></div><div class="j-pieces" id="pc"></div>
+                <div class="j-toast" id="toast" aria-live="assertive"></div>
+                <div class="j-result j-start" id="ov"><div class="j-result-card"><p class="j-result-title" id="ovT"></p><p class="j-result-sub" id="ovS"></p><div class="j-result-btns" id="ovB"></div></div></div>
+            </div></div>
+            <div class="h-left" id="left" aria-live="polite"></div>
+            <div class="h-row" id="rowAsk"><button type="button" class="g-btn h-cho" id="aCho">✋ 초에게 훈수</button><button type="button" class="g-btn h-han" id="aHan">✋ 한에게 훈수</button></div>
+            <div class="h-row" id="rowCancel" hidden><button type="button" class="g-btn" id="cancel">훈수 그만두기 (횟수 안 줄어요)</button></div>
+            <div class="h-row"><button type="button" class="g-btn" id="pause">⏸ 잠깐 멈춤</button><button type="button" class="g-btn" id="judge" hidden>⚖ 지금 점수로 판정</button></div>
+        </section>
+        <aside class="g-panel">
+            <div class="g-actions"><button type="button" class="g-btn g-primary" id="nw">새 게임</button></div>
+            <div><p class="h-log-h">내가 둔 훈수</p><ul class="h-log" id="log"></ul></div>
+            <div class="j-settings">
+                <label class="j-set"><span>초 실력</span><select id="lvC"><option value="easy">쉬움</option><option value="normal" selected>보통</option><option value="hard">어려움</option></select></label>
+                <label class="j-set"><span>한 실력</span><select id="lvH"><option value="easy">쉬움</option><option value="normal" selected>보통</option><option value="hard">어려움</option></select></label>
+                <label class="j-set"><span>두는 빠르기</span><select id="spd"><option value="3000">느리게</option><option value="1700" selected>보통</option><option value="700">빠르게</option></select></label>
+                <label class="j-check"><input type="checkbox" id="kor"> 말 글자를 한글로 (차·포·마…)</label>
+            </div>
+            <details class="g-rules" open><summary>어떻게 해요?</summary><ul>
+                <li>컴퓨터 둘이 장기를 둬요. 나는 <b>5번</b>까지 훈수할 수 있어요.</li>
+                <li><b>초에게 훈수</b>나 <b>한에게 훈수</b>를 누르면 그쪽 차례에 판이 멈춰요. 말을 누르고 갈 자리를 누르면, 컴퓨터가 그 수를 그대로 둬요.</li>
+                <li>5번을 다 쓰면 10수를 더 둔 뒤에, <b>점수로 판정</b>할지 <b>끝까지 볼지</b> 고를 수 있어요.</li>
+                <li>점수: 차 13 · 포 7 · 마 5 · 상 3 · 사 3 · 졸 2, 나중에 두는 한은 덤 1.5</li>
+                <li>외통이면 바로 끝나요. 200수까지 승부가 안 나면 점수로 판정해요.</li>
+            </ul></details>
+            <p class="h-test">시험 페이지예요. 링크로 연결된 곳이 없고, 검색에도 나오지 않게 해 두었어요.</p>
+        </aside>
+    </main>
+    <script src="janggi-hunsu-t7k2-engine.js?v=1"></script>
+    <script>
+(function () {
+    "use strict";
+    var J = window.Janggi, $ = function (i) { return document.getElementById(i); };
+    var ENGINE = "janggi-hunsu-t7k2-engine.js?v=1", MAX = 200, TIPS = 5, AFTER = 10, DEOM = 1.5;
+    var HANJA = { 1: ["楚", "漢"], 2: ["士", "士"], 3: ["象", "象"], 4: ["馬", "馬"], 5: ["車", "車"], 6: ["包", "包"], 7: ["卒", "兵"] };
+    var KOR = { 1: ["초", "한"], 2: ["사", "사"], 3: ["상", "상"], 4: ["마", "마"], 5: ["차", "차"], 6: ["포", "포"], 7: ["졸", "병"] };
+    var NAME = { 1: "궁", 2: "사", 3: "상", 4: "마", 5: "차", 6: "포", 7: "졸" };
+    var SIZE = { 1: .92, 2: .62, 3: .76, 4: .76, 5: .78, 6: .76, 7: .62 };
+    var bd, turn, ply, over, sel, legal, last, seen, tips, log, ask, waiting, started = false, paused = false, watchOn, askedEnd, leftAfter, reqId = 0, timer = null, slide = null, cell, mg, muted = false;
+
+    function nm(s) { return s > 0 ? "초" : "한"; }
+    function cls(s) { return s > 0 ? "cho" : "han"; }
+    function score(s) { return J.material(bd, s) + (s < 0 ? DEOM : 0); }
+    function key() { return Array.prototype.join.call(bd, ",") + "|" + turn; }
+
+    /* 소리 */
+    var ax = null;
+    function tone(f, at, v, len) {
+        if (muted) return;
+        try {
+            if (!ax) ax = new (window.AudioContext || window.webkitAudioContext)();
+            if (ax.state === "suspended") ax.resume();
+            var t = ax.currentTime + .01 + at, o = ax.createOscillator(), g = ax.createGain();
+            o.frequency.setValueAtTime(f, t); g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(v, t + .006); g.gain.exponentialRampToValueAtTime(.0001, t + len);
+            o.connect(g); g.connect(ax.destination); o.start(t); o.stop(t + len + .03);
+        } catch (e) {}
+    }
+    function put(cap) { tone(cap ? 210 : 290, 0, .3, .1); tone(cap ? 900 : 1300, 0, .1, .04); }
+
+    /* 그리기 */
+    function layout() {
+        var w = Math.min($("wrap").clientWidth || 560, 600), phone = window.innerWidth <= 760;
+        cell = Math.max(30, Math.min(Math.floor((w - 8) / 9.3), Math.floor((window.innerHeight - (phone ? 330 : 350)) / 10.3), 62)); mg = Math.round(cell * .65);
+        var B = $("bd"); B.style.setProperty("--cell", cell + "px"); B.style.width = cell * 8 + mg * 2 + "px"; B.style.height = cell * 9 + mg * 2 + "px";
+        var s = "", i, W = cell * 8, H = cell * 9;
+        function L(a, b, c, d) { s += '<line x1="' + a + '" y1="' + b + '" x2="' + c + '" y2="' + d + '"/>'; }
+        for (i = 0; i < 10; i++) L(mg, mg + i * cell, mg + W, mg + i * cell);
+        for (i = 0; i < 9; i++) L(mg + i * cell, mg, mg + i * cell, mg + H);
+        [0, 7].forEach(function (r) { var a = mg + r * cell, b = a + 2 * cell, c = mg + 3 * cell, d = c + 2 * cell; L(c, a, d, b); L(d, a, c, b); });
+        $("ln").setAttribute("viewBox", "0 0 " + (W + 2 * mg) + " " + (H + 2 * mg));
+        $("ln").innerHTML = '<rect class="j-frame" x="' + (mg - .5) + '" y="' + (mg - .5) + '" width="' + (W + 1) + '" height="' + (H + 1) + '"/>' + s;
+    }
+    function P(i) { return [mg + J.X(i) * cell, mg + J.Y(i) * cell]; }
+    function draw() {
+        layout();
+        var h = "", kor = $("kor").checked, L = kor ? KOR : HANJA, inC = !over && J.inCheck(bd, turn), i;
+        for (i = 0; i < 90; i++) {
+            var p = bd[i]; if (!p) continue;
+            var t = Math.abs(p), z = Math.round(cell * SIZE[t]), q = P(i);
+            h += '<button type="button" class="j-pc ' + cls(p) + " t" + t + (i === sel ? " sel" : "") + (inC && p === turn ? " checked" : "") + (last && last[1] === i ? " last" : "") + (kor ? " kor" : "") +
+                '" data-i="' + i + '"' + (waiting && (p > 0) === (turn > 0) ? "" : ' tabindex="-1"') + ' style="left:' + q[0] + "px;top:" + q[1] + "px;width:" + z + "px;height:" + z + "px;font-size:" + Math.round(z * (kor ? .5 : .56)) + 'px" aria-label="' + nm(p) + " " + NAME[t] + '"><span>' + L[t][p > 0 ? 0 : 1] + "</span></button>";
+        }
+        $("pc").innerHTML = h;
+        if (slide) {
+            var b = $("pc").querySelector('[data-i="' + slide[1] + '"]'), a = P(slide[0]), c = P(slide[1]);
+            if (b && b.animate && !matchMedia("(prefers-reduced-motion: reduce)").matches) { b.style.zIndex = 3; b.animate([{ translate: (a[0] - c[0]) + "px " + (a[1] - c[1]) + "px", scale: 1.12 }, { translate: "0px 0px", scale: 1 }], { duration: Math.min(650, +$("spd").value * .6), easing: "cubic-bezier(.35,.05,.25,1)" }); }
+            slide = null;
+        }
+        var m = "";
+        if (last) { var f = P(last[0]); m += '<span class="j-from" style="left:' + f[0] + "px;top:" + f[1] + 'px"></span>'; }
+        if (sel >= 0) legal.forEach(function (v) { if (((v / 100) | 0) !== sel) return; var to = v % 100, q = P(to); m += '<span class="j-dot' + (bd[to] ? " cap" : "") + '" data-i="' + to + '" style="left:' + q[0] + "px;top:" + q[1] + 'px"></span>'; });
+        $("mk").innerHTML = m;
+        paint();
+    }
+    function paint() {
+        var s = $("st"), t, c = "";
+        if (over) t = over;
+        else if (!started) t = "[▶ 시작]을 누르면 컴퓨터끼리 둬요";
+        else if (waiting) { t = nm(turn) + "에게 훈수 — " + (sel < 0 ? "움직일 말을 누르세요" : "갈 자리를 누르세요"); c = cls(turn); }
+        else if (ask) { t = nm(ask) + " 차례가 되면 멈춰요…"; c = cls(ask); }
+        else if (askedEnd && !watchOn) t = "판정할지, 끝까지 볼지 골라 주세요";
+        else if (paused) t = "멈췄어요 (" + ply + "수)";
+        else t = nm(turn) + "가 생각 중 · " + (ply + 1) + "수째" + (leftAfter > 0 ? " · 판정 고르기까지 " + leftAfter + "수" : "");
+        s.textContent = t.replace("한가", "한이"); s.className = "j-status " + c;
+        $("sCho").innerHTML = "초 <b>" + score(1) + "</b>점"; $("sHan").innerHTML = "한 <b>" + score(-1) + "</b>점";
+        $("sCho").classList.toggle("on", !over && turn > 0); $("sHan").classList.toggle("on", !over && turn < 0);
+        var d = "남은 훈수 "; for (var i = 0; i < TIPS; i++) d += '<i class="' + (i < tips ? "" : "used") + '"></i>'; $("left").innerHTML = d + " " + tips + "번";
+        var can = started && !over && tips > 0 && !paused;
+        $("aCho").disabled = $("aHan").disabled = !can;
+        $("rowAsk").hidden = !!(ask || waiting); $("rowCancel").hidden = !(ask || waiting);
+        $("pause").disabled = !started || !!over || !!waiting || !!ask; $("pause").textContent = paused ? "▶ 계속 두기" : "⏸ 잠깐 멈춤";
+        $("judge").hidden = !(watchOn && !over);
+        $("bd").classList.toggle("ask-cho", waiting && turn > 0); $("bd").classList.toggle("ask-han", waiting && turn < 0);
+        $("log").innerHTML = log.length ? log.map(function (x, i) { return "<li>" + (i + 1) + ". " + x.n + '수째 <b class="' + cls(x.s) + '">' + nm(x.s) + "</b> " + x.t + "</li>"; }).join("") : "<li>아직 없어요</li>";
+    }
+    var tT = null;
+    function toast(t) { var e = $("toast"); e.textContent = t; e.classList.add("show"); clearTimeout(tT); tT = setTimeout(function () { e.classList.remove("show"); }, 1200); }
+    function card(t, s, btns) {
+        $("ovT").textContent = t; $("ovS").textContent = s; $("ovB").innerHTML = "";
+        btns.forEach(function (b, i) { var e = document.createElement("button"); e.type = "button"; e.className = "g-btn" + (b[2] ? " g-primary j-start-btn" : ""); e.textContent = b[0]; e.onclick = function () { $("ov").hidden = true; b[1](); }; $("ovB").appendChild(e); });
+        $("ov").hidden = false;
+    }
+
+    /* 두기 */
+    var wk = null; try { wk = new Worker(ENGINE); } catch (e) {}
+    function halt() { reqId++; clearTimeout(timer); }
+    function repeats() {   /* 이 수를 두면 같은 판이 세 번째가 되는 수 */
+        return legal.filter(function (m) { var c = J.makeMove(bd, m); turn = -turn; var r = (seen[key()] || 0) >= 2; turn = -turn; J.undoMove(bd, m, c); return r; });
+    }
+    function next() {
+        halt();
+        if (over || !started || paused) { draw(); return; }
+        if (ask === turn) { ask = 0; waiting = true; sel = -1; tone(784, 0, .15, .1); draw(); return; }
+        draw();
+        var id = reqId, t0 = Date.now(), lv = turn > 0 ? $("lvC").value : $("lvH").value, av = repeats();
+        function go(m) { if (id !== reqId) return; timer = setTimeout(function () { if (id === reqId) move(m, false); }, Math.max(0, +$("spd").value - (Date.now() - t0))); }
+        function here() { setTimeout(function () { if (id === reqId) go(J.bestMove(bd, turn, lv, av)); }, 30); }
+        if (wk) { wk.onmessage = function (e) { if (e.data.id === id) go(e.data.move); }; wk.onerror = function () { wk = null; here(); }; wk.postMessage({ id: id, board: Array.prototype.slice.call(bd), side: turn, level: lv, avoid: av }); }
+        else here();
+    }
+    function move(m, mine) {
+        halt(); ply++;
+        if (m == null) { last = null; toast(nm(turn) + " 한 수 쉼"); }
+        else {
+            if (mine) { var a = Math.abs(bd[(m / 100) | 0]), c0 = bd[m % 100]; tips--; log.push({ n: ply, s: turn, t: NAME[a] + (c0 ? "로 " + NAME[Math.abs(c0)] + " 잡기" : " 옮기기") }); log[log.length - 1].t = log[log.length - 1].t.replace(/^(궁|상)로/, "$1으로"); toast("훈수!"); }
+            var cap = J.makeMove(bd, m); last = [(m / 100) | 0, m % 100]; slide = last.slice(); setTimeout(function () { put(!!cap); }, 180);
+        }
+        turn = -turn; sel = -1; waiting = false;
+        seen[key()] = (seen[key()] || 0) + 1;
+        legal = J.legalMoves(bd, turn);
+        if (leftAfter > 0 && !mine) leftAfter--;
+        if (mine && tips === 0) leftAfter = AFTER;
+        var chk = J.inCheck(bd, turn);
+        if (!legal.length && chk) { finish(-turn, "외통수예요. " + nm(turn) + "의 궁이 피할 곳이 없어요."); return; }
+        if (chk) { toast("장군!"); tone(659, .2, .2, .2); tone(988, .32, .2, .3); }
+        if (ply >= MAX) { judge("200수가 되어 점수로 판정했어요."); return; }
+        if (tips === 0 && leftAfter === 0 && !askedEnd) {
+            askedEnd = true; draw();
+            card("훈수를 다 썼어요", "초 " + score(1) + "점 · 한 " + score(-1) + "점\n지금 판정할까요, 끝까지 볼까요?", [["⚖ 점수로 판정", function () { judge("점수로 판정했어요."); }], ["👀 끝까지 보기", function () { watchOn = true; next(); }, 1]]);
+            return;
+        }
+        next();
+    }
+    function judge(why) { var a = score(1), b = score(-1); finish(a > b ? 1 : -1, why); }
+    function finish(w, why) {
+        halt(); ask = 0; waiting = false; sel = -1; over = nm(w) + " 승리! (" + ply + "수)"; legal = []; draw();
+        [523, 659, 784, 1047].forEach(function (f, i) { tone(f, i * .1, .2, .35); });
+        setTimeout(function () { card(nm(w) + " 승리!", why + "\n초 " + score(1) + "점 · 한 " + score(-1) + "점 · " + ply + "수\n내 훈수: 초 " + log.filter(function (x) { return x.s > 0; }).length + "번, 한 " + log.filter(function (x) { return x.s < 0; }).length + "번", [["판 보기", function () {}], ["새 게임", fresh, 1]]); }, 700);
+    }
+    function fresh() {
+        halt();
+        var k = Object.keys(J.SETUPS), r = function () { return k[(Math.random() * k.length) | 0]; };
+        bd = J.initialBoard(r(), r()); turn = 1; ply = 0; over = null; sel = -1; last = null; seen = {}; tips = TIPS; log = []; ask = 0; waiting = false; started = false; paused = false; watchOn = false; askedEnd = false; leftAfter = -1; slide = null;
+        legal = J.legalMoves(bd, 1); seen[key()] = 1; draw();
+        card("훈수 장기", "컴퓨터 둘이 장기를 둬요.\n지켜보다가 5번까지 훈수하세요.", [["▶ 시작", function () { started = true; tone(523, 0, .18, .12); next(); }, 1]]);
+    }
+
+    /* 누르기 */
+    function want(s) { if (over || !started || paused || tips < 1) return; ask = s; if (turn === s) next(); else paint(); }
+    $("aCho").onclick = function () { want(1); }; $("aHan").onclick = function () { want(-1); };
+    $("cancel").onclick = function () { var w = waiting; ask = 0; waiting = false; sel = -1; if (w) next(); else paint(); };
+    $("pause").onclick = function () { paused = !paused; if (paused) { halt(); draw(); } else next(); };
+    $("judge").onclick = function () { judge("점수로 판정했어요."); };
+    $("nw").onclick = fresh;
+    $("snd").onclick = function () { muted = !muted; this.classList.toggle("muted", muted); this.setAttribute("aria-label", muted ? "소리 켜기" : "소리 끄기"); };
+    $("kor").onchange = draw;
+    $("bd").addEventListener("click", function (e) {
+        if (!waiting) return;
+        var d = e.target.closest(".j-dot"), p = e.target.closest(".j-pc"), i = d ? +d.dataset.i : p ? +p.dataset.i : -1;
+        if (i < 0) { var r = $("bd").getBoundingClientRect(), x = Math.round((e.clientX - r.left - mg) / cell), y = Math.round((e.clientY - r.top - mg) / cell); if (x < 0 || x > 8 || y < 0 || y > 9) return; i = J.I(x, y); }
+        if (sel >= 0) {
+            var m = sel * 100 + i;
+            if (legal.indexOf(m) >= 0) { move(m, true); return; }
+            if (J.pseudoMoves(bd, turn).indexOf(m) >= 0) { toast(J.inCheck(bd, turn) ? "장군을 막아야 해요" : "거기로 가면 궁이 잡혀요"); return; }
+        }
+        if (bd[i] && (bd[i] > 0) === (turn > 0)) {
+            if (sel === i) sel = -1; else { sel = i; tone(784, 0, .12, .08); if (!legal.some(function (v) { return ((v / 100) | 0) === i; })) toast(J.inCheck(bd, turn) ? "장군을 막아야 해요" : "이 말은 갈 곳이 없어요"); }
+        } else sel = -1;
+        draw();
+    });
+    window.addEventListener("resize", draw);
+    document.addEventListener("visibilitychange", function () { if (document.hidden && started && !over && !paused && !waiting && !ask && $("ov").hidden) { paused = true; halt(); draw(); } });
+    window.__hunsu = function () { return { ply: ply, turn: turn, tips: tips, over: over, legal: legal, waiting: waiting, leftAfter: leftAfter, askedEnd: askedEnd, score: [score(1), score(-1)], bd: bd }; };
+    fresh();
+})();
+    </script>
+</body>
+</html>
