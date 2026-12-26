@@ -457,3 +457,8 @@ html[lang^="en"] .news-bar-label .news-src { font-size: 0.72rem; font-weight: 70
 @media screen and (max-width: 768px), screen and (hover: none) and (pointer: coarse) and (max-width: 1000px) {
     html[lang^="en"] .news-bar-label .news-src { font-size: 0.8rem; }
 }
+
+/* 2026-12-26 20:47 영문 홈 Culture → Entertainment: 이름이 길어서 PC에서는 칸 폭을 글자 길이에 맞춰 나눔 (폰은 그대로) */
+@media screen and (min-width: 769px) and (not ((hover: none) and (pointer: coarse) and (max-width: 1000px))) {
+    html[lang^="en"] .news-bar .news-chip, html[lang^="en"] .news-bar .news-bar-label { flex: 1 1 auto; }
+}
