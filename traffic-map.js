@@ -1144,7 +1144,7 @@
     }
     /* 지도 위 도로를 눌렀을 때: 화면은 그대로 두고 그 도로만 진하게. 확대한 상태면 누른 구간의 원활·서행·정체도 말풍선으로.
        확대한 상태 = 배율 SEC_ZOOM(IC 이름이 보이는 배율) 이상이고, 도로 전체를 맞춰 보여 주는 화면(cv "route")이 아닐 때 — 짧은 도로는 전체 화면도 배율이 커서 */
-    var SEC_ZOOM = 8.5;
+    var SEC_ZOOM = 8.5, SEC_MS = 3000;   // 2026-12-26 17:33 사용자: 구간 말풍선은 3초 뒤 저절로 닫힘 (✕로 바로 닫아도 됨)
     function roadPick(f, at) {
         var s = D.s[f.properties.i], code = f.properties.c, r = R[code];
         if (popup) { popup.remove(); popup = null; }
@@ -1161,7 +1161,7 @@
         }
         if (!zoomed) return;
         var to = s[6] === "E" ? r.to : r.from;
-        popup = new maplibregl.Popup({ closeButton: true, maxWidth: narrow() ? "220px" : "260px", focusAfterOpen: false }).setLngLat(at)
+        popup = autoClose(new maplibregl.Popup({ closeButton: true, maxWidth: narrow() ? "220px" : "260px", focusAfterOpen: false }), SEC_MS).setLngLat(at)
             .setHTML('<div class="tm-pop"><b>' + esc(r.name) + "</b><br>" + (to ? esc(to) + " 방향 · " : "") + esc(nameA(s) || "?") + " → " + esc(nameB(s) || "?") +
                 '<br><span style="color:' + COLOR[s[4]] + ';font-weight:800">● ' + GRADE[s[4]] + "</span></div>").addTo(map);
     }
