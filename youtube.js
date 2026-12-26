@@ -4,6 +4,7 @@
      (유튜브의 "변경되거나 합성된 콘텐츠" 표시 + 제목·설명·태그 낱말)
    - 누르면 이 창 위쪽에서 공식 유튜브 플레이어로 재생 (새 창·새 탭을 열지 않음)
    - 마지막으로 본 탭은 이 브라우저에 기억 (ytTab.v1)
+   - 2026-12-27: 그림 자리 미리보기 (아래 "그림 자리 미리보기")
    ================================================================== */
 (function () {
     "use strict";
@@ -121,6 +122,7 @@
 
     function show(cat) {
         cur = cat;
+        endPreview();
         try { localStorage.setItem(KEY, cat); } catch (e) {}
         [].forEach.call(tabsEl.children, function (b) { var on = b.dataset.cat === cat; b.classList.toggle("on", on); b.setAttribute("aria-selected", on); });
         var tab = TABS.filter(function (t) { return t[0] === cat; })[0];
@@ -136,6 +138,7 @@
             var items = (d.items || []).slice(0, cat === "picks" || SHOW50.indexOf(cat) >= 0 ? 50 : SHOW);
             if (!items.length) { listEl.appendChild(el("li", "yt-msg", cat === "picks" ? T("영상을 고르고 있어요. 곧 채워질 거예요!", "Our picks are on the way — check back soon!") : T("지금은 보여 드릴 영상이 없어요.", "Nothing to show right now."))); return; }
             items.forEach(function (v, i) { listEl.appendChild(row(v, i)); });
+            firstSoon(); restSoon();
         }, function () {
             if (cur !== cat) return;
             listEl.innerHTML = "";
@@ -147,28 +150,150 @@
         var li = el("li", "yt-item"); li.tabIndex = 0; li.setAttribute("role", "button");
         li.dataset.id = v.id;
         if (playing === v.id) li.classList.add("on");
-        li.appendChild(el("span", "yt-rank", String(i + 1)));
         var th = el("span", "yt-thumb");
-        var img = el("img"); img.loading = "lazy"; img.alt = ""; img.onerror = function () { img.style.visibility = "hidden"; }; img.src = v.thumb || ("https://i.ytimg.com/vi/" + v.id + "/mqdefault.jpg");
+        var img = el("img"); img.loading = "lazy"; img.alt = ""; 
+        /* 12-27: 그림이 커져서 큰 그림(hq720)을 쓰고, 없는 영상은 예전 작은 그림으로 (유튜브는 없는 그림 대신 폭 120짜리 회색 그림을 줌) */
+        var small = v.thumb || ("https://i.ytimg.com/vi/" + v.id + "/mqdefault.jpg"), big = "https://i.ytimg.com/vi/" + v.id + "/hq720.jpg";
+        img.onerror = function () { if (img.src !== small) img.src = small; else img.style.visibility = "hidden"; };
+        img.onload = function () { if (img.naturalWidth <= 120 && img.src !== small) img.src = small; };
+        img.src = big;
         th.appendChild(img);
         if (v.duration) th.appendChild(el("span", "yt-dur", dur(v.duration)));
         li.appendChild(th);
         var info = el("span", "yt-info");
+        info.appendChild(el("span", "yt-rank", String(i + 1)));   /* 12-27: 순위 숫자는 제목 왼쪽 (시안 2) */
         info.appendChild(el("p", "yt-t", v.title));
         var m = el("div", "yt-m");
         m.appendChild(el("b", "", v.channel || ""));
-        m.appendChild(document.createTextNode(" · " + views(v.views) + (v.published ? " · " + ago(v.published) : "")));
+        m.appendChild(el("i", "yt-dot", " · "));
+        m.appendChild(document.createTextNode(views(v.views) + (v.published ? " · " + ago(v.published) : "")));
         info.appendChild(m);
         if (v.note) info.appendChild(el("p", "yt-note", "💬 " + v.note));   /* 운영자 한마디 */
+        info.appendChild(tools(li, v));
         li.appendChild(info);
+        li._v = v;
+        watch(li);
         var go = function () { play(v); };
         li.addEventListener("click", go);
-        li.addEventListener("keydown", function (e) { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); go(); } });
+        li.addEventListener("keydown", function (e) { if (e.target === li && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); go(); } });
         return li;
     }
 
+    /* ===== 그림 자리 미리보기 (2026-12-27 사용자: 유튜브처럼, 처음엔 음소거) =====
+       - PC: 그림이나 제목에 마우스를 0.7초 올리면 그 자리에서 소리 없이 재생, 떼면 다시 그림
+       - PC에서 페이지를 열거나 분야를 바꾸면 1위가 저절로 재생
+       - 폰: 화면을 내리다 멈추면 가운데 영상이 소리 없이 재생
+       - 스피커 단추를 누르면 소리가 나고, 다음 미리보기에도 이어짐 (페이지를 새로 열면 다시 음소거)
+       - 유튜브 규칙: 플레이어 위에 아무것도 얹지 않기 → 스피커·크게 단추는 그림 바로 아래 오른쪽, 재생 중엔 시간 표시도 숨김.
+         200×200 이상일 때만, 절반 넘게 보일 때만, 한 번에 하나만 (위쪽 큰 화면이 열려 있으면 안 함) */
+    var HOVER_MS = 700, REST_MS = 700, sound = false, pv = null, pvT = null, apiQ = null;
+    var FINE = !!(window.matchMedia && matchMedia("(hover: hover) and (pointer: fine)").matches);
+    var CALM = !!(window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches) || !!(navigator.connection && navigator.connection.saveData);   /* 움직임 줄이기·데이터 절약을 켠 사람은 안 함 */
+    var ICON_OFF = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5v5h3.4L12 18.6V5.4L7.4 9.5z" fill="currentColor"/><path d="M15.6 9.6l5 5m0-5l-5 5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>';
+    var ICON_ON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5v5h3.4L12 18.6V5.4L7.4 9.5z" fill="currentColor"/><path d="M15.3 9.2a4 4 0 0 1 0 5.6M17.8 6.8a7.4 7.4 0 0 1 0 10.4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>';
+    var ICON_BIG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4h6v6M20 4l-7 7M10 20H4v-6M4 20l7-7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+
+    function tools(li, v) {
+        var box = el("span", "yt-tools");
+        var s = el("button", "yt-snd"), b = el("button", "yt-big");
+        s.type = b.type = "button";
+        b.innerHTML = ICON_BIG; b.title = T("위쪽 큰 화면으로 보기", "Open in the big player"); b.setAttribute("aria-label", b.title);
+        s.addEventListener("click", function (e) { e.stopPropagation(); setSound(!sound); });
+        b.addEventListener("click", function (e) { e.stopPropagation(); play(v); });
+        box.appendChild(s); box.appendChild(b);
+        paintSound(s);
+        return box;
+    }
+    function paintSound(b) {
+        b.innerHTML = sound ? ICON_ON : ICON_OFF;
+        b.title = sound ? T("소리 끄기", "Mute") : T("소리 켜기", "Unmute");
+        b.setAttribute("aria-label", b.title); b.setAttribute("aria-pressed", sound ? "true" : "false");
+    }
+    function applySound() { if (pv && pv.player && pv.ready) { try { if (sound) { pv.player.unMute(); if (!pv.player.getVolume()) pv.player.setVolume(60); } else pv.player.mute(); } catch (e) {} } }
+    function setSound(on) { sound = on; [].forEach.call(listEl.querySelectorAll(".yt-snd"), paintSound); applySound(); }
+
+    function withApi(fn) {   /* 공식 IFrame Player API — 미리보기를 처음 쓸 때만 불러옴 */
+        if (window.YT && window.YT.Player) { fn(); return; }
+        if (apiQ) { apiQ.push(fn); return; }
+        apiQ = [fn];
+        window.onYouTubeIframeAPIReady = function () { var q = apiQ; apiQ = []; q.forEach(function (f) { f(); }); };
+        var sc = document.createElement("script"); sc.src = "https://www.youtube.com/iframe_api"; document.head.appendChild(sc);
+    }
+    function shown(node) {   /* 화면에 보이는 비율 (위에 붙어 있는 주황 막대 아래부터) */
+        var r = node.getBoundingClientRect(), top = 0, bar = document.querySelector(".yt-top");
+        if (bar) top = Math.max(0, bar.getBoundingClientRect().bottom);
+        return r.height ? Math.max(0, Math.min(r.bottom, window.innerHeight) - Math.max(r.top, top)) / r.height : 0;
+    }
+    function canPreview(li) {
+        var th = li.querySelector(".yt-thumb"), r = th.getBoundingClientRect();
+        return !CALM && !li._noPv && stage.hidden && !document.hidden && r.width >= 200 && r.height >= 200 && shown(th) > 0.5;
+    }
+    function endPreview() {
+        clearTimeout(pvT);
+        if (!pv) return;
+        var p = pv; pv = null;
+        p.li.classList.remove("pv");
+        try { if (p.player && p.player.destroy) p.player.destroy(); } catch (e) {}
+        if (p.box.parentNode) p.box.parentNode.removeChild(p.box);
+    }
+    function startPreview(li) {
+        if (pv && pv.li === li) return;
+        endPreview();
+        if (!canPreview(li)) return;
+        var v = li._v, me = pv = { li: li, player: null, ready: false, box: el("span", "yt-pv") };
+        var f = el("iframe");
+        f.src = "https://www.youtube-nocookie.com/embed/" + encodeURIComponent(v.id) + "?autoplay=1&mute=1&playsinline=1&rel=0&enablejsapi=1&origin=" + encodeURIComponent(location.origin) + (EN ? "" : "&hl=ko");
+        f.title = v.title;
+        f.allow = "accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; fullscreen";
+        f.setAttribute("allowfullscreen", "");
+        f.referrerPolicy = "strict-origin-when-cross-origin";
+        me.box.appendChild(f);
+        li.querySelector(".yt-thumb").appendChild(me.box);
+        li.classList.add("pv");
+        withApi(function () {
+            if (pv !== me) return;
+            me.player = new YT.Player(f, { events: {
+                onReady: function () { if (pv !== me) return; me.ready = true; if (sound) applySound(); },
+                onStateChange: function (e) { if (pv === me && e.data === 0) endPreview(); },
+                onError: function () { li._noPv = true; if (pv === me) endPreview(); }
+            } });
+        });
+    }
+    function watch(li) {
+        if (!FINE) return;
+        li.addEventListener("mouseenter", function () { clearTimeout(pvT); pvT = setTimeout(function () { startPreview(li); }, HOVER_MS); });
+        li.addEventListener("mouseleave", function () { clearTimeout(pvT); if (pv && pv.li === li) endPreview(); });
+    }
+    /* 폰: 멈춘 화면에서 가운데에 가장 가까운 영상 */
+    function pickMiddle() {
+        if (FINE || !stage.hidden) return;
+        var mid = window.innerHeight * 0.45, best = null, bd = 1e9;
+        [].forEach.call(listEl.querySelectorAll(".yt-item"), function (li) {
+            var th = li.querySelector(".yt-thumb"), r = th.getBoundingClientRect();
+            if (r.bottom < 0 || r.top > window.innerHeight || !canPreview(li)) return;
+            var d = Math.abs((r.top + r.bottom) / 2 - mid);
+            if (d < bd) { bd = d; best = li; }
+        });
+        if (best) startPreview(best);
+    }
+    /* PC: 페이지를 열거나 분야를 바꾸면 1위가 소리 없이 저절로 재생 (12-27 00:14 사용자). 다른 영상에 마우스를 올리면 그 영상으로 바뀜 */
+    var firstT = null;
+    function firstSoon() {
+        clearTimeout(firstT);
+        if (!FINE) return;
+        firstT = setTimeout(function () { var li = listEl.querySelector(".yt-item"); if (li && !pv) startPreview(li); }, REST_MS);
+    }
+    function restSoon() { if (FINE) return; clearTimeout(pvT); pvT = setTimeout(pickMiddle, REST_MS); }
+    window.addEventListener("scroll", function () {
+        if (pv && shown(pv.li.querySelector(".yt-thumb")) <= 0.5) endPreview();
+        restSoon();
+    }, { passive: true });
+    window.addEventListener("resize", function () { if (pv && !canPreview(pv.li)) endPreview(); restSoon(); });
+    document.addEventListener("visibilitychange", function () { if (document.hidden) endPreview(); else restSoon(); });
+
     /* 재생: 이 창 위쪽에서 (공식 유튜브 퍼가기 플레이어) */
     function play(v) {
+        endPreview();
         playing = v.id;
         var fr = $("ytFrame");
         fr.innerHTML = "";
@@ -189,6 +314,7 @@
         playing = null;
         $("ytFrame").innerHTML = "";
         stage.hidden = true;
+        restSoon();
         [].forEach.call(listEl.children, function (x) { x.classList.remove("on"); });
     }
     $("ytClose").addEventListener("click", stop);
