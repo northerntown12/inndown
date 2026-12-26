@@ -1,6 +1,8 @@
 /* ===== US ZIP Code lookup (영문 도구 모음 tools-en.html) — 2026-12-20 =====
    - ZIP → City: 5자리 ZIP을 넣으면 도시·주·카운티·시간대·지금 시각
-   - City → ZIP: 주를 고르고 도시 이름을 넣으면 그 도시의 ZIP 목록 (누르면 그 ZIP 자세히)
+   - City → ZIP: 도시 이름만 넣으면 됨 (12-27부터 주를 안 골라도 됨). 같은 이름이 여러 주에 있으면 고르게 하고, 그 도시의 ZIP 목록 (누르면 그 ZIP 자세히)
+     "Springfield, IL"·"springfield illinois"처럼 주를 같이 써도 됨
+     uszip-cities.json (사이트 맨 위 폴더): ["Springfield|MO16,IL15,…"] 도시|주+ZIP 수(1개면 숫자 없음) — uszip/{주}.json에서 만듦
    - 자료는 사이트 안 파일(uszip/…json)에서만 읽어요. 방문자가 넣은 값은 어디로도 보내지 않아요.
      uszip/idx.json  : {"902":"CA", …}  ZIP 앞 3자리 → 주
      uszip/idx.json 값이 ["DC","MD","VA"]처럼 여럿이면 차례로 찾아요
@@ -61,15 +63,25 @@
         ".uz *{box-sizing:border-box}" +
         ".uz-title{margin:0 0 9px;font-size:1.05rem;text-align:center;color:var(--fg)}" +
         ".uz-flag{display:inline-block;margin-left:7px;padding:2px 8px 3px;border-radius:999px;background:var(--acc);color:var(--accfg);font-size:.68rem;font-weight:800;line-height:1.3;letter-spacing:.04em;vertical-align:3px}" +
-        ".uz-seg{display:flex;margin:0 0 9px;padding:3px;border-radius:10px;background:var(--seg)}" +
-        ".uz-seg button{flex:1;min-height:32px;font:inherit;font-size:.85rem;font-weight:700;color:var(--segfg);background:none;border:0;border-radius:8px;cursor:pointer}" +
-        ".uz-seg button.on{color:var(--onfg);background:var(--on);box-shadow:0 1px 3px rgba(0,0,0,.12)}" +
+        ".uz-seg{display:flex;gap:6px;margin:0 0 10px}" +   /* 12-27: 두 단추를 또렷하게 (고른 쪽 초록, 다른 쪽 흰 바탕 초록 테) */
+        ".uz-seg button{flex:1;min-height:36px;padding:0 4px;font:inherit;font-size:.86rem;font-weight:700;color:var(--acch);background:#fff;border:1.5px solid var(--acc);border-radius:9px;cursor:pointer;white-space:nowrap}" +
+        ".uz-seg button:hover{background:#e9f8f1}" +
+        ".uz-seg button.on,.uz-seg button.on:hover{color:#fff;background:var(--acch);border-color:var(--acch)}" +
+        ".uz-seg button:focus-visible{outline:2px solid var(--fg);outline-offset:2px}" +
+        ".uz-row[hidden]{display:none}.uz-cityrow{position:relative}" +
+        ".uz-sug{position:absolute;left:0;right:0;top:calc(100% + 4px);z-index:5;margin:0;padding:4px;list-style:none;max-height:264px;overflow:auto;background:#fff;border:1px solid var(--acc);border-radius:9px;box-shadow:0 8px 22px rgba(0,0,0,.16)}" +
+        ".uz-sug[hidden]{display:none}" +
+        ".uz-sug li{display:flex;align-items:baseline;gap:8px;padding:7px 9px;border-radius:6px;cursor:pointer;font-size:.95rem;line-height:1.25;color:#1f2a44}" +
+        ".uz-sug li.on,.uz-sug li:hover{background:#dcf4e8}" +
+        ".uz-sug b{font-weight:700}.uz-sug small{margin-left:auto;font-size:.75rem;color:var(--sub);white-space:nowrap}" +
+        ".uz-places{display:grid;gap:5px;max-height:236px;overflow:auto;padding:1px}" +
+        ".uz-place{display:flex;align-items:baseline;gap:8px;width:100%;padding:8px 11px;font:inherit;font-size:.92rem;text-align:left;color:var(--fg);background:#fff;border:1px solid var(--chipbd);border-radius:8px;cursor:pointer}" +
+        ".uz-place:hover{border-color:var(--acc);background:#e9f8f1}.uz-place small{margin-left:auto;font-size:.76rem;color:var(--sub);white-space:nowrap}" +
         ".uz-row{display:flex;gap:6px}" +
-        ".uz-in,.uz-sel{min-width:0;height:38px;padding:0 10px;font:inherit;font-size:1rem;color:#1f2a44;background:#fff;border:1px solid var(--inbd);border-radius:8px}" +
-        ".uz-in:focus,.uz-sel:focus{outline:2px solid var(--acc);outline-offset:-1px}" +
+        ".uz-in{min-width:0;height:38px;padding:0 10px;font:inherit;font-size:1rem;color:#1f2a44;background:#fff;border:1px solid var(--inbd);border-radius:8px}" +
+        ".uz-in:focus{outline:2px solid var(--acc);outline-offset:-1px}" +
         ".uz-in{flex:1}.uz-in::placeholder{color:#8a94a6}" +
         ".uz-zipin{letter-spacing:.18em;font-variant-numeric:tabular-nums;text-align:center;font-weight:700}" +
-        ".uz-sel{width:74px;padding:0 4px 0 8px;font-weight:700;cursor:pointer}" +
         ".uz-go{height:38px;padding:0 13px;font:inherit;font-size:.95rem;font-weight:700;color:var(--accfg);background:var(--acc);border:0;border-radius:8px;cursor:pointer;white-space:nowrap}" +
         ".uz-go:hover{background:var(--acch)}" +
         ".uz-res{margin-top:10px;padding-top:9px;border-top:1px solid var(--line);text-align:center}" +
@@ -94,7 +106,7 @@
         ".uz-mapf{margin-top:3px;font-size:.62rem;color:var(--sub);opacity:.85}" +
         ".uz-msg{min-height:1.2em;padding-top:6px;font-size:.78rem;text-align:center;color:var(--sub)}" +
         ".uz-src{margin-top:2px;font-size:.66rem;text-align:center;color:var(--sub);opacity:.8}.uz-src a{color:inherit}" +
-        "@media (max-width:600px){.uz{max-width:none;font-size:1rem}.uz-in,.uz-sel,.uz-go{height:44px}.uz-seg button{min-height:38px}}";
+        "@media (max-width:600px){.uz{max-width:none;font-size:1rem}.uz-in,.uz-go{height:44px}.uz-seg button{min-height:42px;font-size:.95rem}.uz-sug li,.uz-place{padding:11px}}";
     document.head.appendChild(css);
 
     function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
@@ -105,7 +117,7 @@
     box.appendChild(title);
 
     var seg = el("div", "uz-seg"); seg.setAttribute("role", "tablist");
-    var bZip = el("button", "on", "ZIP → City"), bCity = el("button", "", "City → ZIP");
+    var bZip = el("button", "on", "Find city by ZIP"), bCity = el("button", "", "Find ZIP by city");
     bZip.type = bCity.type = "button";
     seg.appendChild(bZip); seg.appendChild(bCity); box.appendChild(seg);
 
@@ -117,15 +129,14 @@
     var goZip = el("button", "uz-go", "Look up"); goZip.type = "submit";
     rowZip.appendChild(inZip); rowZip.appendChild(goZip); box.appendChild(rowZip);
 
-    /* City → ZIP 줄 */
-    var rowCity = el("form", "uz-row"); rowCity.hidden = true;
-    var sel = el("select", "uz-sel"); sel.setAttribute("aria-label", "State");
-    STATES.forEach(function (s) { var o = el("option", "", s[0]); o.value = s[0]; o.title = s[1]; sel.appendChild(o); });
-    var inCity = el("input", "uz-in"); inCity.type = "text"; inCity.placeholder = "City"; inCity.autocomplete = "off";
-    inCity.setAttribute("aria-label", "City name");
-    var dl = el("datalist"); dl.id = "uz-cities-" + Math.random().toString(36).slice(2, 7); inCity.setAttribute("list", dl.id);
+    /* City → ZIP 줄 (12-27: 주 고르기 없이 도시 이름만, 치는 동안 아래에 도시 목록) */
+    var rowCity = el("form", "uz-row uz-cityrow"); rowCity.hidden = true;
+    var inCity = el("input", "uz-in"); inCity.type = "text"; inCity.placeholder = "City, e.g. Springfield"; inCity.autocomplete = "off"; inCity.spellcheck = false;
+    var sug = el("ul", "uz-sug"); sug.hidden = true; sug.id = "uz-sug-" + Math.random().toString(36).slice(2, 7); sug.setAttribute("role", "listbox"); sug.setAttribute("aria-label", "Cities");
+    inCity.setAttribute("aria-label", "City name"); inCity.setAttribute("role", "combobox"); inCity.setAttribute("aria-autocomplete", "list");
+    inCity.setAttribute("aria-expanded", "false"); inCity.setAttribute("aria-controls", sug.id);
     var goCity = el("button", "uz-go", "Find"); goCity.type = "submit";
-    rowCity.appendChild(sel); rowCity.appendChild(inCity); rowCity.appendChild(goCity); rowCity.appendChild(dl); box.appendChild(rowCity);
+    rowCity.appendChild(inCity); rowCity.appendChild(goCity); rowCity.appendChild(sug); box.appendChild(rowCity);
 
     var res = el("div", "uz-res");
     var msg = el("div", "uz-msg");
@@ -262,20 +273,135 @@
         return String(t).toLowerCase().replace(/\./g, " ").replace(/\s+/g, " ").trim()
             .replace(/^st /, "saint ").replace(/ st /g, " saint ").replace(/^ft /, "fort ").replace(/^mt /, "mount ");
     }
-    var stData = null;
-    function loadState(st) {
-        return getJSON(st).then(function (d) {
-            stData = { st: st, d: d };
-            dl.innerHTML = "";
-            d.c.forEach(function (c) { var o = el("option"); o.value = c; dl.appendChild(o); });
-            return stData;
-        });
+    /* ---------- 도시 이름 찾기 (주 없이) ---------- */
+    var citiesP = null, picks = [], at = -1, typeT = null, tok = 0;
+    var ALIAS = { "nyc": "new york, ny", "la": "los angeles, ca", "sf": "san francisco, ca", "dc": "washington, dc", "philly": "philadelphia, pa", "vegas": "las vegas, nv" };
+    function loadCities() {
+        if (!citiesP) {
+            citiesP = fetch(window.USZIP_CITIES || "uszip-cities.json").then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); }).then(function (L) {
+                return L.map(function (x) {
+                    var i = x.indexOf("|"), c = x.slice(0, i);
+                    return { c: c, k: norm(c), s: x.slice(i + 1).split(",").map(function (y) { return [y.slice(0, 2), +y.slice(2) || 1]; }) };
+                });
+            });
+            citiesP.catch(function () { citiesP = null; });
+        }
+        return citiesP;
     }
+    /* "Springfield, IL" · "springfield il" · "springfield illinois" → {도시, 주}. 쉼표가 없으면 이름 전체도 도시로 봄 (예: Oklahoma City) */
+    function parse(t) {
+        t = String(t || "").trim();
+        if (ALIAS[t.toLowerCase()]) t = ALIAS[t.toLowerCase()];
+        var out = [], m = /^(.*?)\s*,\s*(.*)$/.exec(t), i;
+        function stateOf(x) {
+            x = String(x || "").toLowerCase().replace(/\./g, "").trim();
+            for (i = 0; i < STATES.length; i++) if (STATES[i][0].toLowerCase() === x || STATES[i][1].toLowerCase() === x) return STATES[i][0];
+            return "";
+        }
+        if (m) { out.push({ k: norm(m[1]), st: stateOf(m[2]), part: m[2].toLowerCase() }); return out; }
+        out.push({ k: norm(t), st: "" });
+        var w = t.split(/\s+/);
+        for (var n = 1; n <= 3 && n < w.length; n++) { var st = stateOf(w.slice(-n).join(" ")); if (st) out.push({ k: norm(w.slice(0, -n).join(" ")), st: st }); }
+        return out;
+    }
+    function rows(list, q, exact) {   /* 맞는 도시·주를 [{c, st, n, e}]로 — 이름이 똑같은 것, ZIP이 많은 것 먼저 */
+        var out = [], seen = {};
+        q.forEach(function (p) {
+            if (!p.k) return;
+            list.forEach(function (x) {
+                var same = x.k === p.k;
+                if (!same && (exact || x.k.indexOf(p.k) !== 0)) return;
+                if (!same && p.st) return;
+                x.s.forEach(function (s) {
+                    if (p.st && s[0] !== p.st) return;
+                    if (p.part && !p.st && s[0].toLowerCase().indexOf(p.part) !== 0 && SNAME[s[0]].toLowerCase().indexOf(p.part) !== 0) return;
+                    var id = x.c + "|" + s[0]; if (seen[id]) return; seen[id] = 1;
+                    out.push({ c: x.c, st: s[0], n: s[1], e: same ? 1 : 0 });
+                });
+            });
+        });
+        return out.sort(function (a, b) { return b.e - a.e || b.n - a.n || (a.c < b.c ? -1 : a.c > b.c ? 1 : a.st < b.st ? -1 : 1); });
+    }
+    /* 철자가 한두 글자 틀린 이름 (4글자부터, 8글자부터는 두 글자까지) */
+    function similar(L, p) {
+        var a = p.k, max = a.length >= 8 ? 2 : a.length >= 4 ? 1 : 0, out = [];
+        if (!max) return out;
+        L.forEach(function (x) {
+            var b = x.k; if (Math.abs(a.length - b.length) > max) return;
+            var prev = [], i, j; for (j = 0; j <= b.length; j++) prev[j] = j;
+            for (i = 1; i <= a.length; i++) {
+                var cur = [i], low = i;
+                for (j = 1; j <= b.length; j++) { cur[j] = Math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (a.charAt(i - 1) === b.charAt(j - 1) ? 0 : 1)); if (cur[j] < low) low = cur[j]; }
+                if (low > max) return;
+                prev = cur;
+            }
+            if (prev[b.length] > max) return;
+            x.s.forEach(function (s) { if (!p.st || s[0] === p.st) out.push({ c: x.c, st: s[0], n: s[1], d: prev[b.length] }); });
+        });
+        return out.sort(function (u, v) { return u.d - v.d || v.n - u.n; });
+    }
+    function nZip(n) { return n + " ZIP" + (n === 1 ? "" : "s"); }
+    function closeSug() { clearTimeout(typeT); tok++; sug.hidden = true; at = -1; inCity.setAttribute("aria-expanded", "false"); inCity.removeAttribute("aria-activedescendant"); }
+    function markSug(i) {
+        at = i;
+        [].forEach.call(sug.children, function (li, k) { li.classList.toggle("on", k === i); li.setAttribute("aria-selected", k === i); });
+        if (i >= 0) { inCity.setAttribute("aria-activedescendant", sug.children[i].id); sug.children[i].scrollIntoView({ block: "nearest" }); } else inCity.removeAttribute("aria-activedescendant");
+    }
+    function choose(p) { closeSug(); inCity.value = p.c + ", " + p.st; lookupCity(p.st, p.c); }
+    function suggest() {
+        var t = inCity.value;
+        if (t.trim().length < 2) { closeSug(); return; }
+        var my = ++tok;
+        loadCities().then(function (L) {
+            if (my !== tok || inCity.value !== t || rowCity.hidden || document.activeElement !== inCity) return;
+            picks = rows(L, parse(t), false).slice(0, 8);
+            sug.innerHTML = "";
+            picks.forEach(function (p, i) {
+                var li = el("li"); li.id = sug.id + "-" + i; li.setAttribute("role", "option");
+                li.appendChild(el("b", "", p.c + ", " + p.st)); li.appendChild(el("small", "", nZip(p.n)));
+                li.addEventListener("mousedown", function (e) { e.preventDefault(); });   /* 누르는 동안 입력 칸 초점이 안 빠지게 */
+                li.addEventListener("click", function () { choose(p); });
+                sug.appendChild(li);
+            });
+            if (!picks.length) { closeSug(); return; }
+            markSug(-1); sug.hidden = false; inCity.setAttribute("aria-expanded", "true");
+        }, function () { closeSug(); });
+    }
+    function findCity() {
+        var t = inCity.value.trim();
+        closeSug();
+        if (!t) { msg.textContent = "Type a city name."; return; }
+        msg.textContent = "Looking up…";
+        loadCities().then(function (L) {
+            var q = parse(t), hit = rows(L, q, true), near = false;
+            if (!hit.length) { hit = rows(L, q, false).slice(0, 12); near = true; }
+            if (!hit.length && q[0].st) { hit = rows(L, [{ k: q[0].k, st: "" }], true); near = true; }
+            if (!hit.length) { hit = similar(L, q[0]).slice(0, 8); near = true; }
+            clearInterval(clockTimer); res.innerHTML = "";
+            if (!hit.length) { msg.textContent = "No US city named \"" + t + "\". Check the spelling."; return; }
+            if (hit.length === 1 && !near) { choose(hit[0]); return; }
+            var h = el("div", "uz-list-h");
+            h.appendChild(el("b", "", near ? "Did you mean" : hit[0].c + " is in " + hit.length + (hit.some(function (p) { return p.st === "DC"; }) ? " places" : " states")));
+            h.appendChild(document.createTextNode(near ? "" : " — pick one"));
+            res.appendChild(h);
+            var pl = el("div", "uz-places");
+            hit.forEach(function (p) {
+                var b = el("button", "uz-place"); b.type = "button";
+                b.appendChild(el("b", "", near ? p.c + ", " + p.st : SNAME[p.st])); b.appendChild(el("small", "", nZip(p.n)));
+                b.addEventListener("click", function () { choose(p); });
+                pl.appendChild(b);
+            });
+            res.appendChild(pl);
+            msg.textContent = "";
+        }, function () { msg.textContent = "Couldn't load the city list. Try again soon."; });
+    }
+
     function lookupCity(st, city, quiet) {
         city = String(city || "").trim();
         if (!city) { if (!quiet) msg.textContent = "Type a city name."; return; }
         msg.textContent = "Looking up…";
-        loadState(st).then(function (s) {
+        getJSON(st).then(function (d) {
+            var s = { st: st, d: d };
             var key = norm(city), ci = -1;
             for (var i = 0; i < s.d.c.length; i++) if (norm(s.d.c[i]) === key) { ci = i; break; }
             clearInterval(clockTimer); res.innerHTML = "";
@@ -294,7 +420,7 @@
             });
             res.appendChild(chips);
             msg.textContent = zips.length > 1 ? "Tap a ZIP for details." : "";
-            inCity.value = s.d.c[ci];
+            inCity.value = s.d.c[ci] + ", " + st;
             saved.mode = "city"; saved.st = st; saved.city = s.d.c[ci]; save();
         }, function () { msg.textContent = "Couldn't load the ZIP data. Try again soon."; });
     }
@@ -304,7 +430,8 @@
         bZip.classList.toggle("on", z); bCity.classList.toggle("on", !z);
         bZip.setAttribute("aria-selected", z); bCity.setAttribute("aria-selected", !z);
         rowZip.hidden = !z; rowCity.hidden = z;
-        if (!z && (!stData || stData.st !== sel.value)) loadState(sel.value).catch(function () {});
+        closeSug();
+        if (!z) loadCities().catch(function () {});
     }
     bZip.addEventListener("click", function () { setMode("zip"); inZip.focus(); });
     bCity.addEventListener("click", function () { setMode("city"); inCity.focus(); });
@@ -314,13 +441,17 @@
         if (v.length === 5) lookupZip(v, true);
     });
     rowZip.addEventListener("submit", function (e) { e.preventDefault(); lookupZip(inZip.value); });
-    rowCity.addEventListener("submit", function (e) { e.preventDefault(); lookupCity(sel.value, inCity.value); });
-    sel.addEventListener("change", function () { inCity.value = ""; saved.st = sel.value; save(); loadState(sel.value).catch(function () {}); });
+    rowCity.addEventListener("submit", function (e) { e.preventDefault(); if (!sug.hidden && at >= 0) choose(picks[at]); else findCity(); });
+    inCity.addEventListener("input", function () { clearTimeout(typeT); typeT = setTimeout(suggest, 90); });
+    inCity.addEventListener("focus", function () { try { inCity.select(); } catch (e) {} });
+    inCity.addEventListener("blur", closeSug);
+    inCity.addEventListener("keydown", function (e) {
+        if (sug.hidden) return;
+        if (e.key === "ArrowDown" || e.key === "ArrowUp") { e.preventDefault(); var n = picks.length, d = e.key === "ArrowDown" ? 1 : -1; markSug(at < 0 ? (d > 0 ? 0 : n - 1) : (at + d + n) % n); }
+        else if (e.key === "Escape") { e.preventDefault(); closeSug(); }
+    });
 
     /* 처음: 기억한 것 다시 보여 주기 */
-    if (saved.st && SNAME[saved.st]) sel.value = saved.st; else sel.value = "CA";
-    sel.title = SNAME[sel.value];
-    sel.addEventListener("change", function () { sel.title = SNAME[sel.value]; });
-    if (saved.mode === "city" && saved.city) { setMode("city"); inCity.value = saved.city; lookupCity(sel.value, saved.city, true); }
+    if (saved.mode === "city" && saved.city && SNAME[saved.st]) { setMode("city"); lookupCity(saved.st, saved.city, true); }
     else if (saved.zip) lookupZip(saved.zip, true);
 })();
