@@ -97,6 +97,7 @@ window.T = window.T || function (ko) { return ko; };   /* lang.js가 없어도 �
     var cell = 48, margin = 30;
 
     function sideName(s) { return s > 0 ? T("초", "Cho") : T("한", "Han"); }
+    function iMoved() { return hist.length > (gameSide > 0 ? 0 : 1); }   // 내가 한 수라도 뒀나 (한이면 초의 첫 수는 빼고, 12-27)
     function isMine(p) { return p && (p > 0) === (gameSide > 0); }
     /* 내 말이 늘 아래: 한을 고르면 판을 180도 돌려 보여요 */
     function view(i) { var x = J.X(i), y = J.Y(i); return gameSide > 0 ? [x, y] : [8 - x, 9 - y]; }
@@ -213,9 +214,9 @@ window.T = window.T || function (ko) { return ko; };   /* lang.js가 없어도 �
         else txt = T("컴퓨터 차례", "Computer's move");
         st.textContent = txt;
         st.className = "j-status" + (thinking ? " think" : "") + (!over && turn === gameSide && J.inCheck(board, turn) ? " danger" : "");
-        $("jUndo").disabled = !started || !!thinking || !hist.length;
+        $("jUndo").disabled = !started || !!thinking || !iMoved();
         $("jPass").disabled = !started || !!thinking || !!over || turn !== gameSide || J.inCheck(board, turn);
-        $("jResign").disabled = !started || !!thinking || !!over || !hist.length;
+        $("jResign").disabled = !started || !!thinking || !!over || !iMoved();
     }
 
     /* ---------- 말이 미끄러져 가는 모습 (2026-12-01) ----------
@@ -293,7 +294,9 @@ window.T = window.T || function (ko) { return ko; };   /* lang.js가 없어도 �
         save("janggiRecord.v1", record); paintRecord();
         if (kind === "win") sndWin(); else sndLose();
         save("janggiState.v1", null);
+        var mine = over;
         setTimeout(function () {
+            if (over !== mine || mode === "online") return;   // 그사이 무르거나 새 판을 열었으면 결과 창을 띄우지 않음 (12-27)
             $("jResultTitle").textContent = kind === "win" ? T("이겼어요! 🎉", "You won! 🎉") : kind === "lose" ? T("졌어요", "You lost") : T("비겼어요", "Draw");
             $("jResultSub").textContent = text + "\n" + T("난이도 ", "Level: ") + LEVELS[gameLevel] + " · " + hist.length + T("수", " moves");
             $("jResult").hidden = false;
@@ -369,9 +372,13 @@ window.T = window.T || function (ko) { return ko; };   /* lang.js가 없어도 �
 
     /* ---------- 버튼 ---------- */
     $("jUndo").addEventListener("click", function () {
-        if (!started || thinking || !hist.length) return;
+        if (!started || thinking || !iMoved()) return;
         stopThinking();
-        if (over) { over = null; $("jResult").hidden = true; }
+        if (over) {
+            var r = record[gameLevel], k0 = over.kind === "win" ? "w" : over.kind === "lose" ? "l" : "d";   // 끝난 판을 무르면 그 판의 기록도 되돌림 (12-27)
+            if (r && r[k0] > 0) { r[k0]--; save("janggiRecord.v1", record); paintRecord(); }
+            over = null; $("jResult").hidden = true;
+        }
         /* 내 차례가 될 때까지 (보통 컴퓨터 수 + 내 수) 되돌리기 */
         do {
             var h = hist.pop();
@@ -391,7 +398,7 @@ window.T = window.T || function (ko) { return ko; };   /* lang.js가 없어도 �
     });
     var resignArm = 0;
     $("jResign").addEventListener("click", function () {
-        if (!started || thinking || over || !hist.length) return;
+        if (!started || thinking || over || !iMoved()) return;
         if (Date.now() - resignArm > 2500) { resignArm = Date.now(); toast(T("한 번 더 누르면 기권해요", "Tap again to resign")); return; }
         stopThinking(); finish("lose", T("기권했어요", "You resigned")); draw();
     });
@@ -504,6 +511,15 @@ window.T = window.T || function (ko) { return ko; };   /* lang.js가 없어도 �
             sessSave({ code: me.code, token: me.token, quick: me.quick });
         }
         var onlineRecord = load("janggiOnlineRecord.v1", { w: 0, l: 0, d: 0 });
+        /* 2026-12-27 14:16: 온라인 전적은 한 판에 한 번만 — 끝난 뒤 새로고침하면 또 세던 것. 마지막으로 센 판을 이 기기에 기억 */
+        function countOnline(me, games, kind) {
+            var id = me.code + ":" + String(me.token).slice(0, 8) + ":" + games;
+            if (load("janggiOnlineDone.v1", "") === id) return;
+            save("janggiOnlineDone.v1", id);
+            onlineRecord = load("janggiOnlineRecord.v1", onlineRecord); onlineRecord[kind]++;
+            save("janggiOnlineRecord.v1", onlineRecord);
+            paintRecord();
+        }
         var LIMIT = 60;                                        // 한 수 1분 (서버가 보낸 limit로 다시 맞춤)
         var fanfareAt = 0;
 
@@ -604,6 +620,7 @@ window.T = window.T || function (ko) { return ko; };   /* lang.js가 없어도 �
         }
         function leaveOnline(silent) {
             if (ON) {
+                if (ON.status === "playing" && ON.state) countOnline(ON, ON.state.games, "l");   // 두는 중에 나가면 기권패 (12-27)
                 var b = JSON.stringify({ code: ON.code, token: ON.token });
                 try { if (!(navigator.sendBeacon && navigator.sendBeacon(ONLINE_URL + "/j/leave", b))) api("/leave", { code: ON.code, token: ON.token }).catch(function () {}); } catch (e) {}
                 if (ON.abort) ON.abort.abort();
@@ -616,7 +633,7 @@ window.T = window.T || function (ko) { return ko; };   /* lang.js가 없어도 �
                 document.body.classList.remove("jo-mode", "jo-pre");
                 elBox.hidden = true; elTimer.hidden = true;
                 $("jResult").hidden = true;
-                $("jAgain").textContent = T("새 게임", "New game");
+                $("jAgain").textContent = T("새 게임", "New game"); $("jAgain").hidden = false;   // 상대가 나간 뒤 숨겨 둔 것 되돌리기 (12-27)
                 /* 하던 컴퓨터 대국이 있으면 이어서 */
                 if (restore()) { refreshLegal(); draw(); if (hist.length) showStart(true); else { save("janggiState.v1", null); newGame(); } }
                 else newGame();
@@ -679,7 +696,7 @@ window.T = window.T || function (ko) { return ko; };   /* lang.js가 없어도 �
                 me.netFail = 0; onErr("");
                 sessTouch(me);
                 chatSync(s);
-                applyState(s);
+                if (!(me.sending && s.ver <= me.ver)) applyState(s);   // 내 수를 보내는 중에 온 옛 판(대화만 새것)은 그리지 않음 (12-27)
                 setTimeout(function () { if (ON === me) poll(); }, 30);
             }).catch(function (e) {
                 if (ON !== me || (e && e.name === "AbortError")) return;
@@ -903,9 +920,7 @@ window.T = window.T || function (ko) { return ko; };   /* lang.js가 없어도 �
             setStatus(msg, draw0 ? "" : (iWin ? "win" : "lose"));
             if (!ON.recorded) {
                 ON.recorded = true;
-                if (draw0) onlineRecord.d++; else if (iWin) onlineRecord.w++; else onlineRecord.l++;
-                save("janggiOnlineRecord.v1", onlineRecord);
-                paintRecord();
+                countOnline(ON, s.games, draw0 ? "d" : iWin ? "w" : "l");
                 if (iWin) sndWin(); else if (!draw0) sndLose();
                 var key = ON.gameKey;
                 setTimeout(function () {
@@ -1015,7 +1030,7 @@ window.T = window.T || function (ko) { return ko; };   /* lang.js가 없어도 �
             if (!ON.undoInit) { ON.undoInit = true; ON.undoNoteT = n ? n.t : 0; return; }
             if (!n || !n.t || ON.undoNoteT === n.t) return;
             ON.undoNoteT = n.t;
-            if (n.r === "ok") ON.shownLen = 0;          // 되돌린 뒤 판이 새로 그려질 때 소리 안 나게
+            if (n.r === "ok") ON.shownLen = Infinity;   // 되돌린 뒤 판이 새로 그려질 때 상대의 앞 수가 다시 움직이거나 소리 나지 않게 (12-27: 0이면 오히려 다시 움직였음)
             var msg = n.mine
                 ? (n.r === "ok" ? T("상대가 무르기를 허락했어요 ↩ 다시 두세요", "Undo allowed ↩ play again")
                    : n.r === "no" ? T("상대가 무르기를 거절했어요", "Your opponent declined the undo")
