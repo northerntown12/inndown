@@ -302,7 +302,7 @@
         ".tm-map .maplibregl-ctrl-top-left, .tm-map .maplibregl-ctrl-top-right { z-index: 5; }",   /* 이름표가 지도 버튼을 덮지 않게 */
         ".tm-modal .maplibregl-popup { z-index: 6; }",   /* 21:2x 말풍선이 다른 휴게소·돌발 아이콘보다 위에 (아이콘에 가려지지 않게) */
         /* 20:5x: 전체 보기·노선을 막 고른 화면에선 숨기고, 사용자가 직접 확대(줌 8 이상)했을 때만 보임 */
-        ".tm-map.ev-hide .tm-ev, .tm-map.ra-hide .tm-ra { display: none; }",   /* 22:4x 사고·공사·날씨는 줌 7부터, 휴게소는 8부터 */
+        ".tm-map.ev-hide .tm-ev:not(.acc), .tm-map.ra-hide .tm-ra, .tm-ev.acc.away { display: none; } .tm-ev.acc { z-index: 3; }",   /* 2026-12-27 11:01 사용자: 빨간 사고 표시만은 확대하지 않아도(전국·도로 전체) 늘 보임. away = 다른 도로를 숨긴 화면에서 그 숨긴 도로의 사고 */   /* 22:4x 사고·공사·날씨는 줌 7부터, 휴게소는 8부터 */
         ".tm-map.ev-off .tm-ev, .tm-map.ra-off .tm-ra { display: none; }",
         ".tm-lay { display: flex; flex-direction: column; gap: 4px; }",
         ".tm-lay button { display: flex; align-items: center; gap: 5px; border: 1px solid #d5dde7; background: rgba(255,255,255,.96); border-radius: 8px; padding: 4px 8px 4px 6px; font: 700 12px 'Noto Sans KR','Malgun Gothic',sans-serif; color: #1f2a37; cursor: pointer; box-shadow: 0 1px 4px rgba(0,0,0,.12); }",
@@ -993,14 +993,16 @@
         D.ev.forEach(function (e) {
             if (e[0] === "jam") return;   // 2026-12-23 사용자: 정체 삼각형은 뺌 — 빨간 삼각형은 사고만 (정체는 빨간 선·빨간 점·정체 목록으로 보임)
             var key = e[0] + "|" + e[1] + "|" + e[2]; if (seen[key]) return; seen[key] = 1;   // 21:3x 같은 자리·같은 종류는 하나만 (글자 띄어쓰기만 다른 것이 겹쳐 쌓이던 것)
-            var el = document.createElement("div"); el.className = "tm-ev"; el.innerHTML = evSvg(e[0]);
+            var el = document.createElement("div"); el.className = "tm-ev" + (e[0] === "acc" ? " acc" : ""); el.setAttribute("data-c", e[7] || ""); el.innerHTML = evSvg(e[0]);
             el.setAttribute("title", (EV_NAME[e[0]] || "") + " · " + roadName(e[3]));
             var html = '<div class="tm-ip"><b>' + esc(EV_NAME[e[0]] || "알림") + "</b> · " + esc(roadName(e[3])) + (e[4] ? " " + esc(e[4]) : "") +
                 (e[5] ? "<br>" + esc(e[5]) : "") + (e[6] ? '<br><span class="sub">' + esc(e[6]) + "부터</span>" : "") + "</div>";
             evMarks.push(new maplibregl.Marker({ element: el }).setLngLat([e[1], e[2]])
                 .setPopup(autoClose(new maplibregl.Popup({ offset: 14, maxWidth: narrow() ? "210px" : "260px", focusAfterOpen: false }).setHTML(html), 10000)).addTo(map));
         });
+        accAway();
     }
+    function accAway() { evMarks.forEach(function (m) { var el = m.getElement(); el.classList.toggle("away", isSolo && el.getAttribute("data-c") !== sel); }); }   // 정체 구간을 보여 줄 때처럼 다른 도로가 안 보이면 그 도로의 사고도 숨김
     /* 2026-12-26 16:23 사용자: 기름값은 도로마다 최저가만, 돋보이게.
        도로(노선 코드)별로 휘발유·경유·LPG 가장 싼 값과 그 휴게소들. 값이 있는 휴게소가 2곳 이상인 도로만 "최저가"라고 함(비교할 곳이 없으면 값만) */
     var FUEL = [[5, "휘발유"], [6, "경유"], [7, "LPG"]];
@@ -1056,9 +1058,9 @@
         if (!map) return;
         var z = map.getZoom(), evHide = !(userZoomed && z >= (isPhone() ? EV_ZOOM_PHONE : Math.min(EV_ZOOM, homeZ + 0.25))), raHide = !(userZoomed && z >= LAY_ZOOM), box = map.getContainer();
         box.classList.toggle("ev-hide", evHide); box.classList.toggle("ra-hide", raHide);
-        if (evHide) iconPops(evMarks); if (raHide) iconPops(raMarks);   // 21:3x 아이콘이 숨으면 그 말풍선도 닫기
+        if (evHide) iconPops(evMarks.filter(function (m) { return !m.getElement().classList.contains("acc"); })); if (raHide) iconPops(raMarks);   // 21:3x 아이콘이 숨으면 그 말풍선도 닫기
     }
-    function layReset() { userZoomed = false; restVis(); }   // 전체 보기·노선 고르기·처음 위치·정체 구간 보기 때 다시 숨김
+    function layReset() { userZoomed = false; iconPops(evMarks); accAway(); restVis(); }   // 전체 보기·노선 고르기·처음 위치·정체 구간 보기 때 다시 숨김
     function loadRest() {
         if (restData) { drawRest(); return; }
         fetch(REST_URL, { cache: "default" }).then(function (r) { return r.ok ? r.json() : Promise.reject(r.status); })
