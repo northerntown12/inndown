@@ -44,6 +44,15 @@ window.T = window.T || function (ko) { return ko; };   /* lang.js가 없어도 �
     var mode = "ai";                           // "ai" 컴퓨터와 / "online" 온라인 대결
     var ON = null;                             // 온라인 방 정보 {code, token, ver, ...}
     var onlineRecord = load("omokOnlineRecord.v1", { w: 0, l: 0, d: 0 });
+    /* 2026-12-27 14:25: 온라인 전적은 한 판에 한 번만 — 끝난 뒤 새로고침하면 또 세던 것. 마지막으로 센 판을 이 기기에 기억 */
+    function countOnline(me, games, kind) {
+        var id = me.code + ":" + String(me.token).slice(0, 8) + ":" + games;
+        if (load("omokOnlineDone.v1", "") === id) return;
+        save("omokOnlineDone.v1", id);
+        onlineRecord = load("omokOnlineRecord.v1", onlineRecord); onlineRecord[kind]++;
+        save("omokOnlineRecord.v1", onlineRecord);
+        showRecord();
+    }
 
     /* ---------- 화면 요소 ---------- */
     var $ = function (id) { return document.getElementById(id); };
@@ -577,6 +586,7 @@ window.T = window.T || function (ko) { return ko; };   /* lang.js가 없어도 �
     }
     function leaveOnline(silent) {
         if (ON) {
+            if (ON.status === "playing" && ON.state) countOnline(ON, ON.state.games, "l");   // 두는 중에 나가면 기권패 (12-27)
             var b = JSON.stringify({ code: ON.code, token: ON.token });
             try { if (!(navigator.sendBeacon && navigator.sendBeacon(ONLINE_URL + "/leave", b))) api("/leave", { code: ON.code, token: ON.token }).catch(function () {}); } catch (e) {}
             if (ON.abort) ON.abort.abort();
@@ -642,7 +652,7 @@ window.T = window.T || function (ko) { return ko; };   /* lang.js가 없어도 �
             me.netFail = 0; onErr("");
             sessTouch(me);
             chatSync(s);
-            applyState(s);
+            if (!(me.sending && s.ver <= me.ver)) applyState(s);   // 내 수를 보내는 중에 온 옛 판(대화만 새것)은 그리지 않음 (12-27)
             setTimeout(function () { if (ON === me) poll(); }, 30);
         }).catch(function (e) {
             if (ON !== me || (e && e.name === "AbortError")) return;
@@ -858,9 +868,7 @@ window.T = window.T || function (ko) { return ko; };   /* lang.js가 없어도 �
         setStatus(msg, draw0 ? "" : (iWin ? "win" : "lose"));
         if (!ON.recorded) {
             ON.recorded = true;
-            if (draw0) onlineRecord.d++; else if (iWin) onlineRecord.w++; else onlineRecord.l++;
-            save("omokOnlineRecord.v1", onlineRecord);
-            showRecord();
+            countOnline(ON, s.games, draw0 ? "d" : iWin ? "w" : "l");
             if (iWin) sndWin(); else if (!draw0) sndLose();
             var key = ON.gameKey;
             setTimeout(function () {
