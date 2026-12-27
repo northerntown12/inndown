@@ -166,7 +166,7 @@
         '<div class="trf-foot"><span><span class="trf-ftime"></span>5분마다 새로 고침</span><a href="https://data.ex.co.kr/" target="_blank" rel="noopener noreferrer">출처: 한국도로공사</a></div>';
     square.appendChild(panel);
 
-    var timer = null, lateTimer = null, LATE_POLL = 60 * 1000, lastData = null, lastAt = 0, retryT = null, retryN = 0;
+    var timer = null, lateTimer = null, LATE_POLL = 60 * 1000, AGAIN = 8000, againAt = 0, lastData = null, lastAt = 0, retryT = null, retryN = 0;
     function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
 
     /* ---------- 지도 그리기 ----------
@@ -371,7 +371,10 @@
         /* 22:5x: 늦거나(lateMin) 비정상(stale·thin) 자료면 기억해 둔 것을 쓰지 않고 바로 새로 받아요 */
         if (!force && lastData && !isLate(lastData) && Date.now() - lastAt < REFRESH - 5000) { render(lastData); return; }
         fetch(WORKER, { cache: "no-store" }).then(function (r) { return r.ok ? r.json() : Promise.reject(r.status); })
-            .then(function (d) { if (!d || !d.s) throw 0; onlyMapped(d); blankIfDead(d); lastData = d; lastAt = Date.now(); render(d); if (modal) drawBig(); if (window.TrafficMap && window.TrafficMap.isOpen()) window.TrafficMap.update(d); })
+            .then(function (d) { if (!d || !d.s) throw 0; onlyMapped(d); blankIfDead(d); lastData = d; lastAt = Date.now(); render(d);
+                /* 2026-12-27 13:17: 늦은 자료면 중계 서버가 그때서야 새 사고 목록을 받으러 감 → 1분 기다리지 않고 8초 뒤 한 번 더 (4분에 한 번까지) */
+                if (isLate(d) && Date.now() - againAt > 4 * 60e3) { againAt = Date.now(); setTimeout(function () { if (!document.hidden && (bigOpen() || square.classList.contains("trf-on"))) load(true); }, AGAIN); }
+                if (modal) drawBig(); if (window.TrafficMap && window.TrafficMap.isOpen()) window.TrafficMap.update(d); })
             .catch(fail);
     }
 
