@@ -94,6 +94,7 @@ window.T = window.T || function (ko) { return ko; };   /* lang.js가 없어도 �
 
     function sideName(s) { return s > 0 ? T("백", "White") : T("흑", "Black"); }
     function isMine(p) { return p && (p > 0) === (gameSide > 0); }
+    function iMoved() { return hist.length > (gameSide > 0 ? 0 : 1); }   // 내가 한 수라도 뒀나 (흑이면 백의 첫 수는 빼고)
     function moveCount() { return Math.ceil(hist.length / 2); }      // 체스는 백·흑 한 번씩을 1수로 세요
     function setGame(moves) {
         var g = C.replay(moves);
@@ -211,8 +212,8 @@ window.T = window.T || function (ko) { return ko; };   /* lang.js가 없어도 �
         else txt = T("컴퓨터 차례", "Computer's move");
         el.textContent = txt;
         el.className = "c-status" + (thinking ? " think" : "") + (chk ? " danger" : "");
-        $("cUndo").disabled = !started || !!thinking || !hist.length;
-        $("cResign").disabled = !started || !!thinking || !!over || !hist.length;
+        $("cUndo").disabled = !started || !!thinking || !iMoved();
+        $("cResign").disabled = !started || !!thinking || !!over || !iMoved();
     }
 
     /* ---------- 말이 미끄러져 가는 모습 (장기와 같은 빠르기) ---------- */
@@ -392,9 +393,13 @@ window.T = window.T || function (ko) { return ko; };   /* lang.js가 없어도 �
 
     /* ---------- 버튼 ---------- */
     $("cUndo").addEventListener("click", function () {
-        if (!started || thinking || !hist.length) return;
+        if (!started || thinking || !iMoved()) return;
         stopThinking(); hidePromo();
-        if (over) { over = null; $("cResult").hidden = true; }
+        if (over) {
+            var r = record[gameLevel], k = over.kind === "win" ? "w" : over.kind === "lose" ? "l" : "d";   // 끝난 판을 무르면 그 판의 기록도 되돌림 (12-27)
+            if (r && r[k] > 0) { r[k]--; save("chessRecord.v1", record); paintRecord(); }
+            over = null; $("cResult").hidden = true;
+        }
         /* 내 차례가 될 때까지 (보통 컴퓨터 수 + 내 수) 되돌리기 */
         var n = hist.length;
         do { n--; } while (n > 0 && (n % 2 === 0 ? 1 : -1) !== gameSide);
@@ -404,7 +409,7 @@ window.T = window.T || function (ko) { return ko; };   /* lang.js가 없어도 �
     });
     var resignArm = 0;
     $("cResign").addEventListener("click", function () {
-        if (!started || thinking || over || !hist.length) return;
+        if (!started || thinking || over || !iMoved()) return;
         if (Date.now() - resignArm > 2500) { resignArm = Date.now(); toast(T("한 번 더 누르면 기권해요", "Tap again to resign")); return; }
         stopThinking(); hidePromo(); selected = -1; finish("lose", T("기권했어요", "You resigned")); draw(); persist();
     });
@@ -510,6 +515,15 @@ window.T = window.T || function (ko) { return ko; };   /* lang.js가 없어도 �
             sessSave({ code: me.code, token: me.token, quick: me.quick });
         }
         var onlineRecord = load("chessOnlineRecord.v1", { w: 0, l: 0, d: 0 });
+        /* 2026-12-27 14:16: 온라인 전적은 한 판에 한 번만 — 끝난 뒤 새로고침하면 또 세던 것. 마지막으로 센 판을 이 기기에 기억 */
+        function countOnline(me, games, kind) {
+            var id = me.code + ":" + String(me.token).slice(0, 8) + ":" + games;
+            if (load("chessOnlineDone.v1", "") === id) return;
+            save("chessOnlineDone.v1", id);
+            onlineRecord = load("chessOnlineRecord.v1", onlineRecord); onlineRecord[kind]++;
+            save("chessOnlineRecord.v1", onlineRecord);
+            paintRecord();
+        }
         var LIMIT = 60;                                        // 한 수 1분 (서버가 보낸 limit로 다시 맞춤)
         var fanfareAt = 0;
 
@@ -609,6 +623,7 @@ window.T = window.T || function (ko) { return ko; };   /* lang.js가 없어도 �
         }
         function leaveOnline(silent) {
             if (ON) {
+                if (ON.status === "playing" && ON.state) countOnline(ON, ON.state.games, "l");   // 두는 중에 나가면 기권패 (12-27)
                 var b = JSON.stringify({ code: ON.code, token: ON.token });
                 try { if (!(navigator.sendBeacon && navigator.sendBeacon(ONLINE_URL + "/c/leave", b))) api("/leave", { code: ON.code, token: ON.token }).catch(function () {}); } catch (e) {}
                 if (ON.abort) ON.abort.abort();
@@ -621,7 +636,7 @@ window.T = window.T || function (ko) { return ko; };   /* lang.js가 없어도 �
                 document.body.classList.remove("co-mode", "co-pre");
                 elBox.hidden = true; elTimer.hidden = true;
                 $("cResult").hidden = true;
-                $("cAgain").textContent = T("새 게임", "New game");
+                $("cAgain").textContent = T("새 게임", "New game"); $("cAgain").hidden = false;   // 상대가 나간 뒤 숨겨 둔 것 되돌리기 (12-27)
                 /* 하던 컴퓨터 대국이 있으면 이어서 */
                 if (restore()) { refreshLegal(); draw(); if (hist.length) showStart(true); else newGame(); }
                 else newGame();
@@ -684,7 +699,7 @@ window.T = window.T || function (ko) { return ko; };   /* lang.js가 없어도 �
                 me.netFail = 0; onErr("");
                 sessTouch(me);
                 chatSync(s);
-                applyState(s);
+                if (!(me.sending && s.ver <= me.ver)) applyState(s);   // 내 수를 보내는 중에 온 옛 판(대화만 새것)은 그리지 않음 (12-27)
                 setTimeout(function () { if (ON === me) poll(); }, 30);
             }).catch(function (e) {
                 if (ON !== me || (e && e.name === "AbortError")) return;
@@ -889,9 +904,7 @@ window.T = window.T || function (ko) { return ko; };   /* lang.js가 없어도 �
             setStatus(msg, draw0 ? "" : (iWin ? "win" : "lose"));
             if (!ON.recorded) {
                 ON.recorded = true;
-                if (draw0) onlineRecord.d++; else if (iWin) onlineRecord.w++; else onlineRecord.l++;
-                save("chessOnlineRecord.v1", onlineRecord);
-                paintRecord();
+                countOnline(ON, s.games, draw0 ? "d" : iWin ? "w" : "l");
                 if (iWin) sndWin(); else if (!draw0) sndLose(); else sndDraw();
                 var key = ON.gameKey;
                 setTimeout(function () {
@@ -1000,7 +1013,7 @@ window.T = window.T || function (ko) { return ko; };   /* lang.js가 없어도 �
             if (!ON.undoInit) { ON.undoInit = true; ON.undoNoteT = n ? n.t : 0; return; }
             if (!n || !n.t || ON.undoNoteT === n.t) return;
             ON.undoNoteT = n.t;
-            if (n.r === "ok") ON.shownLen = 0;          // 되돌린 뒤 판이 새로 그려질 때 소리 안 나게
+            if (n.r === "ok") ON.shownLen = Infinity;   // 되돌린 뒤 판이 새로 그려질 때 상대의 앞 수가 다시 움직이거나 소리 나지 않게 (12-27: 0이면 오히려 다시 움직였음)
             var msg = n.mine
                 ? (n.r === "ok" ? T("상대가 무르기를 허락했어요 ↩ 다시 두세요", "Undo allowed ↩ play again")
                    : n.r === "no" ? T("상대가 무르기를 거절했어요", "Your opponent declined the undo")
