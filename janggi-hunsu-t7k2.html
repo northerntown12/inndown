@@ -19,6 +19,9 @@
         .h-left { display: flex; align-items: center; justify-content: center; gap: 6px; margin: 12px 0 8px; font-size: .92rem; font-weight: 700; color: #4a3d2c; }
         .h-left i { width: 15px; height: 15px; border-radius: 50%; background: #f5891f; box-shadow: inset 0 -2px 0 rgba(0,0,0,.18); }
         .h-left i.used { background: transparent; box-shadow: inset 0 0 0 2px #cbb893; }
+        #rowAsk .g-btn { line-height: 1.25; transition: opacity .2s; }
+        #rowAsk small { display: block; min-height: 1.25em; margin-top: 2px; font-size: .78rem; font-weight: 600; }
+        #rowAsk .later { opacity: .55; } #rowAsk .later:hover, #rowAsk .later:focus-visible { opacity: .85; }
         .h-info { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 4px 18px; margin: 10px 0 8px; }
         .h-info .h-left { margin: 0; }
         .h-time { display: flex; align-items: center; gap: 6px; font-size: .92rem; font-weight: 700; color: #4a3d2c; white-space: nowrap; }
@@ -60,7 +63,7 @@
             <div class="h-bar off" id="bar" aria-hidden="true"><i></i></div>
             <div class="h-info"><div class="h-left" id="left" aria-live="polite"></div>
                 <label class="h-time">⏱ 한 수에 <select id="spd"><option value="5" selected>5초</option><option value="8">8초</option><option value="15">15초</option><option value="30">30초</option><option value="0">내가 누를 때</option></select></label></div>
-            <div class="h-row" id="rowAsk"><button type="button" class="g-btn h-cho" id="aCho">✋ 초에게 훈수</button><button type="button" class="g-btn h-han" id="aHan">✋ 한에게 훈수</button></div>
+            <div class="h-row" id="rowAsk"><button type="button" class="g-btn h-cho" id="aCho">✋ 초에게 훈수<small></small></button><button type="button" class="g-btn h-han" id="aHan">✋ 한에게 훈수<small></small></button></div>
             <div class="h-row" id="rowCancel" hidden><button type="button" class="g-btn" id="cancel">훈수 그만두기 (횟수 안 줄어요)</button></div>
             <div class="h-row"><button type="button" class="g-btn" id="now">▶ 바로 두기</button><button type="button" class="g-btn" id="pause">⏸ 잠깐 멈춤</button><button type="button" class="g-btn" id="judge" hidden>⚖ 지금 점수로 판정</button></div>
         </section>
@@ -157,7 +160,7 @@
         if (over) t = over;
         else if (!started) t = "[▶ 시작]을 누르면 컴퓨터끼리 둬요";
         else if (waiting) { t = nm(turn) + "에게 훈수 — " + (sel < 0 ? "움직일 말을 누르세요" : "갈 자리를 누르세요"); c = cls(turn); }
-        else if (ask) { t = nm(ask) + " 차례가 되면 멈춰요…"; c = cls(ask); }
+        else if (ask) { t = nm(turn) + (turn > 0 ? "가" : "이") + " 한 수 두면 멈춰요 (지금은 " + nm(turn) + " 차례)"; c = cls(ask); }
         else if (askedEnd && !watchOn) t = "판정할지, 끝까지 볼지 골라 주세요";
         else if (paused) t = "멈췄어요 (" + ply + "수)";
         else t = nm(turn) + "가 생각 중 · " + (ply + 1) + "수째" + (leftAfter > 0 ? " · 판정 고르기까지 " + leftAfter + "수" : "");
@@ -167,6 +170,11 @@
         var d = "남은 훈수 "; for (var i = 0; i < TIPS; i++) d += '<i class="' + (i < tips ? "" : "used") + '"></i>'; $("left").innerHTML = d + " " + tips + "번";
         var can = started && !over && tips > 0;
         $("aCho").disabled = $("aHan").disabled = !can;
+        [["aCho", 1], ["aHan", -1]].forEach(function (x) {   /* 12-27 12:31: 지금 차례인 쪽 단추만 또렷하게, 다른 쪽은 언제 멈추는지 */
+            var b = $(x[0]), mine = turn === x[1];
+            b.classList.toggle("later", can && !mine);
+            b.lastChild.textContent = !can ? "" : mine ? "지금 차례" : (turn > 0 ? "초가" : "한이") + " 둔 다음";
+        });
         $("rowAsk").hidden = !!(ask || waiting); $("rowCancel").hidden = !(ask || waiting);
         $("pause").disabled = !started || !!over || !!waiting || !!ask; $("pause").textContent = paused ? "▶ 계속 두기" : "⏸ 잠깐 멈춤";
         $("now").disabled = !ticking || rush || !!ask; clock();
