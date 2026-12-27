@@ -91,9 +91,10 @@
         });
     }
     function lineOf(s) { return (s[6] === "S" && joined[s[5] + "|" + key4(s)]) || lineRaw(s); }
+    function geoFix(d) { var G = window.TRAFFIC_GEO; return G && G.fix ? G.fix(d) : d; }   // 2026-12-27: 구간 끝 좌표를 실제 자리로
     function lineRaw(s) {
-        var G = window.TRAFFIC_GEO, k = key4(s);
-        if (G && G.g && G.g[k]) return geoCache[k] || (geoCache[k] = decode(G.g[k]));
+        var G = window.TRAFFIC_GEO, k = s[5] + "|" + s[6] + "|" + s[7] + "|" + s[8];   // 2026-12-27: 좌표 대신 구간 이름으로 찾음
+        if (G && G.k && G.k[k]) return geoCache[k] || (geoCache[k] = decode(G.k[k]));
         return [[s[0], s[1]], [s[2], s[3]]];
     }
     function icName(x, y) { var G = window.TRAFFIC_GEO; return String((G && G.n && G.n[x + "," + y]) || "").replace(/(IC){2,}$/, "IC"); }
@@ -414,7 +415,7 @@
     function jamSeg(c) {
         var S = D.s || [], a = String(c[1] || "").split("→"), best = -1;
         for (var i = 0; i < S.length; i++) {
-            var x = S[i]; if (x[5] !== c[3]) continue;
+            var x = S[i]; if (x[5] !== c[3] || x[9]) continue;
             var na = nameA(x), nb = nameB(x);
             if (na === clean(a[0]) && nb === clean(a[1])) return i;
             if (best < 0 && (na === clean(a[0]) || nb === clean(a[1]))) best = i;
@@ -1235,7 +1236,7 @@
         opts = opts || {};
         if (modal) close();
         stepsClear(); undoGo = null; waitGo = null;
-        D = d; joinDirs(d); R = buildRoutes(d); sel = ""; onClose = opts.onClose || null;
+        D = geoFix(d); joinDirs(d); R = buildRoutes(d); sel = ""; onClose = opts.onClose || null;
         tab = jams().length ? "jam" : "major";   // 19:3x: 정체가 있으면 정체 목록부터
         if (!document.getElementById("tm-css")) { var st = document.createElement("style"); st.id = "tm-css"; st.textContent = css; document.head.appendChild(st); }
         modal = document.createElement("div");
@@ -1360,7 +1361,7 @@
     }
     function update(d) {   // 5분마다 새 데이터
         if (!modal || !map || !map.getSource("trf")) return;
-        D = d; joinDirs(d); R = buildRoutes(d);
+        D = geoFix(d); joinDirs(d); R = buildRoutes(d);
         map.getSource("trf").setData(featureCollection(d));
         if (map.getSource("ic")) map.getSource("ic").setData(icCollection(d));
         if (map.getSource("jam")) map.getSource("jam").setData(jamCollection());
