@@ -22,6 +22,8 @@
         #rowAsk .g-btn { line-height: 1.25; transition: opacity .2s; }
         #rowAsk small { display: block; min-height: 1.25em; margin-top: 2px; font-size: .78rem; font-weight: 600; }
         #rowAsk .later { opacity: .55; } #rowAsk .later:hover, #rowAsk .later:focus-visible { opacity: .85; }
+        .h-back { align-items: stretch; } .h-back > span { flex: none; align-self: center; padding: 0 4px; font-size: .92rem; font-weight: 700; color: #4a3d2c; white-space: nowrap; }
+        .h-back .g-btn { line-height: 1.25; } .h-back small { display: block; min-height: 1.25em; margin-top: 2px; font-size: .78rem; font-weight: 600; }
         .h-was { position: absolute; width: calc(var(--cell) * .9); height: calc(var(--cell) * .9); transform: translate(-50%, -50%); border: 3px dashed #f5891f; border-radius: 50%; box-sizing: border-box; pointer-events: none; z-index: 4; }
         .h-info { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 4px 18px; margin: 10px 0 8px; }
         .h-info .h-left { margin: 0; }
@@ -67,6 +69,7 @@
             <div class="h-row" id="rowAsk"><button type="button" class="g-btn h-cho" id="aCho">✋ 초에게 훈수<small></small></button><button type="button" class="g-btn h-han" id="aHan">✋ 한에게 훈수<small></small></button></div>
             <div class="h-row" id="rowCancel" hidden><button type="button" class="g-btn" id="cancel">훈수 그만두기 (횟수 안 줄어요)</button></div>
             <div class="h-row"><button type="button" class="g-btn" id="now">▶ 바로 두기</button><button type="button" class="g-btn" id="pause">⏸ 잠깐 멈춤</button><button type="button" class="g-btn" id="judge" hidden>⚖ 지금 점수로 판정</button></div>
+            <div class="h-row h-back" role="group" aria-label="되돌리기"><span>↶ 되돌리기</span><button type="button" class="g-btn" data-n="1">×1<small></small></button><button type="button" class="g-btn" data-n="2">×2<small></small></button><button type="button" class="g-btn" data-n="3">×3<small></small></button></div>
         </section>
         <aside class="g-panel">
             <div class="g-actions"><button type="button" class="g-btn g-primary" id="nw">새 게임</button></div>
@@ -81,6 +84,7 @@
                 <li>한 쪽이 두고 나면 <b>5초</b> 뒤에 상대가 둬요(시간은 바꿀 수 있어요). 주황 막대가 다 줄기 전에 훈수를 누르세요. <b>내가 누를 때</b>를 고르면 [다음 수 두기]를 누를 때까지 기다려요.</li>
                 <li><b>방금 둔 수 바꾸기:</b> 한이 두자마자 <b>한에게 훈수</b>를 누르면, 한이 방금 둔 말이 제자리로 돌아가고 갈 수 있는 자리가 보여요. 그 말을 다른 자리로 보내거나, 다른 말을 골라도 돼요. 주황 점선은 컴퓨터가 두었던 자리예요. 초도 똑같아요.</li>
                 <li><b>지금 둘 수 정하기:</b> 그쪽이 둘 차례에 누르면 판이 멈춰요. 말을 누르고 갈 자리를 누르면, 컴퓨터가 그 수를 그대로 둬요.</li>
+                <li><b>되돌리기 ×1·×2·×3:</b> 두었던 수를 한 수씩 천천히 거꾸로 되돌리고 멈춰요. 그 자리에서 훈수하거나 [계속 두기]를 누르세요. 되돌린 수에 훈수가 들어 있으면 그 훈수 횟수도 돌아와요.</li>
                 <li>5번을 다 쓰면 10수를 더 둔 뒤에, <b>점수로 판정</b>할지 <b>끝까지 볼지</b> 고를 수 있어요.</li>
                 <li>점수: 차 13 · 포 7 · 마 5 · 상 3 · 사 3 · 졸 2, 나중에 두는 한은 덤 1.5</li>
                 <li>외통이면 바로 끝나요. 200수까지 승부가 안 나면 점수로 판정해요.</li>
@@ -102,7 +106,8 @@
 
     var SLIDE_MS = 1700, ASKED_MS = 1500;   /* 말이 움직이는 시간 / 훈수를 눌러 두고 상대 차례를 기다릴 때 상대가 두기까지 */
     function SLIDE() { return SLIDE_MS; }
-    var prev = null, back = null;   /* 12-27 12:39 사용자: 방금 둔 수를 물리고 훈수. prev = 마지막 수를 두기 바로 전 판, back = 지금 물린 수 */
+    var hist = [], back = null;   /* 12-27 12:39 사용자: 방금 둔 수를 물리고 훈수. hist = 수마다 두기 바로 전 판, back = 지금 물린 수 */
+    var rw = null, rwT = null, RW_MS = 1700, RW_GAP = 500;   /* 12:53 사용자: 되돌리기 ×1·×2·×3. 한 수가 거꾸로 가는 시간 / 다음 수까지 쉬는 시간 */
     var best, t0 = 0, rush = false, ticking = false;   /* 12-27 09:2x: 한 수에 기다리는 시간 고르기 */
     function nm(s) { return s > 0 ? "초" : "한"; }
     function cls(s) { return s > 0 ? "cho" : "han"; }
@@ -154,7 +159,8 @@
         }
         var m = "";
         if (last) { var f = P(last[0]); m += '<span class="j-from" style="left:' + f[0] + "px;top:" + f[1] + 'px"></span>'; }
-        if (waiting && back && back.m != null) { var w0 = P(back.m % 100); m += '<span class="h-was" style="left:' + w0[0] + "px;top:" + w0[1] + 'px"></span>'; }
+        var bk = rw ? rw.u : waiting ? back : null;
+        if (bk && bk.m != null) { var w0 = P(bk.m % 100); m += '<span class="h-was" style="left:' + w0[0] + "px;top:" + w0[1] + 'px"></span>'; }
         if (sel >= 0) legal.forEach(function (v) { if (((v / 100) | 0) !== sel) return; var to = v % 100, q = P(to); m += '<span class="j-dot' + (bd[to] ? " cap" : "") + '" data-i="' + to + '" style="left:' + q[0] + "px;top:" + q[1] + 'px"></span>'; });
         $("mk").innerHTML = m;
         paint();
@@ -163,27 +169,35 @@
         var s = $("st"), t, c = "";
         if (over) t = over;
         else if (!started) t = "[▶ 시작]을 누르면 컴퓨터끼리 둬요";
+        else if (rw) { t = "되돌리기 " + rw.i + "/" + rw.n + " — " + nm(turn) + "가 둘 차례"; c = cls(turn); }   /* 12:57 사용자: 거꾸로 가면서 누가 둘 차례인지도 */
         else if (waiting) { t = back ? nm(turn) + "의 수 바꾸기 — " + (sel < 0 ? "움직일 말을 누르세요" : "갈 자리나 다른 말을 누르세요") : nm(turn) + "에게 훈수 — " + (sel < 0 ? "움직일 말을 누르세요" : "갈 자리를 누르세요"); c = cls(turn); }
         else if (ask) { t = nm(turn) + (turn > 0 ? "가" : "이") + " 한 수 두면 멈춰요 (지금은 " + nm(turn) + " 차례)"; c = cls(ask); }
         else if (askedEnd && !watchOn) t = "판정할지, 끝까지 볼지 골라 주세요";
-        else if (paused) t = "멈췄어요 (" + ply + "수)";
+        else if (paused) { t = "멈췄어요 (" + ply + "수) — " + nm(turn) + "가 둘 차례"; c = cls(turn); }
         else t = nm(turn) + "가 생각 중 · " + (ply + 1) + "수째" + (leftAfter > 0 ? " · 판정 고르기까지 " + leftAfter + "수" : "");
         s.textContent = t.replace("한가", "한이"); s.className = "j-status " + c;
         $("sCho").innerHTML = "초 <b>" + score(1) + "</b>점"; $("sHan").innerHTML = "한 <b>" + score(-1) + "</b>점";
+        if (!over && (rw || paused)) $(turn > 0 ? "sCho" : "sHan").innerHTML += " · 둘 차례";
         $("sCho").classList.toggle("on", !over && turn > 0); $("sHan").classList.toggle("on", !over && turn < 0);
         var d = "남은 훈수 "; for (var i = 0; i < TIPS; i++) d += '<i class="' + (i < tips ? "" : "used") + '"></i>'; $("left").innerHTML = d + " " + tips + "번";
-        var can = started && !over && tips > 0;
+        var can = started && !over && tips > 0 && !rw;
         $("aCho").disabled = $("aHan").disabled = !can;
         [["aCho", 1], ["aHan", -1]].forEach(function (x) {   /* 12-27 12:31: 지금 차례인 쪽 단추만 또렷하게, 다른 쪽은 언제 멈추는지 */
-            var b = $(x[0]), mine = turn === x[1], undo = !mine && !!prev;
+            var b = $(x[0]), mine = turn === x[1], undo = !mine && hist.length > 0;
             b.classList.toggle("later", can && !mine && !undo);
             b.lastChild.textContent = !can ? "" : mine ? "지금 둘 수 정하기" : undo ? "방금 둔 수 바꾸기" : (turn > 0 ? "초가" : "한이") + " 둔 다음";
         });
         $("rowAsk").hidden = !!(ask || waiting); $("rowCancel").hidden = !(ask || waiting); $("cancel").textContent = back ? "그만두기 (원래 둔 대로, 횟수 안 줄어요)" : "훈수 그만두기 (횟수 안 줄어요)";
-        $("pause").disabled = !started || !!over || !!waiting || !!ask; $("pause").textContent = paused ? "▶ 계속 두기" : "⏸ 잠깐 멈춤";
+        $("pause").disabled = !started || !!over || !!waiting || !!ask || !!rw; $("pause").textContent = paused ? "▶ 계속 두기" : "⏸ 잠깐 멈춤";
         $("now").disabled = !ticking || rush || !!ask; clock();
-        $("judge").hidden = !(watchOn && !over);
-        $("bd").classList.toggle("ask-cho", waiting && turn > 0); $("bd").classList.toggle("ask-han", waiting && turn < 0);
+        $("judge").hidden = !(watchOn && !over); $("judge").disabled = !!rw;
+        document.querySelectorAll(".h-back .g-btn").forEach(function (b) {
+            var n = +b.dataset.n, ok = started && hist.length >= n && !waiting && !ask && !rw, a = [];
+            for (var k = 0; k < n; k++) a.push(nm(k % 2 ? turn : -turn));   /* 방금 둔 쪽부터 */
+            b.disabled = !ok; b.lastChild.textContent = started && hist.length >= n && !rw ? a.join("·") : "";
+            b.setAttribute("aria-label", n + "수 되돌리기");
+        });
+        $("bd").classList.toggle("ask-cho", (waiting || !!rw) && turn > 0); $("bd").classList.toggle("ask-han", (waiting || !!rw) && turn < 0);
         $("log").innerHTML = log.length ? log.map(function (x, i) { return "<li>" + (i + 1) + ". " + x.n + '수째 <b class="' + cls(x.s) + '">' + nm(x.s) + "</b> " + (x.b ? "방금 둔 수 대신 " : "") + x.t + "</li>"; }).join("") : "<li>아직 없어요</li>";
     }
     var tT = null;
@@ -196,7 +210,7 @@
 
     /* 두기 */
     var wk = null; try { wk = new Worker(ENGINE); } catch (e) {}
-    function halt() { reqId++; clearInterval(timer); ticking = false; }
+    function halt() { reqId++; clearInterval(timer); clearTimeout(rwT); rw = null; ticking = false; }
     function clock() {   /* 남은 시간 막대와 단추 글자 */
         var lim = +$("spd").value * 1000, on = ticking && !ask && !rush, left = Math.min(lim, Math.max(0, lim - (Date.now() - t0)));
         $("bar").classList.toggle("off", !on || !lim);
@@ -227,7 +241,7 @@
     }
     function move(m, mine) {
         halt();
-        prev = { m: m, bd: Array.prototype.slice.call(bd), ply: ply, last: last, leftAfter: leftAfter }; var was = back; back = null;
+        hist.push({ m: m, bd: Array.prototype.slice.call(bd), ply: ply, last: last, leftAfter: leftAfter, tips: tips, log: log.slice(), askedEnd: askedEnd, watchOn: watchOn }); var was = back; back = null;
         ply++;
         if (m == null) { last = null; toast(nm(turn) + " 한 수 쉼"); }
         else {
@@ -250,38 +264,54 @@
         }
         next();
     }
+    function takeBack(ms) {   /* 한 수를 거꾸로: 판·횟수·기록을 그 수를 두기 전으로 */
+        var u = hist.pop(), f = u.m == null ? -1 : (u.m / 100) | 0;
+        seen[key()]--;
+        u.now = { tips: tips, log: log, leftAfter: leftAfter };
+        for (var i = 0; i < 90; i++) bd[i] = u.bd[i];
+        turn = -turn; ply = u.ply; last = u.last; leftAfter = u.leftAfter; tips = u.tips; log = u.log; askedEnd = u.askedEnd; watchOn = u.watchOn; over = null;
+        legal = J.legalMoves(bd, turn); slide = f < 0 ? null : [u.m % 100, f, ms];
+        return u;
+    }
     function undoLast() {   /* 방금 둔 수를 물림: 그 말이 제자리로 돌아가고, 그 말이 골라진 채 갈 자리가 보임 */
         halt();
-        seen[key()]--;
-        var u = prev, f = u.m == null ? -1 : (u.m / 100) | 0;
-        for (var i = 0; i < 90; i++) bd[i] = u.bd[i];
-        turn = -turn; ply = u.ply; last = u.last; leftAfter = u.leftAfter; legal = J.legalMoves(bd, turn);
-        back = u; prev = null; ask = 0; paused = false; waiting = true; sel = f; slide = f < 0 ? null : [u.m % 100, f, 600];
+        back = takeBack(1200); ask = 0; paused = false; waiting = true; sel = back.m == null ? -1 : (back.m / 100) | 0;
         tone(784, 0, .15, .1); draw();
     }
-    function redo() { var m = back.m; move(m, false); }   /* 물린 수를 원래대로 */
+    function redo() { var u = back; move(u.m, false); tips = u.now.tips; log = u.now.log; leftAfter = u.now.leftAfter; paint(); }   /* 물린 수를 원래대로 */
+    function rewind(n) {   /* n수를 한 수씩 천천히 거꾸로 보여 주고 멈춤 */
+        if (!started || waiting || ask || rw || hist.length < n) return;
+        halt(); $("ov").hidden = true; paused = true; sel = -1;
+        var i = 0;
+        (function step() {
+            i++; var u = takeBack(RW_MS); rw = { u: u, i: i, n: n };
+            draw(); setTimeout(function () { put(false); }, RW_MS - 120);
+            rwT = setTimeout(function () { if (i < n) step(); else { rw = null; draw(); } }, RW_MS + RW_GAP);
+        })();
+    }
     function judge(why) { var a = score(1), b = score(-1); finish(a > b ? 1 : -1, why); }
     function finish(w, why) {
         halt(); ask = 0; waiting = false; sel = -1; over = nm(w) + " 승리! (" + ply + "수)"; legal = []; draw();
         [523, 659, 784, 1047].forEach(function (f, i) { tone(f, i * .1, .2, .35); });
-        setTimeout(function () { card(nm(w) + " 승리!", why + "\n초 " + score(1) + "점 · 한 " + score(-1) + "점 · " + ply + "수\n내 훈수: 초 " + log.filter(function (x) { return x.s > 0; }).length + "번, 한 " + log.filter(function (x) { return x.s < 0; }).length + "번", [["판 보기", function () {}], ["새 게임", fresh, 1]]); }, 700);
+        var o = over; setTimeout(function () { if (over !== o) return; card(nm(w) + " 승리!", why + "\n초 " + score(1) + "점 · 한 " + score(-1) + "점 · " + ply + "수\n내 훈수: 초 " + log.filter(function (x) { return x.s > 0; }).length + "번, 한 " + log.filter(function (x) { return x.s < 0; }).length + "번", [["판 보기", function () {}], ["새 게임", fresh, 1]]); }, 700);
     }
     function fresh() {
         halt();
         var k = Object.keys(J.SETUPS), r = function () { return k[(Math.random() * k.length) | 0]; };
-        bd = J.initialBoard(r(), r()); turn = 1; ply = 0; over = null; sel = -1; last = null; seen = {}; tips = TIPS; log = []; ask = 0; waiting = false; started = false; paused = false; watchOn = false; askedEnd = false; leftAfter = -1; slide = null; prev = back = null;
+        bd = J.initialBoard(r(), r()); turn = 1; ply = 0; over = null; sel = -1; last = null; seen = {}; tips = TIPS; log = []; ask = 0; waiting = false; started = false; paused = false; watchOn = false; askedEnd = false; leftAfter = -1; slide = null; hist = []; back = null;
         legal = J.legalMoves(bd, 1); seen[key()] = 1; draw();
         card("훈수 장기", "컴퓨터 둘이 장기를 둬요.\n지켜보다가 5번까지 훈수하세요.", [["▶ 시작", function () { started = true; tone(523, 0, .18, .12); next(); }, 1]]);
     }
 
     /* 누르기 */
-    function want(s) { if (over || !started || tips < 1 || waiting) return; if (turn !== s && prev) { undoLast(); return; } ask = s; if (paused) { paused = false; next(); } else if (turn === s) next(); else { t0 = Math.max(t0, Date.now()); paint(); } }
+    function want(s) { if (over || !started || tips < 1 || waiting || rw) return; if (turn !== s && hist.length) { undoLast(); return; } ask = s; if (paused) { paused = false; next(); } else if (turn === s) next(); else { t0 = Math.max(t0, Date.now()); paint(); } }
     $("aCho").onclick = function () { want(1); }; $("aHan").onclick = function () { want(-1); };
     $("cancel").onclick = function () { if (back) { redo(); return; } var w = waiting; ask = 0; waiting = false; sel = -1; if (w) next(); else { t0 = Math.max(t0, Date.now()); paint(); } };
     $("now").onclick = function () { if (!ticking) return; rush = true; paint(); };
     $("spd").onchange = function () { try { localStorage.setItem("hunsuWait.v1", this.value); } catch (e) {} if (ticking) t0 = Math.max(t0, Date.now()); paint(); };
     try { var sv = localStorage.getItem("hunsuWait.v1"); if (sv !== null && $("spd").querySelector('option[value="' + sv + '"]')) $("spd").value = sv; } catch (e) {}
     $("pause").onclick = function () { paused = !paused; if (paused) { halt(); draw(); } else next(); };
+    document.querySelectorAll(".h-back .g-btn").forEach(function (b) { b.onclick = function () { rewind(+b.dataset.n); }; });
     $("judge").onclick = function () { judge("점수로 판정했어요."); };
     $("nw").onclick = fresh;
     $("snd").onclick = function () { muted = !muted; this.classList.toggle("muted", muted); this.setAttribute("aria-label", muted ? "소리 켜기" : "소리 끄기"); };
@@ -303,7 +333,7 @@
     });
     window.addEventListener("resize", draw);
     document.addEventListener("visibilitychange", function () { if (document.hidden && started && !over && !paused && !waiting && !ask && $("ov").hidden) { paused = true; halt(); draw(); } });
-    window.__hunsu = function () { return { ply: ply, turn: turn, tips: tips, over: over, legal: legal, waiting: waiting, back: back && back.m, seen: seen, leftAfter: leftAfter, askedEnd: askedEnd, score: [score(1), score(-1)], bd: bd }; };
+    window.__hunsu = function () { return { ply: ply, turn: turn, tips: tips, over: over, legal: legal, waiting: waiting, back: back && back.m, rw: rw && rw.i, hist: hist.length, paused: paused, seen: seen, leftAfter: leftAfter, askedEnd: askedEnd, score: [score(1), score(-1)], bd: bd }; };
     fresh();
 })();
     </script>
