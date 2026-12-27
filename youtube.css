@@ -294,3 +294,11 @@ button { font: inherit; }
     .yt-list .yt-item .yt-rank, .yt-list .yt-item:first-child .yt-rank { width: 36px; font-size: 1.6rem; }
     .yt-list .yt-item.on .yt-thumb { outline-offset: -3px; }
 }
+
+/* 2026-12-27 09:49 사용자: 화살표 단추 옆에 "확대"(영문 Enlarge) 글씨. 제목을 가리지 않게 채널·조회수 줄 오른쪽에 */
+.yt-tools { align-items: flex-end; gap: 13px; }
+.yt-tools .yt-big { width: auto; height: 32px; padding: 0 12px 0 8px; border-radius: 16px; display: flex; align-items: center; gap: 4px; font: inherit; font-size: .84rem; font-weight: 700; line-height: 1; white-space: nowrap; }
+.yt-tools .yt-big svg { width: 18px; height: 18px; }
+.yt-list .yt-item .yt-info, .yt-list .yt-item:first-child .yt-info { min-height: 80px; }
+.yt-item .yt-m, .yt-item .yt-note { padding-right: 34px; }
+html[lang="en"] .yt-item .yt-m, html[lang="en"] .yt-item .yt-note { padding-right: 56px; }

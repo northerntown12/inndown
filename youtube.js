@@ -196,7 +196,7 @@
         var box = el("span", "yt-tools");
         var s = el("button", "yt-snd"), b = el("button", "yt-big");
         s.type = b.type = "button";
-        b.innerHTML = ICON_BIG; b.title = T("위쪽 큰 화면으로 보기", "Open in the big player"); b.setAttribute("aria-label", b.title);
+        b.innerHTML = ICON_BIG + "<span>" + T("확대", "Enlarge") + "</span>"; b.title = T("확대 — 위쪽 큰 화면으로 보기", "Enlarge — open in the big player"); b.setAttribute("aria-label", b.title);   /* 12-27 09:49 사용자: 영상 안 확대 단추와 헷갈리지 않게 글씨 */
         s.addEventListener("click", function (e) { e.stopPropagation(); setSound(!sound); });
         b.addEventListener("click", function (e) { e.stopPropagation(); play(v); });
         box.appendChild(s); box.appendChild(b);
@@ -241,7 +241,7 @@
         if (!canPreview(li)) return;
         var v = li._v, me = pv = { li: li, player: null, ready: false, box: el("span", "yt-pv") };
         var f = el("iframe");
-        f.src = "https://www.youtube-nocookie.com/embed/" + encodeURIComponent(v.id) + "?autoplay=1&mute=1&playsinline=1&rel=0&enablejsapi=1&origin=" + encodeURIComponent(location.origin) + (EN ? "" : "&hl=ko");
+        f.src = "https://www.youtube-nocookie.com/embed/" + encodeURIComponent(v.id) + "?autoplay=1&mute=1&playsinline=1&rel=0&fs=0&enablejsapi=1&origin=" + encodeURIComponent(location.origin) + (EN ? "" : "&hl=ko");
         f.title = v.title;
         f.allow = "accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; fullscreen";
         f.setAttribute("allowfullscreen", "");
