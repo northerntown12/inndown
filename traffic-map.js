@@ -186,7 +186,7 @@
         ".tm-warn { margin: 8px 12px 0; background: #fff5dc; border: 1px solid #f0c75e; color: #7a5200; border-radius: 8px; padding: 6px 10px; font-size: 12.5px; }",
         ".tm-time.late { color: #713f12; background: #fef9c3; border-color: #f5e08a; }",
         ".tm-b { flex: 1 1 auto; min-height: 0; display: flex; }",
-        ".tm-map { position: relative; flex: 1 1 auto; min-width: 0; background: #e8eef3; }",
+        ".tm-map { position: relative; flex: 1 1 auto; min-width: 0; background: #f7ecd6; }",
         ".tm-map .maplibregl-canvas { outline: none; }",
         ".tm-load { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: 13px; color: #667385; pointer-events: none; }",
         ".tm-side { flex: 0 0 320px; border-left: 1px solid #e5e9ef; display: flex; flex-direction: column; min-height: 0; }",
@@ -936,6 +936,30 @@
     HomeControl.prototype.onRemove = function () {};
     function fitAll() { if (map) map.fitBounds([[125.9, 34.3], [129.65, 38.45]], { padding: 20, duration: 600 }); }
 
+    /* 2026-12-28 13:24 사용자: 바탕색을 흰색 대신 크림(시안 1). 바탕 지도(positron)는 그대로 두고 색만 바꿈 — 색을 바꾸려면 BASE만 고치기 */
+    var BASE = { land: "#f7ecd6", water: "#b5d6e6", wood: "#ebe4c4", city: "#f1e1c4", edge: "#e2d2b4", road: "#fffaf0", line: "#b9a78a", text: "#33291c", halo: "#fffaf0", sea: "#3f6d8a" };
+    function baseColors() {
+        function put(id, k, v) { try { map.setPaintProperty(id, k + "-transition", { duration: 0 }); map.setPaintProperty(id, k, v); } catch (e) {} }
+        (map.getStyle().layers || []).forEach(function (l) {
+            var id = l.id;
+            if (l.type === "background") put(id, "background-color", BASE.land);
+            else if (l.type === "fill") {
+                if (id === "water") put(id, "fill-color", BASE.water);
+                else if (id === "park" || id === "landcover_wood") put(id, "fill-color", BASE.wood);
+                else if (id === "landuse_residential") put(id, "fill-color", BASE.city);
+                else if (id === "building") { put(id, "fill-color", BASE.city); put(id, "fill-outline-color", BASE.edge); }
+                else if (id === "road_area_pier") put(id, "fill-color", BASE.land);
+            } else if (l.type === "line") {
+                if (id === "waterway") put(id, "line-color", BASE.water);
+                else if (id === "road_pier") put(id, "line-color", BASE.land);
+                else if (/^boundary/.test(id)) put(id, "line-color", BASE.line);
+                else if (/^(highway|tunnel).*casing/.test(id)) put(id, "line-color", BASE.edge);
+                else if (/^(highway|tunnel)/.test(id)) put(id, "line-color", BASE.road);
+            } else if (l.type === "symbol" && /^(label|water_name|highway-name|airport)/.test(id)) {
+                put(id, "text-color", /^water/.test(id) ? BASE.sea : BASE.text); put(id, "text-halo-color", BASE.halo);
+            }
+        });
+    }
     function koreanLabels() {   // 바탕 지도 글자를 한국어 이름으로
         var st = map.getStyle();
         (st.layers || []).forEach(function (l) {
@@ -1323,6 +1347,7 @@
                → 지도 설계도(style)만 오면 바로 도로를 그림. 그 전에 누른 도로는 기억했다가(waitGo) 그린 뒤 이어서 보여 줌 */
             map.once("style.load", function () {
                 var ld = box.querySelector(".tm-load"); if (ld) ld.remove();
+                try { baseColors(); } catch (e) {}
                 try { koreanLabels(); } catch (e) {}
                 addTraffic();
                 drawShields();
