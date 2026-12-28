@@ -1369,7 +1369,9 @@
         return Math.floor((Date.now() - Date.UTC(+d.t.slice(0, 4), +d.t.slice(4, 6) - 1, +d.t.slice(6, 8), +d.t.slice(8, 10) - 9, +d.t.slice(10, 12))) / 60000);
     }
     function warnText(d) { var h = warnText0(d); return d.src === "its" ? h.replace(/도로공사/g, "국가교통정보센터") : h; }   // 2026-12-28
+    function waiting(d) { return !!(window.__trafficWait && window.__trafficWait(d)); }   // 2026-12-28: 옛 자료를 두고 새로 받는 중
     function warnText0(d) {
+        if (waiting(d)) return ageMin(d) < WARN_MIN && !d.off ? "" : "📡 새 교통 정보를 받는 중이에요";
         if (!d.thin && !d.off && ageMin(d) < WARN_MIN) return "";
         var lm = lateMin(d);
         if (d.why === "net" && (d.off || d.stale)) return "📡 <b>새 교통 정보를 받아 오지 못하고 있어요.</b> <b>" + esc(timeText(d).replace(" 기준", "")) + "</b> " + (d.off ? "이후 정보가 없어 도로를 회색으로 보여 드려요." : "마지막 정보를 보여 드려요.") + " 다시 받는 중이에요.";   // 2026-12-24
@@ -1379,7 +1381,7 @@
             : lm ? "⏱ 도로공사 정보가 늦어지고 있어요. <b>" + esc(timeText(d)) + "</b> (" + lateText(lm) + "전) 정보예요. 새 정보가 오면 바로 바뀌어요." : "";
     }
     function drawTime(d) {   // 2026-12-18: 시간 칸 + 안내 줄 (열 때·5분마다)
-        var tt = modal.querySelector(".tm-time"), w = modal.querySelector(".tm-warn"), lm = ageMin(d) >= WARN_MIN ? ageMin(d) : 0, wt = warnText(d);   // 2026-12-24 16:39 사용자: "n분 늦음"·노란색도 30분부터
+        var tt = modal.querySelector(".tm-time"), w = modal.querySelector(".tm-warn"), lm = !waiting(d) && ageMin(d) >= WARN_MIN ? ageMin(d) : 0, wt = warnText(d);   // 2026-12-24 16:39 사용자: "n분 늦음"·노란색도 30분부터
         tt.textContent = timeText(d) + (lm ? " · " + lateText(lm) + "늦음" : "");
         tt.classList.toggle("late", !!lm);
         tt.title = lm ? (d.src === "its" ? "국가교통정보센터" : "도로공사") + " 정보가 " + lateText(lm) + "늦어지고 있어요" : "";
@@ -1388,8 +1390,9 @@
         if (sa) { sa.textContent = "출처: " + (its ? "국가교통정보센터" : "한국도로공사"); sa.title = "지금 도로 색: " + (its ? "국가교통정보센터" : "한국도로공사") + " · 사고·공사·휴게소: 한국도로공사"; sa.href = its ? "https://www.its.go.kr/" : "https://data.ex.co.kr/"; }
     }
     function update(d) {   // 5분마다 새 데이터
-        if (!modal || !map || !map.getSource("trf")) return;
+        if (!modal) return;
         D = geoFix(d); joinDirs(d); R = buildRoutes(d);
+        if (!map || !map.getSource("trf")) { drawTime(d); drawList(); return; }   // 2026-12-28: 지도가 아직 안 열렸으면 새 자료를 버리지 않고 두었다가 열릴 때 그걸로 그림
         map.getSource("trf").setData(featureCollection(d));
         if (map.getSource("ic")) map.getSource("ic").setData(icCollection(d));
         if (map.getSource("jam")) map.getSource("jam").setData(jamCollection());

@@ -279,9 +279,15 @@
     /* 2026-12-16: 도로공사 데이터가 비정상일 때 안내 (Worker가 stale·thin 표시를 붙여 보내요) */
     /* 2026-12-24 16:35 사용자: 자료가 30분(WARN_MIN) 이상 묵었을 때부터만 안내 문구. 그 전에는 문구 없이 기준 시각만 계속 보여 줌 */
     var WARN_MIN = 30;
+    /* 2026-12-28 16:37: 폰에서 다른 앱을 쓰다 돌아오면 아까 받아 둔 옛 자료가 남아 있음 → 새로 받는 1~2초 동안은 "늦어지고 있어요" 대신 "받는 중".
+       d.__at = 받은 때, d.__bad = 다시 받기에 실패함(그때는 원래 안내) */
+    var OLD_COPY = 6 * 60 * 1000;
+    function waiting(d) { return !!(d && d.__at && !d.__bad && Date.now() - d.__at > OLD_COPY); }
+    window.__trafficWait = waiting;   // 큰 지도(traffic-map.js)도 같은 기준
     /* 2026-12-28: 국가교통정보센터 자료(src "its")면 안내 글의 이름도 그쪽으로 */
     function warnHTML(d, big) { var h = warnHTML0(d, big); return d.src === "its" ? h.replace(/도로공사/g, "국가교통정보센터") : h; }
     function warnHTML0(d, big) {
+        if (waiting(d)) return ageMin(d) < WARN_MIN && !d.off ? "" : '<div class="trf-warn">📡 새 교통 정보를 받는 중이에요</div>';
         if (!d.thin && !d.off && ageMin(d) < WARN_MIN) return "";
         var tm = esc(timeText(d).replace(" 기준", "")), lm = lateMin(d);
         /* 2026-12-24: 받아 오기가 실패한 것(why "net")은 "도로공사 점검 중"이라고 하지 않아요 */
@@ -373,7 +379,14 @@
         }
     }
     function fail() {
-        if (lastData) return;   // 예전 지도가 있으면 그대로 둬요
+        if (lastData) {   // 예전 지도가 있으면 그대로 둬요 (2026-12-28: "받는 중"이던 옛 자료면 원래 안내로)
+            if (waiting(lastData)) {
+                lastData.__bad = 1; lastData.stale = 1; lastData.why = "net"; blankIfDead(lastData);   // 못 받은 것은 우리 쪽 연결 문제 → "받아 오지 못하고 있어요"
+                render(lastData);
+                if (window.TrafficMap && window.TrafficMap.isOpen()) window.TrafficMap.update(lastData);
+            }
+            return;
+        }
         /* 2026-12-24: 처음부터 실패하면 5초·15초 뒤 다시 받고, 그 뒤로는 1분마다(lateTimer) */
         clearTimeout(retryT);
         if (WORKER && retryN < 2) retryT = setTimeout(function () { if (!lastData && square.classList.contains("trf-on")) load(true); }, retryN++ ? 15000 : 5000);
@@ -384,7 +397,7 @@
         /* 22:5x: 늦거나(lateMin) 비정상(stale·thin) 자료면 기억해 둔 것을 쓰지 않고 바로 새로 받아요 */
         if (!force && lastData && !isLate(lastData) && Date.now() - lastAt < REFRESH - 5000) { render(lastData); return; }
         fetch(WORKER + "?src=its", { cache: "no-store" }).then(function (r) { return r.ok ? r.json() : Promise.reject(r.status); })
-            .then(function (d) { if (!d || !d.s) throw 0; onlyMapped(d); blankIfDead(d); lastData = d; lastAt = Date.now(); render(d);
+            .then(function (d) { if (!d || !d.s) throw 0; onlyMapped(d); blankIfDead(d); lastData = d; lastAt = d.__at = Date.now(); render(d);
                 /* 2026-12-27 13:17: 늦은 자료면 중계 서버가 그때서야 새 사고 목록을 받으러 감 → 1분 기다리지 않고 8초 뒤 한 번 더 (4분에 한 번까지) */
                 if (isLate(d) && Date.now() - againAt > 4 * 60e3) { againAt = Date.now(); setTimeout(function () { if (!document.hidden && (bigOpen() || square.classList.contains("trf-on"))) load(true); }, AGAIN); }
                 if (modal) drawBig(); if (window.TrafficMap && window.TrafficMap.isOpen()) window.TrafficMap.update(d); })
@@ -396,7 +409,7 @@
     var TOUCH = !!(window.matchMedia && window.matchMedia("(hover: none) and (pointer: coarse)").matches);
     /* 2026-12-16: 새 큰 지도 (OpenFreeMap 바탕 + 실제 도로 모양) — 처음 필요할 때만 불러와요
        traffic-geo.js = 도로 모양(약 140KB), traffic-map.js = 큰 지도. 불러오기에 실패하면 아래 예전 SVG 큰 지도로 열려요 */
-    var GEO_JS = "traffic-geo.js?v=5", MAP_JS = "traffic-map.js?v=82";
+    var GEO_JS = "traffic-geo.js?v=5", MAP_JS = "traffic-map.js?v=83";
     function loadJS(src) {
         return new Promise(function (ok, no) {
             var el = document.querySelector('script[data-trf="' + src + '"]');
