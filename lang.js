@@ -166,6 +166,42 @@
     });
 })();
 
+/* 안내 페이지(소개·개인정보처리방침·연락 이메일, body.info-page)를 홈에서 새 탭으로 열었을 때 (2026-12-28 사용자)
+   "← 홈으로"·"홈"을 누르거나 뒤로 가기를 하면 이 탭을 닫고 원래 홈으로 → 홈이 두 개 되지 않게.
+   예전엔 닫기가 도구 페이지에만 있어서, 여기서는 이 탭에서 홈이 또 열렸음 */
+(function () {
+    function homeTab() {   // 이 탭을 연 우리 홈 (없으면 null)
+        try {
+            var o = window.opener;
+            if (!o || o.closed || o.location.origin !== location.origin) return null;
+            var f = o.location.pathname.substring(o.location.pathname.lastIndexOf("/") + 1);
+            return f === "" || /^index(-en)?\.html?$/i.test(f) ? o : null;
+        } catch (e) { return null; }
+    }
+    function shut(home) { try { home.focus(); } catch (e) {} window.close(); }
+    function start() {
+        if (!document.body.classList.contains("info-page") || !homeTab()) return;
+        document.addEventListener("click", function (e) {
+            var a = e.target.closest && e.target.closest('a[href^="index"]:not([href*="#"])'), home = homeTab();
+            if (!a || !home || e.ctrlKey || e.metaKey || e.shiftKey || e.button !== 0) return;
+            e.preventDefault();
+            shut(home);
+            setTimeout(function () { location.href = a.href; }, 250);   // 안 닫혔으면 홈으로
+        });
+        /* PC: 새 탭은 돌아갈 앞 페이지가 없어 뒤로 가기가 안 눌림 → 화면을 한 번 만지면 기록 한 칸을 만들어 두고, 뒤로 가면 탭 닫기.
+           폰은 브라우저가 원래 닫아 주므로 그대로 둠 */
+        if (!(window.matchMedia && window.matchMedia("(hover: hover) and (pointer: fine)").matches)) return;
+        var armed = false;
+        function arm() {
+            if (armed) return; armed = true;
+            try { if (!(history.state && history.state.info)) history.pushState({ info: 1 }, ""); } catch (e) {}
+        }
+        ["pointerdown", "keydown"].forEach(function (n) { window.addEventListener(n, arm, { capture: true, once: true }); });
+        window.addEventListener("popstate", function () { var home = homeTab(); if (home) shut(home); });
+    }
+    if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", start); else start();
+})();
+
 /* 도구 페이지(body.tool-page) 위 막대: "← 홈으로" 바로 왼쪽에 "이전 페이지" 화살표 (2026-11-18)
    도구 창 안에서 다른 도구로 옮겨 다닌 뒤 앞 페이지로 돌아갈 때 써요. 돌아갈 곳이 없으면 흐리게. */
 (function () {
