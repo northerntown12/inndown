@@ -80,9 +80,6 @@
         ".trf-side { overflow: hidden; } .trf-jam-t { cursor: pointer; }",   /* 2026-12-16: 넘친 글씨가 아래 줄과 겹치지 않게 */
         ".trf-foot > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .trf-foot > a { flex: none; white-space: nowrap; }",
         ".trf-foot a { color: inherit; }",
-        /* 2026-12-28 11:20 사용자: 작은 지도 출처를 두 줄로 (한 줄 위로 올려서 지도 크기는 그대로). 예비 자료(도로공사)일 때는 한 줄 */
-        ".trf-foot > .trf-srcs { flex: none; display: flex; gap: 3px; overflow: visible; line-height: 1.35; margin-top: -1.35em; position: relative; } .trf-srcs > span { display: flex; flex-direction: column; } .trf-srcs a { white-space: nowrap; }",
-        ".trf-panel:not(.trf-ex) .trf-side { padding-bottom: 12px; box-sizing: border-box; } .trf-ex .trf-foot > .trf-srcs { margin-top: 0; } .trf-ex .trf-s1 { display: none; }",
         ".trf-warn { background: #fff5dc; border: 1px solid #f0c75e; color: #7a5200; border-radius: 6px; padding: 3px 6px; font-size: .92em; line-height: 1.35; word-break: keep-all; }",
         ".trf-warn b { color: #5c3d00; }",
         ".trf-warn.trf-off { background: #eef2f6; border-color: #b8c4d2; color: #33475e; } .trf-warn.trf-off b { color: #1b2c44; }",   /* 2026-12-21 점검 중 */
@@ -166,7 +163,7 @@
     panel.innerHTML =
         '<div class="trf-head"><h3 title="전국 고속도로 교통상황"><span class="trf-car">🚗 </span>고속도로 교통상황</h3><span class="trf-time"></span><button type="button" class="trf-big" title="큰 지도로 보기"><span class="trf-bigt">크게 </span>⤢</button></div>' +
         '<div class="trf-body"><p class="trf-msg">불러오는 중...</p></div>' +
-        '<div class="trf-foot"><span><span class="trf-ftime"></span>10분마다 새 정보</span><span class="trf-srcs">출처:<span><a class="trf-s1" href="https://www.its.go.kr/" target="_blank" rel="noopener noreferrer">국가교통정보센터</a><a href="https://data.ex.co.kr/" target="_blank" rel="noopener noreferrer">한국도로공사</a></span></span></div>';
+        '<div class="trf-foot"><span><span class="trf-ftime"></span>10분마다 새 정보</span><a class="trf-src" href="https://www.its.go.kr/" target="_blank" rel="noopener noreferrer">출처: 국가교통정보센터</a></div>';
     square.appendChild(panel);
 
     var timer = null, lateTimer = null, LATE_POLL = 60 * 1000, AGAIN = 8000, againAt = 0, lastData = null, lastAt = 0, retryT = null, retryN = 0;
@@ -327,10 +324,10 @@
     /* 2026-12-28 11:14 사용자: 지금 보이는 도로 색이 어느 자료인지 출처 글로 구분 (센터가 멈춰 도로공사 예비 자료로 바뀌면 출처도 바뀜) */
     function setSrc(d) {
         var its = d.src === "its";
-        panel.classList.toggle("trf-ex", !its);
         [].forEach.call(document.querySelectorAll(".trf-src"), function (a) {
             a.textContent = "출처: " + (its ? "국가교통정보센터" : "한국도로공사");
             a.href = its ? "https://www.its.go.kr/" : "https://data.ex.co.kr/";
+            a.title = "지금 도로 색: " + (its ? "국가교통정보센터" : "한국도로공사") + " · 사고·공사·휴게소: 한국도로공사";
         });
     }
     function render(d) {
@@ -357,7 +354,7 @@
         var sd = panel.querySelector(".trf-side"), ul = panel.querySelector(".trf-jams"), tt = panel.querySelector(".trf-jam-t");
         if (!sd || !ul) return;
         var total = lastData && lastData.c ? lastData.c.length : ul.children.length;
-        var limit = function () { return sd.getBoundingClientRect().bottom - (parseFloat(getComputedStyle(sd).paddingBottom) || 0) + 0.5; };
+        var limit = function () { return sd.getBoundingClientRect().bottom + 0.5; };
         var over = function (el) { return el.getBoundingClientRect().bottom > limit(); };
         while (ul.children.length && over(ul.lastElementChild)) ul.removeChild(ul.lastElementChild);
         var rest = total - ul.children.length;
@@ -399,7 +396,7 @@
     var TOUCH = !!(window.matchMedia && window.matchMedia("(hover: none) and (pointer: coarse)").matches);
     /* 2026-12-16: 새 큰 지도 (OpenFreeMap 바탕 + 실제 도로 모양) — 처음 필요할 때만 불러와요
        traffic-geo.js = 도로 모양(약 140KB), traffic-map.js = 큰 지도. 불러오기에 실패하면 아래 예전 SVG 큰 지도로 열려요 */
-    var GEO_JS = "traffic-geo.js?v=5", MAP_JS = "traffic-map.js?v=80";
+    var GEO_JS = "traffic-geo.js?v=5", MAP_JS = "traffic-map.js?v=81";
     function loadJS(src) {
         return new Promise(function (ok, no) {
             var el = document.querySelector('script[data-trf="' + src + '"]');

@@ -1249,7 +1249,7 @@
             '<div class="tm-side"><button type="button" class="tm-mini" aria-label="노선 목록 펼치기"></button><div class="tm-tabs"><button type="button" data-t="major">주요 노선</button><button type="button" data-t="all">전체 노선 (가나다)</button><button type="button" data-t="jam">🔴 정체<span class="n">0</span></button><button type="button" class="tm-fold" aria-label="목록 접기">▼</button></div>' +
             '<div class="tm-sel"></div><div class="tm-list"></div>' +
             '<div class="tm-leg"><span><i style="background:' + LINE[1] + '"></i>원활 <em>80km/h 이상</em></span><span><i style="background:' + LINE[2] + '"></i>서행 <em>40~80km/h</em></span><span><i style="background:' + LINE[3] + '"></i>정체 <em>40km/h 미만</em></span><span><i style="background:' + COLOR[0] + '"></i>정보 없음</span></div></div></div>' +
-            '<div class="tm-f"><span>10분마다 새 정보 · 진행 방향 오른쪽 줄이 그 방향</span><a class="tm-src" href="https://www.its.go.kr/" target="_blank" rel="noopener noreferrer">국가교통정보센터·한국도로공사</a></div></div>';
+            '<div class="tm-f"><span>10분마다 새 정보 · 진행 방향 오른쪽 줄이 그 방향</span><a class="tm-src" href="https://www.its.go.kr/" target="_blank" rel="noopener noreferrer">출처: 국가교통정보센터</a></div></div>';
         document.body.appendChild(modal);
         drawTime(d);
         modal.__ov = document.body.style.overflow; document.body.style.overflow = "hidden";
@@ -1360,7 +1360,7 @@
         tt.title = lm ? (d.src === "its" ? "국가교통정보센터" : "도로공사") + " 정보가 " + lateText(lm) + "늦어지고 있어요" : "";
         w.innerHTML = wt; w.hidden = !wt;
         var sa = modal.querySelector(".tm-src"), its = d.src === "its";   // 2026-12-28: 도로 색이 어느 자료인지 (사고·휴게소는 늘 도로공사)
-        if (sa) { sa.textContent = its ? "국가교통정보센터·한국도로공사" : "출처: 한국도로공사"; sa.href = its ? "https://www.its.go.kr/" : "https://data.ex.co.kr/"; }
+        if (sa) { sa.textContent = "출처: " + (its ? "국가교통정보센터" : "한국도로공사"); sa.title = "지금 도로 색: " + (its ? "국가교통정보센터" : "한국도로공사") + " · 사고·공사·휴게소: 한국도로공사"; sa.href = its ? "https://www.its.go.kr/" : "https://data.ex.co.kr/"; }
     }
     function update(d) {   // 5분마다 새 데이터
         if (!modal || !map || !map.getSource("trf")) return;
