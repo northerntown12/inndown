@@ -169,10 +169,10 @@
         m.appendChild(document.createTextNode(views(v.views) + (v.published ? " · " + ago(v.published) : "")));
         info.appendChild(m);
         if (v.note) info.appendChild(el("p", "yt-note", "💬 " + v.note));   /* 운영자 한마디 */
-        info.appendChild(tools(li, v));
+        if (i === 0) info.appendChild(tools(li, v));   /* 12-28 11:59 사용자: 미리보기·스피커·확대 단추는 1위만 */
         li.appendChild(info);
         li._v = v;
-        watch(li);
+        if (i === 0) watch(li);
         var go = function () { play(v); };
         li.addEventListener("click", go);
         li.addEventListener("keydown", function (e) { if (e.target === li && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); go(); } });
@@ -180,8 +180,8 @@
     }
 
     /* ===== 그림 자리 미리보기 (2026-12-27 사용자: 유튜브처럼, 처음엔 음소거) =====
-       - PC: 그림이나 제목에 마우스를 0.7초 올리면 그 자리에서 소리 없이 재생, 떼면 다시 그림
-       - PC·폰 모두 페이지를 열거나 분야를 바꾸면 1위만 저절로 재생. 폰은 나머지 순위는 저절로 재생하지 않음(누르면 크게)
+       - 2026-12-28 11:59 사용자: PC도 폰처럼 1위만 미리보기. 2위부터는 마우스를 올려도 재생하지 않고 스피커·확대 단추도 없음(누르면 크게)
+       - PC·폰 모두 페이지를 열거나 분야를 바꾸면 1위만 저절로 재생. PC는 1위에서 마우스를 떼면 다시 그림, 0.7초 올리면 다시 재생
        - 스피커 단추를 누르면 소리가 나고, 다음 미리보기에도 이어짐 (페이지를 새로 열면 다시 음소거)
        - 유튜브 규칙: 플레이어 위에 아무것도 얹지 않기 → 스피커·크게 단추는 그림 바로 아래 오른쪽, 재생 중엔 시간 표시도 숨김.
          200×200 이상일 때만, 절반 넘게 보일 때만, 한 번에 하나만 (위쪽 큰 화면이 열려 있으면 안 함) */
@@ -263,7 +263,7 @@
         li.addEventListener("mouseenter", function () { clearTimeout(pvT); pvT = setTimeout(function () { startPreview(li); }, HOVER_MS); });
         li.addEventListener("mouseleave", function () { clearTimeout(pvT); if (pv && pv.li === li) endPreview(); });
     }
-    /* PC·폰: 페이지를 열거나 분야를 바꾸면 1위가 소리 없이 저절로 재생 (12-27 00:14, 00:56 폰도 1위만 — 사용자). PC는 다른 영상에 마우스를 올리면 그 영상으로 바뀜 */
+    /* PC·폰: 페이지를 열거나 분야를 바꾸면 1위가 소리 없이 저절로 재생 (12-27 00:14, 00:56 폰도 1위만, 12-28 PC도 1위만 — 사용자) */
     var firstT = null;
     function firstSoon() {
         clearTimeout(firstT);
