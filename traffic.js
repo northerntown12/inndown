@@ -3,7 +3,7 @@
    - 🚗 고속도로: 내비게이션처럼 — 상행·하행을 진행 방향 오른쪽 두 줄로, 흰 테두리 도로 + 교통 상황 색
      (🟢 원활 80km/h↑ · 🟡 서행 40~80 · 🔴 정체 40 미만 · 회색 정보 없음), 고속도로 번호 표지, 주요 도시 이름
    - 지도를 누르거나 [크게 ⤢] → 큰 지도 (＋/－·끌어서 이동·마우스 휠), 정체 구간 전체 목록
-   - 데이터: 한국도로공사 고속도로 공공데이터 포털(data.ex.co.kr) → Cloudflare Worker(worker-traffic.js)가 5분마다 받아 둠
+   - 데이터: 2026-12-28부터 도로 색 = 국가교통정보센터(its.go.kr), 10분마다. 사고·공사·휴게소·기름값 = 한국도로공사(data.ex.co.kr) → Cloudflare Worker(worker-traffic.js)가 받아 둠
      (인증키는 Worker 비밀 변수에만. 이 파일·사이트에는 없음)
    - 지도 바탕: Natural Earth (퍼블릭 도메인, 상업적 이용·수정 허용)
    - 영문 홈에서는 아무것도 하지 않아요 (2026-12-14 사용자 요청)
@@ -163,7 +163,7 @@
     panel.innerHTML =
         '<div class="trf-head"><h3 title="전국 고속도로 교통상황"><span class="trf-car">🚗 </span>고속도로 교통상황</h3><span class="trf-time"></span><button type="button" class="trf-big" title="큰 지도로 보기"><span class="trf-bigt">크게 </span>⤢</button></div>' +
         '<div class="trf-body"><p class="trf-msg">불러오는 중...</p></div>' +
-        '<div class="trf-foot"><span><span class="trf-ftime"></span>5분마다 새로 고침</span><a href="https://data.ex.co.kr/" target="_blank" rel="noopener noreferrer">출처: 한국도로공사</a></div>';
+        '<div class="trf-foot"><span><span class="trf-ftime"></span>10분마다 새 정보</span><a href="https://www.its.go.kr/" target="_blank" rel="noopener noreferrer">출처: 국가교통정보센터</a></div>';
     square.appendChild(panel);
 
     var timer = null, lateTimer = null, LATE_POLL = 60 * 1000, AGAIN = 8000, againAt = 0, lastData = null, lastAt = 0, retryT = null, retryN = 0;
@@ -279,7 +279,9 @@
     /* 2026-12-16: 도로공사 데이터가 비정상일 때 안내 (Worker가 stale·thin 표시를 붙여 보내요) */
     /* 2026-12-24 16:35 사용자: 자료가 30분(WARN_MIN) 이상 묵었을 때부터만 안내 문구. 그 전에는 문구 없이 기준 시각만 계속 보여 줌 */
     var WARN_MIN = 30;
-    function warnHTML(d, big) {
+    /* 2026-12-28: 국가교통정보센터 자료(src "its")면 안내 글의 이름도 그쪽으로 */
+    function warnHTML(d, big) { var h = warnHTML0(d, big); return d.src === "its" ? h.replace(/도로공사/g, "국가교통정보센터") : h; }
+    function warnHTML0(d, big) {
         if (!d.thin && !d.off && ageMin(d) < WARN_MIN) return "";
         var tm = esc(timeText(d).replace(" 기준", "")), lm = lateMin(d);
         /* 2026-12-24: 받아 오기가 실패한 것(why "net")은 "도로공사 점검 중"이라고 하지 않아요 */
@@ -371,7 +373,7 @@
         if (!WORKER) { fail(); return; }
         /* 22:5x: 늦거나(lateMin) 비정상(stale·thin) 자료면 기억해 둔 것을 쓰지 않고 바로 새로 받아요 */
         if (!force && lastData && !isLate(lastData) && Date.now() - lastAt < REFRESH - 5000) { render(lastData); return; }
-        fetch(WORKER, { cache: "no-store" }).then(function (r) { return r.ok ? r.json() : Promise.reject(r.status); })
+        fetch(WORKER + "?src=its", { cache: "no-store" }).then(function (r) { return r.ok ? r.json() : Promise.reject(r.status); })
             .then(function (d) { if (!d || !d.s) throw 0; onlyMapped(d); blankIfDead(d); lastData = d; lastAt = Date.now(); render(d);
                 /* 2026-12-27 13:17: 늦은 자료면 중계 서버가 그때서야 새 사고 목록을 받으러 감 → 1분 기다리지 않고 8초 뒤 한 번 더 (4분에 한 번까지) */
                 if (isLate(d) && Date.now() - againAt > 4 * 60e3) { againAt = Date.now(); setTimeout(function () { if (!document.hidden && (bigOpen() || square.classList.contains("trf-on"))) load(true); }, AGAIN); }
@@ -384,7 +386,7 @@
     var TOUCH = !!(window.matchMedia && window.matchMedia("(hover: none) and (pointer: coarse)").matches);
     /* 2026-12-16: 새 큰 지도 (OpenFreeMap 바탕 + 실제 도로 모양) — 처음 필요할 때만 불러와요
        traffic-geo.js = 도로 모양(약 140KB), traffic-map.js = 큰 지도. 불러오기에 실패하면 아래 예전 SVG 큰 지도로 열려요 */
-    var GEO_JS = "traffic-geo.js?v=4", MAP_JS = "traffic-map.js?v=78";
+    var GEO_JS = "traffic-geo.js?v=5", MAP_JS = "traffic-map.js?v=79";
     function loadJS(src) {
         return new Promise(function (ok, no) {
             var el = document.querySelector('script[data-trf="' + src + '"]');
@@ -426,7 +428,7 @@
             '<div class="trf-zoom"><button type="button" data-z="in" aria-label="확대">＋</button><button type="button" data-z="out" aria-label="축소">－</button><button type="button" class="trf-fit" data-z="fit" aria-label="전체 보기">전체</button></div>' +
             '<div class="trf-hint">' + (TOUCH ? "두 손가락으로 벌려 확대 · 끌어서 이동" : "끌어서 이동 · 휠/＋－로 확대") + '</div></div>' +
             '<div class="trf-dlg-s"></div></div>' +
-            '<div class="trf-dlg-f"><span>5분마다 새로 고침 · 구간마다 평균 속도</span><a href="https://data.ex.co.kr/" target="_blank" rel="noopener noreferrer">출처: 한국도로공사<span class="trf-long"> 고속도로 공공데이터</span></a></div></div>';
+            '<div class="trf-dlg-f"><span>10분마다 새 정보 · 구간마다 평균 속도</span><a href="https://www.its.go.kr/" target="_blank" rel="noopener noreferrer">출처: 국가교통정보센터<span class="trf-long"> · 한국도로공사</span></a></div></div>';
         document.body.appendChild(modal);
         clearTimeout(idleT);                                   // 큰 지도 보는 동안은 날씨로 안 돌아감
         bodyOverflow = document.body.style.overflow; document.body.style.overflow = "hidden";   // 뒤 페이지가 같이 움직이지 않게

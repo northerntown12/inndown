@@ -3,7 +3,7 @@
    - 바탕 지도: OpenFreeMap (© OpenMapTiles, 데이터 © OpenStreetMap contributors) — 무료, 키 없음
    - 지도 프로그램: MapLibre GL JS (BSD 라이선스) — 처음 열 때만 jsDelivr에서 불러와요
    - 도로 모양: traffic-geo.js (도로공사 구간마다 OpenStreetMap 고속도로 선을 따라 맞춘 것)
-   - 교통 색: Cloudflare Worker(worker-traffic.js)가 5분마다 받아 둔 한국도로공사 데이터
+   - 교통 색: Cloudflare Worker(worker-traffic.js)가 10분마다 받아 둔 국가교통정보센터 데이터 (2026-12-28, 그 전은 한국도로공사)
    - 노선 목록 → 노선을 누르면 그 노선만 진하게, 기점·종점 표시, 아래 "노선 막대"(기점→종점 / 종점→기점 두 줄)
    - traffic.js가 TrafficMap.open(data)으로 열어요. 불러오기에 실패하면 traffic.js의 예전 SVG 큰 지도로 대신 열려요
    ===================================================================== */
@@ -650,7 +650,7 @@
             return '<button type="button" class="tm-r tm-j' + "" + '" data-j="' + j.k + '">' + shieldHTML(c[3]) +
                 '<span class="nm">' + esc(R[c[3]] ? R[c[3]].name : String(c[0]).replace(/선(\(|$)/, "고속도로$1")) + "<small>" + esc(String(c[1]).replace("→", " → ")) + "</small></span>" +
                 '<em class="sp">' + c[2] + "km/h<small class=\"km\">" + jamKm(jamRun(j.c)) + "km</small></em></button>";
-        }).join("") : (D && D.off ? '<div class="tm-none">' + (D.why === "net" ? "📡 새 교통 정보를 다시 받는 중이에요" : "도로공사에서 새 정보가 오지 않아 정체 정보가 없어요") + "</div>" : '<div class="tm-none">지금 정체 구간이 없어요 🙂</div>');
+        }).join("") : (D && D.off ? '<div class="tm-none">' + (D.why === "net" ? "📡 새 교통 정보를 다시 받는 중이에요" : (D.src === "its" ? "국가교통정보센터" : "도로공사") + "에서 새 정보가 오지 않아 정체 정보가 없어요") + "</div>" : '<div class="tm-none">지금 정체 구간이 없어요 🙂</div>');
     }
     function drawList() {
         var nb = modal.querySelector('.tm-tabs button[data-t="jam"] .n'); if (nb) nb.textContent = jams().length;
@@ -1249,7 +1249,7 @@
             '<div class="tm-side"><button type="button" class="tm-mini" aria-label="노선 목록 펼치기"></button><div class="tm-tabs"><button type="button" data-t="major">주요 노선</button><button type="button" data-t="all">전체 노선 (가나다)</button><button type="button" data-t="jam">🔴 정체<span class="n">0</span></button><button type="button" class="tm-fold" aria-label="목록 접기">▼</button></div>' +
             '<div class="tm-sel"></div><div class="tm-list"></div>' +
             '<div class="tm-leg"><span><i style="background:' + LINE[1] + '"></i>원활 <em>80km/h 이상</em></span><span><i style="background:' + LINE[2] + '"></i>서행 <em>40~80km/h</em></span><span><i style="background:' + LINE[3] + '"></i>정체 <em>40km/h 미만</em></span><span><i style="background:' + COLOR[0] + '"></i>정보 없음</span></div></div></div>' +
-            '<div class="tm-f"><span>5분마다 새로 고침 · 도로마다 진행 방향 오른쪽 줄이 그 방향</span><a href="https://data.ex.co.kr/" target="_blank" rel="noopener noreferrer">교통 정보: 한국도로공사</a></div></div>';
+            '<div class="tm-f"><span>10분마다 새 정보 · 진행 방향 오른쪽 줄이 그 방향</span><a href="https://www.its.go.kr/" target="_blank" rel="noopener noreferrer">국가교통정보센터·한국도로공사</a></div></div>';
         document.body.appendChild(modal);
         drawTime(d);
         modal.__ov = document.body.style.overflow; document.body.style.overflow = "hidden";
@@ -1343,7 +1343,8 @@
         if (!(d && d.t && d.t.length >= 12)) return 0;
         return Math.floor((Date.now() - Date.UTC(+d.t.slice(0, 4), +d.t.slice(4, 6) - 1, +d.t.slice(6, 8), +d.t.slice(8, 10) - 9, +d.t.slice(10, 12))) / 60000);
     }
-    function warnText(d) {
+    function warnText(d) { var h = warnText0(d); return d.src === "its" ? h.replace(/도로공사/g, "국가교통정보센터") : h; }   // 2026-12-28
+    function warnText0(d) {
         if (!d.thin && !d.off && ageMin(d) < WARN_MIN) return "";
         var lm = lateMin(d);
         if (d.why === "net" && (d.off || d.stale)) return "📡 <b>새 교통 정보를 받아 오지 못하고 있어요.</b> <b>" + esc(timeText(d).replace(" 기준", "")) + "</b> " + (d.off ? "이후 정보가 없어 도로를 회색으로 보여 드려요." : "마지막 정보를 보여 드려요.") + " 다시 받는 중이에요.";   // 2026-12-24
@@ -1356,7 +1357,7 @@
         var tt = modal.querySelector(".tm-time"), w = modal.querySelector(".tm-warn"), lm = ageMin(d) >= WARN_MIN ? ageMin(d) : 0, wt = warnText(d);   // 2026-12-24 16:39 사용자: "n분 늦음"·노란색도 30분부터
         tt.textContent = timeText(d) + (lm ? " · " + lateText(lm) + "늦음" : "");
         tt.classList.toggle("late", !!lm);
-        tt.title = lm ? "도로공사 정보가 " + lateText(lm) + "늦어지고 있어요" : "";
+        tt.title = lm ? (d.src === "its" ? "국가교통정보센터" : "도로공사") + " 정보가 " + lateText(lm) + "늦어지고 있어요" : "";
         w.innerHTML = wt; w.hidden = !wt;
     }
     function update(d) {   // 5분마다 새 데이터

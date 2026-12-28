@@ -14,6 +14,8 @@ window.TRAFFIC_GEO={"v":"20261227","k":{"0010|E|구서IC|영락IC":"mgcvEgw|rWwQ
         while (i < str.length) { lat += num(); lon += num(); if (!a) a = [lon / 1e5, lat / 1e5]; }
         return [a[0], a[1], lon / 1e5, lat / 1e5];
     }
+    /* 2026-12-28: 도로공사에 없던 39곳도 ITS 자료에는 속도가 있음 → 그 구간 모양도 이름으로 찾게 */
+    Object.keys(G.h).forEach(function (k) { var p = k.split("|"), h = G.h[k]; G.k[p[0] + "|" + p[1] + "|" + p[3] + "|" + h[0]] = h[1]; });
     G.fix = function (d) {
         if (!d || !d.s || d.__geo) return d;
         var out = [], by = {};
