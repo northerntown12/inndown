@@ -166,7 +166,7 @@
         '<div class="trf-foot"><span><span class="trf-ftime"></span>10분마다 새 정보</span><a class="trf-src" href="https://www.its.go.kr/" target="_blank" rel="noopener noreferrer">출처: 국가교통정보센터</a></div>';
     square.appendChild(panel);
 
-    var timer = null, lateTimer = null, LATE_POLL = 60 * 1000, AGAIN = 8000, againAt = 0, lastData = null, lastAt = 0, retryT = null, retryN = 0;
+    var timer = null, lateTimer = null, LATE_POLL = 60 * 1000, AGAIN = 8000, againAt = 0, lastData = null, lastAt = 0, retryT = null, retryN = 0, badT = null, badN = 0;
     function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
 
     /* ---------- 지도 그리기 ----------
@@ -381,6 +381,13 @@
     function fail() {
         if (lastData) {   // 예전 지도가 있으면 그대로 둬요 (2026-12-28: "받는 중"이던 옛 자료면 원래 안내로)
             if (waiting(lastData)) {
+                /* 2026-12-29: 폰이 깨어난 직후엔 인터넷이 아직 안 붙어 첫 받기가 실패하곤 함 → 바로 회색으로 바꾸지 않고 2·4·8초 뒤 다시 받아 봄(그동안 "받는 중"). 그래도 안 되면 아래로 */
+                if (WORKER && badN < 3) {
+                    clearTimeout(badT); badT = setTimeout(function () { if (!document.hidden) load(true); }, [2000, 4000, 8000][badN++]);
+                    render(lastData);
+                    if (window.TrafficMap && window.TrafficMap.isOpen()) window.TrafficMap.update(lastData);
+                    return;
+                }
                 lastData.__bad = 1; lastData.stale = 1; lastData.why = "net"; blankIfDead(lastData);   // 못 받은 것은 우리 쪽 연결 문제 → "받아 오지 못하고 있어요"
                 render(lastData);
                 if (window.TrafficMap && window.TrafficMap.isOpen()) window.TrafficMap.update(lastData);
@@ -397,7 +404,7 @@
         /* 22:5x: 늦거나(lateMin) 비정상(stale·thin) 자료면 기억해 둔 것을 쓰지 않고 바로 새로 받아요 */
         if (!force && lastData && !isLate(lastData) && Date.now() - lastAt < REFRESH - 5000) { render(lastData); return; }
         fetch(WORKER + "?src=its", { cache: "no-store" }).then(function (r) { return r.ok ? r.json() : Promise.reject(r.status); })
-            .then(function (d) { if (!d || !d.s) throw 0; onlyMapped(d); blankIfDead(d); lastData = d; lastAt = d.__at = Date.now(); render(d);
+            .then(function (d) { if (!d || !d.s) throw 0; clearTimeout(badT); badN = 0; onlyMapped(d); blankIfDead(d); lastData = d; lastAt = d.__at = Date.now(); render(d);
                 /* 2026-12-27 13:17: 늦은 자료면 중계 서버가 그때서야 새 사고 목록을 받으러 감 → 1분 기다리지 않고 8초 뒤 한 번 더 (4분에 한 번까지) */
                 if (isLate(d) && Date.now() - againAt > 4 * 60e3) { againAt = Date.now(); setTimeout(function () { if (!document.hidden && (bigOpen() || square.classList.contains("trf-on"))) load(true); }, AGAIN); }
                 if (modal) drawBig(); if (window.TrafficMap && window.TrafficMap.isOpen()) window.TrafficMap.update(d); })
@@ -597,7 +604,7 @@
         if (e.target.closest && (e.target.closest(".trf-big") || e.target.closest(".trf-mapbox") || e.target.closest(".trf-more") || e.target.closest(".trf-jam-t"))) openBig();
     });
     window.addEventListener("resize", function () { if (lastData && square.classList.contains("trf-on")) render(lastData); });
-    document.addEventListener("visibilitychange", function () { if (!document.hidden && square.classList.contains("trf-on")) load(); });
+    document.addEventListener("visibilitychange", function () { if (!document.hidden) badN = 0; if (!document.hidden && square.classList.contains("trf-on")) load(); });
     var saved = "wx";
     try { saved = sessionStorage.getItem("wxTab.v1") || "wx"; } catch (e) {}
     if (saved === "trf") show("trf");
