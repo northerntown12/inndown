@@ -33,6 +33,7 @@
    - 2026-12-07 06:4x: "급상승"으로 저절로 열리면 늘 한국 목록. 그 상태에서 KR을 눌러도 안 닫힘(한 번 더 누르면 닫힘).
      닫혀 있을 때 나라 단추를 누르면 그 나라 1~10위가 펼쳐지고, 같은 단추를 또 누르면 닫힘
    - 2026-12-28 17:35: 마우스를 올려 저절로 펼치던 것 모두 없앰 → "급상승"도 눌러야 1~10위가 뜸
+   - 2026-12-28 17:46: 목록이 안 닫히던 네 경우 고침 (마우스를 그대로 둠 → 10초 / 다른 창·영상을 누름 → 5초 / 폰에서 줄이 바뀔 때 손 뗌)
    ========================================================= */
 (function () {
     "use strict";
@@ -116,7 +117,11 @@
         }).join(" ");
     }
     /* 2026-12-06: 번역 — 일본 목록은 한글(ko), 영문 홈의 한국 목록은 영어(en). 없으면 원문 */
+    /* 2026-12-28 17:41 (사용자): 미국 목록에 섞인 한자 검색어("微博" 등 — 미국에 사는 사람들이 중국어로 찾은 것) 빼기.
+       한자·일본 글자·러시아·그리스·히브리·아랍·인도·태국 글자가 하나라도 있으면 뺌. 영어·스페인어(ñ, é)·한글은 그대로 */
+    var NOT_LATIN = /[\u0370-\u03FF\u0400-\u052F\u0530-\u05FF\u0600-\u06FF\u0750-\u077F\u0900-\u0DFF\u0E00-\u0EFF\u1000-\u109F\u10A0-\u10FF\u1200-\u137F\u1780-\u17FF\u3005-\u3007\u3040-\u30FF\u3100-\u312F\u3400-\u4DBF\u4E00-\u9FFF\uF900-\uFAFF\uFF66-\uFF9F]/;
     function trOf(it) {
+        if (geo === "US" && it.ko && NOT_LATIN.test(it.ko)) return "";   // 번역에 다른 나라 글자가 섞였으면("오зем픽") 영어 원문으로
         if ((geo === "JP" || (!en && geo === "US")) && it.ko) return it.ko;   /* 12-12: 한국어 홈 미국 검색어도 한글 번역 (Worker) */
         if (en && geo === "KR" && it.en) return it.en;
         return "";
@@ -298,7 +303,7 @@
     }
     function render(data) {
         var dg = (data && data.geo) || geo;
-        items = (data && data.items || []).filter(function (it) { return it && it.q && !(dg === "KR" && foreignInKR(it.q)); }).slice(0, 10);
+        items = (data && data.items || []).filter(function (it) { return it && it.q && !(dg === "KR" && foreignInKR(it.q)) && !(dg === "US" && NOT_LATIN.test(it.q)); }).slice(0, 10);
         if (!items.length) { bar.hidden = true; return; }
         var h = "";
         items.forEach(function (it, i) { h += rowHtml(it, i, "li"); });
@@ -349,11 +354,13 @@
     var openTimer = null, closeTimer = null;
     /* 2026-12-02: 펼친 채 마우스가 밖에 있거나(PC) 손가락이 떨어져 있으면 10초 뒤 닫힘 */
     var pointerIn = false;   // PC 마우스가 줄(펼친 칸 포함) 위에 있음 / 폰 손가락이 닿아 있음
-    var autoClose = null;
+    var autoClose = null, STILL_MS = 10000;
     function armClose() {
         clearTimeout(autoClose);
-        if (panel.hidden || pointerIn || newsQ || awayNow) return;   // 12-20: 뉴스 상자를 보는 중·다른 탭에 가 있는 동안엔 저절로 안 닫힘
-        autoClose = setTimeout(function () { if (!panel.hidden && !pointerIn) setOpen(false); }, CLOSE_MS);
+        if (panel.hidden || newsQ || awayNow) return;   // 12-20: 뉴스 상자를 보는 중·다른 탭에 가 있는 동안엔 저절로 안 닫힘
+        if (pointerIn && !finePointer) return;          // 폰: 손가락이 닿아 있는 동안은 안 닫힘
+        /* 2026-12-28 17:46: PC 마우스가 줄·목록 위에 있어도 10초(STILL_MS) 동안 안 움직이면 닫힘 (움직이면 다시 10초) */
+        autoClose = setTimeout(function () { if (!panel.hidden) setOpen(false); }, pointerIn ? STILL_MS : CLOSE_MS);
     }
     function setOpen(open) {
         clearTimeout(openTimer);   // 마우스를 올려 곧 열리려던 것 취소 (닫은 직후 다시 열리지 않게)
@@ -388,9 +395,12 @@
 
     if (finePointer) {
         bar.addEventListener("mouseenter", function () {
-            pointerIn = true; clearTimeout(autoClose);
+            pointerIn = true; armClose();
             clearTimeout(closeTimer);
             paused = true;
+        });
+        ["mousemove", "mousedown", "wheel", "keydown"].forEach(function (t) {
+            bar.addEventListener(t, function () { if (pointerIn && !panel.hidden) armClose(); }, { passive: true });
         });
         bar.addEventListener("mouseleave", function () {
             pointerIn = false; armClose();
@@ -437,7 +447,15 @@
     panel.addEventListener("touchstart", hotAt, { passive: true });
     panel.addEventListener("touchmove", hotAt, { passive: true });
     /* 폰: 줄·펼친 칸에 손가락이 닿아 있는 동안은 안 닫힘, 떼면 그때부터 10초 */
-    bar.addEventListener("touchstart", function () { pointerIn = true; clearTimeout(autoClose); }, { passive: true });
+    bar.addEventListener("touchstart", function (e) {
+        pointerIn = true; clearTimeout(autoClose);
+        /* 2026-12-28 17:46: 손가락이 닿은 줄이 새 목록이 와서 사라지면 "뗌"이 bar까지 안 올라와 계속 열려 있던 것 → 닿은 곳에서 직접 들음 */
+        if (e.target && !e.target.__trOff) {
+            e.target.__trOff = 1;
+            e.target.addEventListener("touchend", touchOff, { passive: true });
+            e.target.addEventListener("touchcancel", touchOff, { passive: true });
+        }
+    }, { passive: true });
     function touchOff() { pointerIn = false; armClose(); }
     bar.addEventListener("touchend", touchOff, { passive: true });
     bar.addEventListener("touchcancel", touchOff, { passive: true });
@@ -556,12 +574,21 @@
     function cameBack() {
         if (!awayNow) return;
         awayNow = false;
+        if (!finePointer) pointerIn = false;   // 폰: 다른 앱에 다녀오면 손가락은 떨어진 것
         if (panel.hidden) return;
         if (newsQ) armNewsIdle(BACK_KEEP_MS);
-        else { clearTimeout(autoClose); if (!pointerIn) autoClose = setTimeout(function () { if (!panel.hidden && !pointerIn) setOpen(false); }, BACK_KEEP_MS); }
+        else armClose();   // 5초 (마우스가 위에 있으면 10초)
     }
     document.addEventListener("visibilitychange", function () { if (document.hidden) goneAway(); else cameBack(); });
-    window.addEventListener("blur", goneAway);
+    /* 2026-12-28 17:46: 창에서 초점만 빠진 것(다른 프로그램 창 누름)은 뉴스 상자가 열려 있을 때만 "보러 간 것"으로 봄.
+       페이지 안 유튜브 영상을 눌러도 초점이 빠지는데, 그건 간 것이 아님 */
+    window.addEventListener("blur", function () {
+        if (!newsQ) return;
+        setTimeout(function () {
+            var a = document.activeElement;
+            if (newsQ && !document.hidden && !(a && a.tagName === "IFRAME")) goneAway();
+        }, 0);
+    });
     window.addEventListener("focus", cameBack);
     ["mousemove", "mousedown", "wheel", "touchstart", "keydown", "focusin"].forEach(function (t) {
         bar.addEventListener(t, function () { if (newsQ) armNewsIdle(); }, { passive: true });
