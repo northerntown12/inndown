@@ -186,7 +186,7 @@
         ".tm-warn { margin: 8px 12px 0; background: #fff5dc; border: 1px solid #f0c75e; color: #7a5200; border-radius: 8px; padding: 6px 10px; font-size: 12.5px; }",
         ".tm-time.late { color: #713f12; background: #fef9c3; border-color: #f5e08a; }",
         ".tm-b { flex: 1 1 auto; min-height: 0; display: flex; }",
-        ".tm-map { position: relative; flex: 1 1 auto; min-width: 0; background: #f7ecd6; }",
+        ".tm-map { position: relative; flex: 1 1 auto; min-width: 0; background: #faf3e4; }",
         ".tm-map .maplibregl-canvas { outline: none; }",
         ".tm-load { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: 13px; color: #667385; pointer-events: none; }",
         ".tm-side { flex: 0 0 320px; border-left: 1px solid #e5e9ef; display: flex; flex-direction: column; min-height: 0; }",
@@ -936,8 +936,8 @@
     HomeControl.prototype.onRemove = function () {};
     function fitAll() { if (map) map.fitBounds([[125.9, 34.3], [129.65, 38.45]], { padding: 20, duration: 600 }); }
 
-    /* 2026-12-28 13:24 사용자: 바탕색을 흰색 대신 크림(시안 1). 바탕 지도(positron)는 그대로 두고 색만 바꿈 — 색을 바꾸려면 BASE만 고치기 */
-    var BASE = { land: "#f7ecd6", water: "#b5d6e6", wood: "#ebe4c4", city: "#f1e1c4", edge: "#e2d2b4", road: "#fffaf0", line: "#b9a78a", text: "#33291c", halo: "#fffaf0", sea: "#3f6d8a" };
+    /* 2026-12-28 13:24 사용자: 바탕색을 흰색 대신 크림. 16:50 조금 더 여리게(시안 1). 바탕 지도(positron)는 그대로 두고 색만 바꿈 — 색을 바꾸려면 BASE만 고치기 */
+    var BASE = { land: "#faf3e4", water: "#c6e0ec", wood: "#f0ebd5", city: "#f5ead5", edge: "#e8dcc5", road: "#fffdf8", line: "#c5b69d", text: "#33291c", halo: "#fffaf0", sea: "#3f6d8a" };
     function baseColors() {
         function put(id, k, v) { try { map.setPaintProperty(id, k + "-transition", { duration: 0 }); map.setPaintProperty(id, k, v); } catch (e) {} }
         (map.getStyle().layers || []).forEach(function (l) {
