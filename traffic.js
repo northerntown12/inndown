@@ -163,7 +163,7 @@
     panel.innerHTML =
         '<div class="trf-head"><h3 title="전국 고속도로 교통상황"><span class="trf-car">🚗 </span>고속도로 교통상황</h3><span class="trf-time"></span><button type="button" class="trf-big" title="큰 지도로 보기"><span class="trf-bigt">크게 </span>⤢</button></div>' +
         '<div class="trf-body"><p class="trf-msg">불러오는 중...</p></div>' +
-        '<div class="trf-foot"><span><span class="trf-ftime"></span>10분마다 새 정보</span><a href="https://www.its.go.kr/" target="_blank" rel="noopener noreferrer">출처: 국가교통정보센터</a></div>';
+        '<div class="trf-foot"><span><span class="trf-ftime"></span>10분마다 새 정보</span><a class="trf-src" href="https://www.its.go.kr/" target="_blank" rel="noopener noreferrer">출처: 국가교통정보센터</a></div>';
     square.appendChild(panel);
 
     var timer = null, lateTimer = null, LATE_POLL = 60 * 1000, AGAIN = 8000, againAt = 0, lastData = null, lastAt = 0, retryT = null, retryN = 0;
@@ -321,7 +321,16 @@
         d.__cf = 1;
         return d;
     }
+    /* 2026-12-28 11:14 사용자: 지금 보이는 도로 색이 어느 자료인지 출처 글로 구분 (센터가 멈춰 도로공사 예비 자료로 바뀌면 출처도 바뀜) */
+    function setSrc(d) {
+        var its = d.src === "its";
+        [].forEach.call(document.querySelectorAll(".trf-src"), function (a) {
+            a.textContent = "출처: " + (its ? "국가교통정보센터" : "한국도로공사");
+            a.href = its ? "https://www.its.go.kr/" : "https://data.ex.co.kr/";
+        });
+    }
     function render(d) {
+        setSrc(d);
         if (window.TRAFFIC_GEO && window.TRAFFIC_GEO.fix) window.TRAFFIC_GEO.fix(d);   // 2026-12-27: 구간 끝 좌표를 실제 자리로(traffic-geo.js)
         onlyMapped(d);
         var body = panel.querySelector(".trf-body");
@@ -386,7 +395,7 @@
     var TOUCH = !!(window.matchMedia && window.matchMedia("(hover: none) and (pointer: coarse)").matches);
     /* 2026-12-16: 새 큰 지도 (OpenFreeMap 바탕 + 실제 도로 모양) — 처음 필요할 때만 불러와요
        traffic-geo.js = 도로 모양(약 140KB), traffic-map.js = 큰 지도. 불러오기에 실패하면 아래 예전 SVG 큰 지도로 열려요 */
-    var GEO_JS = "traffic-geo.js?v=5", MAP_JS = "traffic-map.js?v=79";
+    var GEO_JS = "traffic-geo.js?v=5", MAP_JS = "traffic-map.js?v=80";
     function loadJS(src) {
         return new Promise(function (ok, no) {
             var el = document.querySelector('script[data-trf="' + src + '"]');
@@ -428,7 +437,7 @@
             '<div class="trf-zoom"><button type="button" data-z="in" aria-label="확대">＋</button><button type="button" data-z="out" aria-label="축소">－</button><button type="button" class="trf-fit" data-z="fit" aria-label="전체 보기">전체</button></div>' +
             '<div class="trf-hint">' + (TOUCH ? "두 손가락으로 벌려 확대 · 끌어서 이동" : "끌어서 이동 · 휠/＋－로 확대") + '</div></div>' +
             '<div class="trf-dlg-s"></div></div>' +
-            '<div class="trf-dlg-f"><span>10분마다 새 정보 · 구간마다 평균 속도</span><a href="https://www.its.go.kr/" target="_blank" rel="noopener noreferrer">출처: 국가교통정보센터<span class="trf-long"> · 한국도로공사</span></a></div></div>';
+            '<div class="trf-dlg-f"><span>10분마다 새 정보 · 구간마다 평균 속도</span><a class="trf-src" href="https://www.its.go.kr/" target="_blank" rel="noopener noreferrer">출처: 국가교통정보센터</a></div></div>';
         document.body.appendChild(modal);
         clearTimeout(idleT);                                   // 큰 지도 보는 동안은 날씨로 안 돌아감
         bodyOverflow = document.body.style.overflow; document.body.style.overflow = "hidden";   // 뒤 페이지가 같이 움직이지 않게
@@ -518,6 +527,7 @@
         drawBig();
     }
     function drawBig() {
+        if (lastData) setSrc(lastData);
         if (!modal || !lastData) return;
         var d = lastData, r = view.getBoundingClientRect(), s = viewScale(r) || 1;
         modal.querySelector(".trf-time").textContent = timeText(d);
