@@ -32,6 +32,7 @@
    - 2026-12-07 06:4x: 펼친 칸 가운데 위에 "한국/미국/일본 실시간 검색 순위" 제목
    - 2026-12-07 06:4x: "급상승"으로 저절로 열리면 늘 한국 목록. 그 상태에서 KR을 눌러도 안 닫힘(한 번 더 누르면 닫힘).
      닫혀 있을 때 나라 단추를 누르면 그 나라 1~10위가 펼쳐지고, 같은 단추를 또 누르면 닫힘
+   - 2026-12-28 17:35: 마우스를 올려 저절로 펼치던 것 모두 없앰 → "급상승"도 눌러야 1~10위가 뜸
    ========================================================= */
 (function () {
     "use strict";
@@ -261,10 +262,8 @@
     /* 2026-12-07 06:4x: 나라 단추 누르기
        - 닫혀 있으면: 그 나라 1~10위를 펼침
        - 펼쳐 있고 다른 나라: 펼친 채 그 나라로
-       - 펼쳐 있고 보고 있는 나라: "급상승"에 마우스를 올려 저절로 열린 것이면 닫지 않고 그대로, 그 외(단추·▾로 연 것)는 닫힘 */
-    var ROLL_CLOSE_MS = 700;   // 12-20: 급상승으로 저절로 열린 1~10위 — 마우스가 굴러가는 검색어로 지나가면 0.7초 뒤 닫힘
-    var ROLL_OPEN_MS = 0;   // (2026-12-19부터 안 씀 — 검색어에 마우스 올려 펼치기 없앰)
-    var openBy = "";   // "hover" = 급상승에 마우스를 올려 저절로 열림, "btn" = 단추·▾·이름표를 눌러 엶
+       - 펼쳐 있고 보고 있는 나라: "급상승"을 눌러 연 것이면 닫지 않고 그대로, 그 외(단추·▾로 연 것)는 닫힘 */
+    var openBy = "";   // "hover" = "급상승"을 눌러 엶(폰은 굴러가는 검색어도) — KR을 한 번 눌러도 안 닫힘, "btn" = 나라 단추·▾로 엶
     if (geoBox) geoBox.addEventListener("click", function (e) {
         var b = e.target.closest("button[data-geo]");
         if (!b) return;
@@ -273,7 +272,7 @@
         clearTimeout(pendingClose);
         if (panel.hidden) { switchTo(g); setOpen(true); openBy = "btn"; return; }
         if (g === geo) {
-            if (openBy === "hover") { openBy = "btn"; return; }   // 저절로 열린 상태에서 누르면 그대로 (한 번 더 누르면 닫힘)
+            if (openBy === "hover") { openBy = "btn"; return; }   // "급상승"으로 연 상태에서 누르면 그대로 (한 번 더 누르면 닫힘)
             setOpen(false);
             return;
         }
@@ -399,34 +398,9 @@
             /* 2026-12-01 18:44: 마우스가 떠나도 펼친 1~10위는 그대로 (닫기: ▾·이름표 다시 누르기, 바깥 누르기, Esc) */
             if (panel.hidden) paused = false;
         });
-        /* 2026-12-07 06:3x: 마우스를 올려서 저절로 펼치는 건 "급상승" 이름표에만 (0.35초 머물면).
-           검색어·나라 단추·▾에 올려도 안 펼침 (그 전 06:0x 판은 줄 어디든·나라 단추에 올리면 펼쳤음) */
-        btnLabel.addEventListener("mouseenter", function () {
-            clearTimeout(openTimer);
-            /* 12-07 06:4x: 저절로 열릴 땐 늘 한국 검색어 (영문 홈은 미국) */
-            if (panel.hidden) openTimer = setTimeout(function () { switchTo(HOME); setOpen(true); openBy = "hover"; }, 350);
-        });
-        btnLabel.addEventListener("mouseleave", function () { clearTimeout(openTimer); });
-        /* 2026-12-10: 급상승 옆 굴러가는 검색어에 마우스를 1초 두면 1~10위 펼침 (급상승 0.35초보다 조금 늦게).
-           지금 보이는 나라 목록 그대로 펼침. 검색어를 누르면 펼치지 않고 바로 검색 페이지로(원래대로). KR·US·JP 단추는 올려도 안 열림 */
-        var roll = bar.querySelector(".tr-roll"), rollTimer = null;
-        if (roll) {
-            /* 2026-12-19 22:5x: 굴러가는 검색어 위를 마우스가 지나가도 1~10위를 펼치지 않음 (아래 뉴스 칸이 가려져서, 사용자 요청).
-               펼치기: "급상승"에 마우스 올림·누름, 나라 단추·▾ 누름 (그대로). 검색어를 누르면 검색 페이지 */
-            /* 23:0x: "급상승"에 마우스를 올려 저절로 열린 1~10위는, 마우스가 굴러가는 검색어로 지나가는 순간 바로 닫힘 (단추·▾로 연 것은 그대로) */
-            /* 12-20 08:0x: 바로 닫지 않고 0.7초 뒤 닫힘 (ROLL_CLOSE_MS). 0.7초 안에 펼친 1~10위·급상승·▾로 옮기면 안 닫힘,
-               검색어를 누르면(뉴스 상자) 안 닫힘. 바깥으로 나가도 0.7초 뒤 닫힘 */
-            roll.addEventListener("mouseenter", function () {
-                clearTimeout(rollTimer);
-                if (panel.hidden || openBy !== "hover") return;
-                rollTimer = setTimeout(function () { if (!panel.hidden && openBy === "hover") setOpen(false); }, ROLL_CLOSE_MS);
-            });
-            roll.addEventListener("mouseleave", function (e) {
-                var to = e.relatedTarget;
-                if (to && (panel.contains(to) || btnLabel.contains(to) || btnMore.contains(to))) clearTimeout(rollTimer);
-            });
-            roll.addEventListener("click", function () { clearTimeout(rollTimer); });
-        }
+        /* 2026-12-28 17:35 (사용자): "급상승"에 마우스를 올리면 저절로 펼쳐지던 것 없앰.
+           PC에서 1~10위는 눌러야만 열림: "급상승"·나라 단추·▾ (굴러가는 검색어를 누르면 뉴스 상자와 함께).
+           저절로 열린 목록을 검색어 위를 지날 때 0.7초 뒤 닫던 코드(12-20)도 같이 없앰 — 눌러서 연 목록이 지나가다 닫히지 않게 */
     } else {
         /* 2026-12-12 18:3x: 폰(손가락) — 굴러가는 검색어를 누르면 바로 검색 페이지로 가지 않고 1~10위를 펼침.
            펼친 뒤 목록의 검색어를 누르면 그때 검색 페이지로 */
