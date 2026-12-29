@@ -166,7 +166,7 @@
         '<div class="trf-foot"><span><span class="trf-ftime"></span>10분마다 새 정보</span><a class="trf-src" href="https://www.its.go.kr/" target="_blank" rel="noopener noreferrer">출처: 국가교통정보센터</a></div>';
     square.appendChild(panel);
 
-    var timer = null, lateTimer = null, LATE_POLL = 60 * 1000, AGAIN = 8000, againAt = 0, lastData = null, lastAt = 0, retryT = null, retryN = 0, badT = null, badN = 0;
+    var timer = null, lateTimer = null, LATE_POLL = 60 * 1000, AGAIN = 8000, againAt = 0, lastData = null, lastAt = 0, retryT = null, retryN = 0, badT = null, badN = 0, seq = 0, flyAt = 0;
     function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
 
     /* ---------- 지도 그리기 ----------
@@ -403,12 +403,19 @@
         if (!WORKER) { fail(); return; }
         /* 22:5x: 늦거나(lateMin) 비정상(stale·thin) 자료면 기억해 둔 것을 쓰지 않고 바로 새로 받아요 */
         if (!force && lastData && !isLate(lastData) && Date.now() - lastAt < REFRESH - 5000) { render(lastData); return; }
+        /* 2026-12-30: 폰이 깨어난 순간 잠깐 회색이 되던 것
+           ① 받는 중이면 겹쳐 받지 않음 (한꺼번에 네 번 실패하면 바로 회색이 됐음)
+           ② 잠들기 전에 보낸 요청의 답(어젯밤 자료)이 깨어난 뒤 도착하면 쓰지 않고 새로 받음 */
+        if (flyAt && Math.abs(Date.now() - flyAt) < 30000) return;
+        var my = ++seq, t0 = flyAt = Date.now();
         fetch(WORKER + "?src=its", { cache: "no-store" }).then(function (r) { return r.ok ? r.json() : Promise.reject(r.status); })
-            .then(function (d) { if (!d || !d.s) throw 0; clearTimeout(badT); badN = 0; onlyMapped(d); blankIfDead(d); lastData = d; lastAt = d.__at = Date.now(); render(d);
+            .then(function (d) { if (my !== seq) return; if (!d || !d.s) throw 0; flyAt = 0;
+                if (Date.now() - t0 > 60000 && ageMin(d) >= LATE_MIN) { load(true); return; }
+                clearTimeout(badT); badN = 0; onlyMapped(d); blankIfDead(d); lastData = d; lastAt = d.__at = Date.now(); render(d);
                 /* 2026-12-27 13:17: 늦은 자료면 중계 서버가 그때서야 새 사고 목록을 받으러 감 → 1분 기다리지 않고 8초 뒤 한 번 더 (4분에 한 번까지) */
                 if (isLate(d) && Date.now() - againAt > 4 * 60e3) { againAt = Date.now(); setTimeout(function () { if (!document.hidden && (bigOpen() || square.classList.contains("trf-on"))) load(true); }, AGAIN); }
                 if (modal) drawBig(); if (window.TrafficMap && window.TrafficMap.isOpen()) window.TrafficMap.update(d); })
-            .catch(fail);
+            .catch(function () { if (my !== seq) return; flyAt = 0; fail(); });
     }
 
     /* ---------- 큰 지도 (＋/－, 끌기, 휠) ---------- */
