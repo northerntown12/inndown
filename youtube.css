@@ -302,3 +302,6 @@ button { font: inherit; }
 .yt-list .yt-item .yt-info, .yt-list .yt-item:first-child .yt-info { min-height: 80px; }
 .yt-item .yt-m, .yt-item .yt-note { padding-right: 34px; }
 html[lang="en"] .yt-item .yt-m, html[lang="en"] .yt-item .yt-note { padding-right: 56px; }
+
+/* 2026-12-30 사용자: 위쪽 큰 화면에서 재생 중인 영상은 목록에서 뺌 (1위를 틀면 바로 밑에 1위가 또 보이던 것). 닫거나 다른 영상을 틀면 제자리로 */
+.yt-list .yt-item.on { display: none; }
