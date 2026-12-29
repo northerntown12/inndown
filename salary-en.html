@@ -42,7 +42,7 @@
         <div class="tp-head">
             <span class="tp-kicker">Everyday tools</span>
             <h1>Korea Salary Take-Home Pay Calculator</h1>
-            <p>Enter your annual (or monthly) salary in Korea to see <b>how much actually reaches your bank account each month</b> after social insurance and taxes. Uses 2026 insurance rates and the Korean income tax withholding table.</p>
+            <p>Enter your annual (or monthly) salary in Korea to see <b>how much actually reaches your bank account each month</b> after social insurance and taxes. Uses <span data-sl="year">2026</span> insurance rates and the Korean income tax withholding table.</p>
         </div>
 
         <div class="tp-grid sv-grid">
@@ -74,34 +74,34 @@
             <h2>What is take-home pay?</h2>
             <p>The salary in your contract is a before-tax amount. Every month, Korea's <b>four social insurances</b> (national pension, health insurance, long-term care insurance and employment insurance) and <b>taxes</b> (income tax and local income tax) are taken out first. What is left is your take-home pay.</p>
 
-            <h2>What is deducted in 2026 (employee share)</h2>
+            <h2>What is deducted in <span data-sl="year">2026</span> (employee share)</h2>
             <table>
                 <thead><tr><th>Item</th><th>Calculation</th><th>Note</th></tr></thead>
                 <tbody>
-                    <tr><td>National pension</td><td>Pay × 4.75%</td><td>Rose from 9% to 9.5% in 2026, split with the employer. Counted only between 410,000 and 6,590,000 KRW a month (Jul 2026 – Jun 2027)</td></tr>
-                    <tr><td>Health insurance</td><td>Pay × 3.595%</td><td>Half of the 7.19% rate for 2026</td></tr>
-                    <tr><td>Long-term care</td><td>Health insurance × 13.14%</td><td>Charged together with health insurance</td></tr>
-                    <tr><td>Employment insurance</td><td>Pay × 0.9%</td><td>Same as 2025</td></tr>
+                    <tr><td>National pension</td><td>Pay × <span data-sl="pension">4.75%</span></td><td data-sl-note="pension">Rose from 9% to 9.5% in 2026, split with the employer. Counted only between 410,000 and 6,590,000 KRW a month (Jul 2026 – Jun 2027)</td></tr>
+                    <tr><td>Health insurance</td><td>Pay × <span data-sl="health">3.595%</span></td><td data-sl-note="health">Half of the 7.19% rate for 2026</td></tr>
+                    <tr><td>Long-term care</td><td>Health insurance × <span data-sl="care">13.14%</span></td><td data-sl-note="care">Charged together with health insurance</td></tr>
+                    <tr><td>Employment insurance</td><td>Pay × <span data-sl="job">0.9%</span></td><td data-sl-note="job">Same as 2025</td></tr>
                     <tr><td>Income tax</td><td>Withholding tax table</td><td>Set by monthly pay and number of dependants (table revised March 2026)</td></tr>
                     <tr><td>Local income tax</td><td>Income tax × 10%</td><td></td></tr>
                 </tbody>
             </table>
             <p>"Pay" here means pay minus non-taxable items such as a meal allowance (non-taxable up to 200,000 KRW a month).</p>
 
-            <h2>Take-home pay by salary (2026, approximate)</h2>
+            <h2>Take-home pay by salary (<span data-sl="year">2026</span>, approximate)</h2>
             <p>For 1 dependant (just you), no children, a 200,000 KRW monthly meal allowance, severance separate and 100% withholding.</p>
             <table>
                 <thead><tr><th>Annual salary</th><th class="num">Gross monthly</th><th class="num">Deductions</th><th class="num">Monthly take-home</th></tr></thead>
                 <tbody>
-                    <tr><td>30M KRW</td><td class="num">2,500,000</td><td class="num">255,390</td><td class="num"><b>2,244,610</b></td></tr>
-                    <tr><td>35M KRW</td><td class="num">2,916,667</td><td class="num">318,100</td><td class="num"><b>2,598,567</b></td></tr>
-                    <tr><td>40M KRW</td><td class="num">3,333,333</td><td class="num">397,840</td><td class="num"><b>2,935,493</b></td></tr>
-                    <tr><td>45M KRW</td><td class="num">3,750,000</td><td class="num">490,250</td><td class="num"><b>3,259,750</b></td></tr>
-                    <tr><td>50M KRW</td><td class="num">4,166,667</td><td class="num">594,580</td><td class="num"><b>3,572,087</b></td></tr>
-                    <tr><td>60M KRW</td><td class="num">5,000,000</td><td class="num">803,040</td><td class="num"><b>4,196,960</b></td></tr>
-                    <tr><td>70M KRW</td><td class="num">5,833,333</td><td class="num">1,012,540</td><td class="num"><b>4,820,793</b></td></tr>
-                    <tr><td>80M KRW</td><td class="num">6,666,667</td><td class="num">1,298,750</td><td class="num"><b>5,367,917</b></td></tr>
-                    <tr><td>100M KRW</td><td class="num">8,333,333</td><td class="num">1,803,230</td><td class="num"><b>6,530,103</b></td></tr>
+                    <tr data-sl-salary="30000000"><td>30M KRW</td><td class="num">2,500,000</td><td class="num">255,390</td><td class="num"><b>2,244,610</b></td></tr>
+                    <tr data-sl-salary="35000000"><td>35M KRW</td><td class="num">2,916,667</td><td class="num">318,110</td><td class="num"><b>2,598,557</b></td></tr>
+                    <tr data-sl-salary="40000000"><td>40M KRW</td><td class="num">3,333,333</td><td class="num">397,840</td><td class="num"><b>2,935,493</b></td></tr>
+                    <tr data-sl-salary="45000000"><td>45M KRW</td><td class="num">3,750,000</td><td class="num">490,260</td><td class="num"><b>3,259,740</b></td></tr>
+                    <tr data-sl-salary="50000000"><td>50M KRW</td><td class="num">4,166,667</td><td class="num">594,590</td><td class="num"><b>3,572,077</b></td></tr>
+                    <tr data-sl-salary="60000000"><td>60M KRW</td><td class="num">5,000,000</td><td class="num">803,040</td><td class="num"><b>4,196,960</b></td></tr>
+                    <tr data-sl-salary="70000000"><td>70M KRW</td><td class="num">5,833,333</td><td class="num">1,012,550</td><td class="num"><b>4,820,783</b></td></tr>
+                    <tr data-sl-salary="80000000"><td>80M KRW</td><td class="num">6,666,667</td><td class="num">1,298,750</td><td class="num"><b>5,367,917</b></td></tr>
+                    <tr data-sl-salary="100000000"><td>100M KRW</td><td class="num">8,333,333</td><td class="num">1,803,240</td><td class="num"><b>6,530,093</b></td></tr>
                 </tbody>
             </table>
 
@@ -132,7 +132,7 @@
                     <p>No. The numbers are used only on this page, and every box starts empty the next time you open it. Nothing is sent to a server.</p>
                 </details>
             </div>
-            <p class="tp-small">This is an estimate to help you understand your pay. Bonuses, overtime and holiday pay, year-end tax settlement and the health insurance ceiling are not included. Sources: 2026 national pension, health and employment insurance rates; Korean Income Tax Act Enforcement Decree Table 2 withholding table (effective March 1, 2026). Values between the table rows used here are interpolated, so results can differ from the official table by a few tens of won.</p>
+            <p class="tp-small">This is an estimate to help you understand your pay. Bonuses, overtime and holiday pay, year-end tax settlement and the health insurance ceiling are not included. Sources: <span data-sl="year">2026</span> national pension, health and employment insurance rates; Korean Income Tax Act Enforcement Decree Table 2 withholding table (effective March 1, 2026). Values between the table rows used here are interpolated, so results can differ from the official table by a few tens of won.</p>
         </article>
 
         <nav class="tp-related" aria-label="Other tools">

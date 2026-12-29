@@ -1,15 +1,16 @@
 window.T = window.T || function (ko) { return ko; };   /* lang.js가 없어도 한국어로 동작 */
 /* 연봉 실수령액 계산기 (salary.html / salary-en.html, 2026-12-10)
    - 월급 = 연봉 ÷ 12 (퇴직금 포함 연봉이면 ÷ 13)
-   - 4대 보험 (근로자 몫): 국민연금 4.75% (기준소득월액 41만~659만, 2026.7~2027.6),
-     건강보험 3.595%, 장기요양 = 건강보험료 × 0.9448/7.19 (=13.14%), 고용보험 0.9%
+   - 4대 보험 (근로자 몫): 해마다 다른 요율은 아래 RATES. 국민연금 기준소득월액 41만~659만(2026.7~2027.6)
+     2026: 국민연금 4.75%, 건강 3.595%, 장기요양 = 건강보험료 × 0.9448/7.19 (=13.14%), 고용 0.9%
+     2027: 국민연금 5%, 건강 3.595%, 장기요양 = 건강보험료 × 0.9994/7.19 (=13.90%), 고용 1.0%
      → 각각 10원 아래 버림. 비과세(식대 등)는 빼고 계산
    - 소득세: 근로소득 간이세액표(소득세법 시행령 별표2, 2026.2.27 개정, 2026.3.1 시행)
      표의 행 일부(아래 TAX)를 넣고 그 사이는 곧게 이어서 계산 → 실제 표와 몇십 원 정도 다를 수 있음
      8~20세 자녀 공제: 1명 20,830원, 2명 45,830원, 3명부터 1명마다 33,330원 더
      1,000만 원 넘는 월급은 표 아래 산식대로
    - 지방소득세 = 소득세 × 10%
-   ★ 매년 고칠 곳: RATE (1월 보험료율), PENSION_MIN/MAX (7월), TAX·CHILD (간이세액표가 바뀔 때)
+   ★ 매년 고칠 곳: RATES에 새해 한 줄 (한국 시각 1월 1일 0시부터 저절로 바뀜, 새해 줄이 없으면 마지막 해 것. 미리 보기: salary.html?y=2027), PENSION_MIN/MAX (7월), TAX·CHILD (간이세액표가 바뀔 때)
    계산은 모두 브라우저 안에서만 해요. 입력값은 이 기기에 기억("salaryForm.v1"). */
 (function () {
     "use strict";
@@ -18,7 +19,20 @@ window.T = window.T || function (ko) { return ko; };   /* lang.js가 없어도 �
 
     const EN = !!window.SITE_EN;
     const KEY = "salaryForm.v1";
-    const RATE = { pension: 0.0475, health: 0.03595, care: 0.009448 / 0.0719, job: 0.009 };   /* 2026년 */
+    /* 2026-12-30: 연도별 요율 (근로자 몫). 2027 출처: 국민연금공단 연도별 보험료율 표(기여금 5.00%), 복지부 9.8 건정심(7.19% 동결),
+       복지부 12.22 장기요양보험료율 0.9994% 확정, 12.29 국무회의 고용보험 실업급여 2.0%(노사 각 1.0%) */
+    const RATES = {
+        2026: { pension: 0.0475, health: 0.03595, care: 0.009448 / 0.0719, job: 0.009 },
+        2027: { pension: 0.05,   health: 0.03595, care: 0.009994 / 0.0719, job: 0.01 }
+    };
+    const YEAR = (function () {
+        const ys = Object.keys(RATES).map(Number).sort(), q = +((location.search.match(/[?&]y=(\d{4})/) || [])[1] || 0);
+        const y = RATES[q] ? q : new Date(Date.now() + 9 * 3600000).getUTCFullYear();   // 한국 시각의 해
+        return Math.min(Math.max(y, ys[0]), ys[ys.length - 1]);
+    })();
+    const RATE = RATES[YEAR];
+    const pc = (x, d) => (x * 100).toFixed(d == null ? 3 : d).replace(/\.?0+$/, "") + "%";   // 0.0475 → 4.75%
+    const PC = { pension: pc(RATE.pension), health: pc(RATE.health), care: (RATE.care * 100).toFixed(2) + "%", job: RATE.job === 0.01 ? "1.0%" : pc(RATE.job) };
     const PENSION_MIN = 410000, PENSION_MAX = 6590000;                                         /* 2026.7.1~2027.6.30 */
     const CHILD = [0, 20830, 45830];   /* 3명부터 45,830 + (자녀 수 - 2) × 33,330 */
     const CHILD_MORE = 33330;
@@ -76,7 +90,7 @@ window.T = window.T || function (ko) { return ko; };   /* lang.js가 없어도 �
     ];
     const TAX_10M = [1507400, 1431570, 1200840, 1170840, 1140840, 1110840, 1080840, 1050840, 1020840, 990840, 960840];   /* 10,000천원 */
 
-    const floor10 = x => Math.floor(x / 10) * 10;
+    const floor10 = x => Math.floor((x + 1e-6) / 10) * 10;   // 2026-12-30: 3,000,000 × 0.9%가 26,999.999…로 계산돼 26,990원이 되던 것
     function mid(k) { return (k + (k < 1500 ? 2.5 : k < 3000 ? 5 : 10)) * 1000; }   /* 그 행의 가운데 월급 */
 
     /* 간이세액표 소득세 (자녀 공제 전, 100%) */
@@ -214,10 +228,10 @@ window.T = window.T || function (ko) { return ko; };   /* lang.js가 없어도 �
 
         const rows = [
             [T("세전 월급", "Gross monthly"), `${won(r.gross)}<small>${isYear ? `${T("연봉", "Annual")} ${man(annual)} ÷ ${sevIncl ? 13 : 12}` : T("넣은 월급", "as entered")}${r.gross !== r.taxable ? ` · ${T("세금 붙는 돈", "taxable")} ${won(r.taxable)}` : ""}</small>`],
-            [T("국민연금", "National pension"), `− ${won(r.pension)}<small>4.75%${r.taxable > PENSION_MAX ? T(` (월 ${PENSION_MAX.toLocaleString("ko-KR")}원까지만)`, ` (capped at ${PENSION_MAX.toLocaleString("en-US")} KRW)`) : ""}</small>`],
-            [T("건강보험", "Health insurance"), `− ${won(r.health)}<small>3.595%</small>`],
-            [T("장기요양보험", "Long-term care"), `− ${won(r.care)}<small>${T("건강보험료의 13.14%", "13.14% of health insurance")}</small>`],
-            [T("고용보험", "Employment insurance"), `− ${won(r.job)}<small>0.9%</small>`],
+            [T("국민연금", "National pension"), `− ${won(r.pension)}<small>${PC.pension}${r.taxable > PENSION_MAX ? T(` (월 ${PENSION_MAX.toLocaleString("ko-KR")}원까지만)`, ` (capped at ${PENSION_MAX.toLocaleString("en-US")} KRW)`) : ""}</small>`],
+            [T("건강보험", "Health insurance"), `− ${won(r.health)}<small>${PC.health}</small>`],
+            [T("장기요양보험", "Long-term care"), `− ${won(r.care)}<small>${T(`건강보험료의 ${PC.care}`, `${PC.care} of health insurance`)}</small>`],
+            [T("고용보험", "Employment insurance"), `− ${won(r.job)}<small>${PC.job}</small>`],
             [T("소득세", "Income tax"), `− ${won(r.tax)}<small>${T("간이세액표", "withholding table")} · ${T("가족", "family")} ${fam}${T("명", "")}${kids ? ` · ${T("자녀", "children")} ${kids}${T("명", "")}` : ""}${F.ratio.value !== "100" ? ` · ${F.ratio.value}%` : ""}</small>`],
             [T("지방소득세", "Local income tax"), `− ${won(r.local)}<small>${T("소득세의 10%", "10% of income tax")}</small>`],
             [T("공제 합계", "Total deductions"), `− ${won(r.ded)}<small>${T("4대 보험", "Social insurance")} ${won(r.ins)} + ${T("세금", "taxes")} ${won(r.tax + r.local)}</small>`]
@@ -225,7 +239,7 @@ window.T = window.T || function (ko) { return ko; };   /* lang.js가 없어도 �
 
         out.innerHTML = head + bar + notes +
             `<dl class="sv-rows">${rows.map(r => `<div><dt>${r[0]}</dt><dd>${r[1]}</dd></div>`).join("")}</dl>` +
-            `<p class="tp-small">${T("2026년 요율과 근로소득 간이세액표로 계산한 예상 금액이에요. 회사마다 보험료 계산 기준월, 수당, 연말정산 결과에 따라 실제 급여명세서와 조금 다를 수 있어요.", "An estimate using 2026 rates and the Korean income tax withholding table. Your actual payslip can differ slightly depending on your company's insurance base, allowances and year-end tax settlement.")}</p>`;
+            `<p class="tp-small">${T(`${YEAR}년 요율과 근로소득 간이세액표로 계산한 예상 금액이에요. 회사마다 보험료 계산 기준월, 수당, 연말정산 결과에 따라 실제 급여명세서와 조금 다를 수 있어요.`, `An estimate using ${YEAR} rates and the Korean income tax withholding table. Your actual payslip can differ slightly depending on your company's insurance base, allowances and year-end tax settlement.`)}</p>`;
     }
 
     Object.keys(F).forEach(k => F[k].addEventListener(F[k].tagName === "SELECT" ? "change" : "input", calc));
@@ -246,4 +260,24 @@ window.T = window.T || function (ko) { return ko; };   /* lang.js가 없어도 �
         calc();
     });
     calc();
+
+    /* 2026-12-30: 아래 설명 글·표와 제목의 연도·요율도 지금 해에 맞춤 (html에는 2026년 것이 적혀 있음) */
+    (function () {
+        document.querySelectorAll("[data-sl]").forEach(el => { const k = el.dataset.sl; if (k === "year") el.textContent = YEAR; else if (PC[k]) el.textContent = PC[k]; });
+        document.querySelectorAll("[data-sl-salary]").forEach(tr => {   // 연봉별 표: 1명, 자녀 없음, 식대 20만, 100%
+            const r = monthly({ annual: +tr.dataset.slSalary, sevIncl: false, nontax: 200000, fam: 1, kids: 0, ratio: 100 });
+            const c = tr.querySelectorAll("td.num"), f = x => Math.round(x).toLocaleString("en-US");
+            c[0].textContent = f(r.gross); c[1].textContent = f(r.ded); c[2].innerHTML = "<b>" + f(r.take) + "</b>";
+        });
+        if (YEAR === 2026) return;
+        const NOTE = {
+            pension: T("2026년 9.5%→2027년 10%로 올라 반씩 부담. 월 41만~659만 원 사이에서만 계산 (2026년 7월~2027년 6월)", "Rose from 9.5% to 10% in 2027, split with the employer. Counted only between 410,000 and 6,590,000 KRW a month (Jul 2026 – Jun 2027)"),
+            health: T("2027년 7.19%의 절반 (2026년과 같아요)", "Half of the 7.19% rate for 2027 (same as 2026)"),
+            care: T("건강보험료에 붙어서 나가요 (2026년 13.14%에서 올랐어요)", "Charged together with health insurance (up from 13.14% in 2026)"),
+            job: T("2026년 0.9%에서 올랐어요", "Up from 0.9% in 2026")
+        };
+        document.querySelectorAll("[data-sl-note]").forEach(el => { el.textContent = NOTE[el.dataset.slNote]; });
+        document.title = document.title.replace("2026", YEAR);
+        document.querySelectorAll('meta[name="description"], meta[property="og:title"], meta[property="og:description"]').forEach(m => { m.content = m.content.replace("2026", YEAR); });
+    })();
 })();
