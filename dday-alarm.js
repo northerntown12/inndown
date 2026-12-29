@@ -68,7 +68,7 @@ window.T = window.T || function (ko) { return ko; };   /* lang.js가 없어도 �
             return '<label data-k="' + w[0] + '"><input type="checkbox" value="' + w[0] + '"> <span>' + w[1] + '</span></label>';
         }).join("") + '</div>' +
         '<span class="dda-lb">' + T("② 몇 시에 받을까요?", "② What time?") + '</span>' +
-        '<select class="dda-hour" aria-label="' + T("알림 시각", "Reminder time") + '"><option value="">' + T("선택", "Choose") + '</option>' +
+        '<select class="dda-hour" aria-label="' + T("알림 시각", "Reminder time") + '"><option value="" disabled hidden selected>' + T("선택", "Choose") + '</option>' +
         HOURS.map(function (h) { return '<option value="' + h + '">' + hourText(h) + '</option>'; }).join("") + '</select>' +
         '<div class="dda-btns">' +
         '<button type="button" class="dda-ics">📅 ' + T("폰·PC 캘린더에 넣기", "Add to phone / PC calendar") + '</button>' +

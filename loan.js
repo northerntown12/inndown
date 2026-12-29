@@ -34,8 +34,8 @@ window.T = window.T || function (ko) { return ko; };   /* lang.js가 없어도 �
     });
     /* 2026-12-12 22:5x: 열 때마다 빈칸으로 시작 (지난번 값·예시 값을 채우지 않음). 예전에 기억해 둔 값도 지움 */
     try { localStorage.removeItem(KEY); } catch (e) {}
-    /* 12-12 22:5x: 기간 단위·상환 방식도 "선택"으로 시작 */
-    [F.unit, F.method].forEach(s => { s.insertAdjacentHTML("afterbegin", `<option value="">${T("선택", "Choose")}</option>`); });
+    /* 12-12 22:5x: 기간 단위·상환 방식도 "선택"으로 시작. 2026-12-30: "선택"은 안내 글이라 다시 고를 수 없게 (disabled hidden) */
+    [F.unit, F.method].forEach(s => { s.insertAdjacentHTML("afterbegin", `<option value="" disabled hidden>${T("선택", "Choose")}</option>`); });
     ["amount", "rate", "term", "grace", "unit", "method"].forEach(k => { F[k].value = ""; });
     function save() {}
 
@@ -67,6 +67,10 @@ window.T = window.T || function (ko) { return ko; };   /* lang.js가 없어도 �
     function sum(rows, key) { return rows.reduce((a, b) => a + b[key], 0); }
     const NAMES = { level: T("원리금균등", "Equal payments"), principal: T("원금균등", "Equal principal"), bullet: T("만기일시", "Interest-only (bullet)") };
 
+    /* 2026-12-30: 결과가 없을 때는 "상환 방식 비교"와 "회차별 상환 스케줄" 제목만 덩그러니 남지 않게 숨김 */
+    const cmpHead = cmp.previousElementSibling, schedBox = sched.closest("section");
+    function showTables(on) { [cmpHead, cmp, schedBox].forEach(el => { if (el) el.style.display = on ? "" : "none"; }); }
+
     function calc() {
         save();
         const P = money(F.amount);
@@ -75,7 +79,7 @@ window.T = window.T || function (ko) { return ko; };   /* lang.js가 없어도 �
         const graceIn = parseInt(F.grace.value, 10) || 0;
         const grace = graceIn;
         /* 2026-12-12: 잘못 넣은 값은 결과 대신 안내 (예전엔 이자율 글자 → 0%, 거치기간이 길면 몰래 줄여서 계산했음) */
-        function stop(ko, en) { out.innerHTML = `<p class="tp-empty">${T(ko, en)}</p>`; cmp.innerHTML = ""; sched.innerHTML = ""; more.hidden = true; }
+        function stop(ko, en) { out.innerHTML = `<p class="tp-empty">${T(ko, en)}</p>`; cmp.innerHTML = ""; sched.innerHTML = ""; more.hidden = true; showAll = false; showTables(false); }
         if (!P || !termN) { stop("대출 금액과 기간을 넣어 주세요.", "Enter the loan amount and term."); return; }
         if (!F.unit.value) { stop("대출 기간 옆에서 년/개월을 골라 주세요.", "Choose years or months next to the term."); return; }
         if (months > 600) { stop("기간은 50년(600개월)까지 넣을 수 있어요.", "The term can be up to 50 years (600 months)."); return; }
@@ -84,6 +88,7 @@ window.T = window.T || function (ko) { return ko; };   /* lang.js가 없어도 �
         if (grace >= months) { stop(`거치기간(${graceIn}개월)은 대출 기간(${months}개월)보다 짧아야 해요.`, `The grace period (${graceIn} months) must be shorter than the term (${months} months).`); return; }
         const method = F.method.value;
         if (!method) { stop("상환 방식을 골라 주세요.", "Choose a repayment method."); return; }
+        showTables(true);
         const all = {};
         ["level", "principal", "bullet"].forEach(k => { all[k] = schedule(P, annual, months, grace, k); });
         const rows = all[method];

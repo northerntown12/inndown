@@ -78,7 +78,7 @@ window.T = window.T || function (ko) { return ko; };   /* lang.js가 없어도 �
     }
 
     box.addEventListener("input", update);
-    goal.addEventListener("input", update);
+    goal.addEventListener("input", function () { const c = goal.value.replace(/\D/g, "").slice(0, 7); if (c !== goal.value) goal.value = c; update(); });   // 2026-12-30: 숫자만
     goalMode.addEventListener("change", update);
     document.querySelectorAll("[data-cc-goal]").forEach(function (b) {
         b.addEventListener("click", function () { goal.value = b.getAttribute("data-cc-goal"); update(); });
@@ -89,6 +89,7 @@ window.T = window.T || function (ko) { return ko; };   /* lang.js가 없어도 �
     let msgTimer = null;
     function say(t) { msg.textContent = t; clearTimeout(msgTimer); msgTimer = setTimeout(function () { msg.textContent = ""; }, 2200); }
     $("cc-copy").addEventListener("click", function () {
+        if (!box.value) { say(T("먼저 글을 넣어 주세요", "Paste some text first")); box.focus(); return; }   // 2026-12-30: 빈 글인데 "복사했어요"가 나오던 것
         const done = function () { say(T("복사했어요 ✓", "Copied ✓")); };
         if (navigator.clipboard && navigator.clipboard.writeText) {
             navigator.clipboard.writeText(box.value).then(done, function () { box.select(); try { document.execCommand("copy"); done(); } catch (e) {} });
@@ -118,7 +119,7 @@ window.T = window.T || function (ko) { return ko; };   /* lang.js가 없어도 �
         const before = box.value;
         if (!before) { say(T("먼저 글을 넣어 주세요", "Paste some text first")); box.focus(); return; }
         const after = before
-            .replace(/[\u200B-\u200D\u2060\uFEFF\u00AD]/g, "")
+            .replace(/[\u200B\u2060\uFEFF\u00AD]/g, "")   /* 2026-12-30: 이모지를 잇는 글자(200D)는 남김 — 👨‍👩‍👧가 셋으로 쪼개지던 것 */
             .replace(/\s+/g, " ")
             .trim();
         if (after === before) { say(T("이미 한 문단이에요 (정리할 공백이 없어요)", "Already one tidy paragraph")); return; }

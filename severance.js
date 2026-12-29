@@ -122,7 +122,7 @@ window.T = window.T || function (ko) { return ko; };   /* lang.js가 없어도 �
             head = `<div class="sv-big is-no"><small>${T("예상 퇴직금", "Estimated severance")}</small><b>${T("아직 대상 아님", "Not yet eligible")}</b></div>
                 <p class="sv-why">${T(`계속 일한 기간이 1년이 안 돼요. 1년을 채우려면 <b>${n(left)}일</b> 더 일해야 해요. <b>${fmtDate(addDays(oneYear, -1))}</b>까지(그날 포함) 일하면 받을 수 있어요.`,
                                       `You need one full year of service. Work <b>${n(left)} more day(s)</b> — your last working day must be ${fmtDate(addDays(oneYear, -1))} or later.`)}</p>
-                <p class="sv-why">${T("참고로 1년을 채웠다면", "For reference, with one full year it would be about")} ${won(dayWage * 30 * 365 / 365)}${T(" 정도예요.", ".")}</p>`;
+                ` + (total3 > 0 || useOrd ? `<p class="sv-why">${T("참고로 1년을 채웠다면", "For reference, with one full year it would be about")} ${won(dayWage * 30 * 365 / 365)}${T(" 정도예요.", ".")}</p>` : "");   /* 2026-12-30: 월급을 안 넣었으면 "0원 정도예요"가 나오지 않게 */
         } else if (wages3 <= 0) {
             head = `<p class="tp-empty">${T("월 급여(세전)를 넣어 주세요.", "Enter your monthly pay (before tax).")}</p>`;
         } else {
@@ -132,9 +132,9 @@ window.T = window.T || function (ko) { return ko; };   /* lang.js가 없어도 �
         const rows = [
             [T("재직 기간", "Length of service"), `${spanTxt}<small>${T("총", "total")} ${n(days)}${T("일", " days")} · ${fmtDate(st)} ~ ${fmtDate(last)}</small>`],
             [T("퇴직일", "Leaving date"), `${fmtDate(quit)}<small>${T("마지막 근무일 다음 날", "the day after your last working day")}</small>`],
-            [T("평균임금 기간", "Averaging period"), `${fmtDate(pStart)} ~ ${fmtDate(last)}<small>${n(pDays)}${T("일 (퇴직 전 3개월)", " days (3 months before leaving)")}</small>`],
-            [T("1일 평균임금", "Average daily wage"), `${won(avgDay)}<small>${T("3개월 합계", "3-month total")} ${won(total3)} ÷ ${n(pDays)}${T("일", " days")}</small>`]
-        ];
+            num(pStart) >= num(st) && [T("평균임금 기간", "Averaging period"), `${fmtDate(pStart)} ~ ${fmtDate(last)}<small>${n(pDays)}${T("일 (퇴직 전 3개월)", " days (3 months before leaving)")}</small>`],
+            total3 > 0 && [T("1일 평균임금", "Average daily wage"), `${won(avgDay)}<small>${T("3개월 합계", "3-month total")} ${won(total3)} ÷ ${n(pDays)}${T("일", " days")}</small>`]
+        ].filter(Boolean);   /* 2026-12-30: 입사 전 날짜가 들어간 기간·0원 줄은 안 보임 */
         if (money(F.ordinary) > 0) rows.push([T("1일 통상임금", "Ordinary daily wage"), `${won(ordDay)}<small>${T("월 통상임금 ÷ 209시간 × 8시간", "monthly ordinary wage ÷ 209 h × 8 h")}${useOrd ? T(" · 평균임금보다 커서 이걸로 계산", " · higher, so this is used") : ""}</small>`]);
 
         const steps = [

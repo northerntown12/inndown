@@ -86,6 +86,7 @@ window.T = window.T || function (ko) { return ko; };   /* lang.js가 없어도 �
                     try { localStorage.removeItem("ageBirth.v1"); } catch (e) {}
                     var t = $("age-base-today"); if (t) t.click();     // 기준일은 오늘로
                 }
+                if (id === "df-out" && window.__ageToday) window.__ageToday();   // 2026-12-30: 날짜 계산도 처음 화면처럼 오늘 날짜로
             });
         });
         return;

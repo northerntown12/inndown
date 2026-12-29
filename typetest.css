@@ -165,3 +165,6 @@ body {
 .tt-prog #ttLeft { margin-left: auto; }
 .tt-snd { flex: none; width: 30px; height: 30px; border-radius: 50%; border: 1px solid #b3b1f2; background: #fff; font-size: 0.9rem; line-height: 1; cursor: pointer; padding: 0; }
 .tt-snd:hover { background: #efeeff; }
+
+/* 2026-12-30: 낱말 가운데에서 줄이 끊기지 않게 ("나와 / 요.") */
+.tt-main { word-break: keep-all; overflow-wrap: anywhere; }

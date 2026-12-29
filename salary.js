@@ -142,8 +142,8 @@ window.T = window.T || function (ko) { return ko; };   /* lang.js가 없어도 �
     bindMoney(F.pay, 11); bindMoney(F.nontax, 8);
 
     /* 가족 수·자녀 수 고르기 */
-    /* 12-12 22:5x: 고르는 칸도 모두 "선택"으로 시작 (값을 미리 넣어 두지 않음) */
-    const CHOOSE = `<option value="">${T("선택", "Choose")}</option>`;
+    /* 12-12 22:5x: 고르는 칸도 모두 "선택"으로 시작 (값을 미리 넣어 두지 않음). 2026-12-30: "선택"은 안내 글이라 다시 고를 수 없게 (disabled hidden) */
+    const CHOOSE = `<option value="" disabled hidden>${T("선택", "Choose")}</option>`;
     [F.unit, F.sev, F.ratio].forEach(s => { s.insertAdjacentHTML("afterbegin", CHOOSE); });
     F.fam.innerHTML = CHOOSE + Array.from({ length: 11 }, (_, i) => `<option value="${i + 1}">${EN ? (i === 0 ? "1 (just me)" : (i + 1) + " people") : (i === 0 ? "1명 (본인만)" : (i + 1) + "명")}</option>`).join("");
     F.kids.innerHTML = CHOOSE + Array.from({ length: 7 }, (_, i) => `<option value="${i}">${EN ? (i === 0 ? "None" : i + (i === 1 ? " child" : " children")) : (i === 0 ? "없음" : i + "명")}</option>`).join("");
@@ -229,13 +229,16 @@ window.T = window.T || function (ko) { return ko; };   /* lang.js가 없어도 �
     }
 
     Object.keys(F).forEach(k => F[k].addEventListener(F[k].tagName === "SELECT" ? "change" : "input", calc));
-    let prevUnit = "";
+    let prevUnit = "", conv = null;   // conv = 바꾸기 전 금액 (2026-12-30: 연봉→월급→연봉으로 되돌리면 40,000,000이 39,999,996이 되던 것)
     F.unit.addEventListener("change", function () {
         /* 연봉 ↔ 월급 바꾸면 금액도 바꿔 줌 (처음 고를 때는 그대로) */
         const was = prevUnit; prevUnit = F.unit.value;
         if (!was || !F.unit.value) return;
         const v = money(F.pay); if (!v) return;
-        F.pay.value = Math.round(F.unit.value === "year" ? v * 12 : v / 12).toLocaleString("en-US"); calc();
+        const back = conv && conv.unit === F.unit.value && conv.shown === v;
+        const next = back ? conv.val : Math.round(F.unit.value === "year" ? v * 12 : v / 12);
+        conv = back ? null : { unit: was, val: v, shown: next };
+        F.pay.value = next.toLocaleString("en-US"); calc();
     });
     $("sl-reset").addEventListener("click", function () {
         Object.keys(DEF).forEach(k => { F[k].value = DEF[k]; });

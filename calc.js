@@ -98,6 +98,9 @@ window.T = window.T || function (ko) { return ko; };   /* lang.js가 없어도 �
     function inDigit(d) {
         freshAfterEq();
         const tk = last();
+        if (tk && tk.t === "num" && tk.r) {     // 2026-12-30: 메모리·기록에서 불러온 수 뒤에 숫자를 치면 이어 붙지 않고 새 숫자로
+            delete tk.r; tk.s = d === "." ? "0." : d === "00" ? "0" : d; return;
+        }
         if (tk && tk.t === "num") {
             if (d === "." && tk.s.indexOf(".") >= 0) return;
             const digitsN = tk.s.replace(/[^0-9]/g, "").length;
@@ -154,7 +157,7 @@ window.T = window.T || function (ko) { return ko; };   /* lang.js가 없어도 �
     function inBack() {
         if (justEq) { justEq = false; lastExprText = ""; return; }
         const tk = last(); if (!tk) return;
-        if (tk.t === "num" && tk.s.length > 1 && !(tk.s.length === 2 && tk.s[0] === "-")) { tk.s = tk.s.slice(0, -1); return; }
+        if (tk.t === "num" && tk.s.length > 1 && !(tk.s.length === 2 && tk.s[0] === "-")) { tk.s = tk.s.slice(0, -1); delete tk.r; return; }
         expr.pop();
         if (tk.t === "(" && last() && last().t === "fn") expr.pop();
     }
@@ -177,7 +180,8 @@ window.T = window.T || function (ko) { return ko; };   /* lang.js가 없어도 �
             if (tk.t === "fn") {
                 if (peek() && peek().t === "(") i++;
                 const x = sum(); if (peek() && peek().t === ")") i++;
-                const v = tk.s === "sin" ? Math.sin(toRad(x)) : tk.s === "cos" ? Math.cos(toRad(x)) : tk.s === "tan" ? Math.tan(toRad(x))
+                const v = tk.s === "sin" ? Math.sin(toRad(x)) : tk.s === "cos" ? Math.cos(toRad(x)) : tk.s === "tan" ? (Math.abs(Math.cos(toRad(x))) < 1e-14 ? NaN : Math.tan(toRad(x)))   /* 2026-12-30: tan 90° = 답 없음 (1경 6천조로 나오던 것) */
+                   
                     : tk.s === "ln" ? Math.log(x) : tk.s === "log" ? Math.log10(x) : tk.s === "√" ? Math.sqrt(x) : tk.s === "abs" ? Math.abs(x) : NaN;
                 return { v: Math.abs(v) < 1e-13 ? 0 : v };
             }
@@ -281,7 +285,7 @@ window.T = window.T || function (ko) { return ko; };   /* lang.js가 없어도 �
         const v = tryEval(expr);
         if (v == null) { shake(); return; }
         if (!isFinite(v)) {
-            flash(Math.abs(v) === Infinity && expr.some((tk, k) => tk.t === "op" && tk.s === "÷") ? T("0으로 나눌 수 없어요", "Can't divide by zero") : T("계산할 수 없는 식이에요", "Can't calculate that"));
+            flash((Math.abs(v) === Infinity || !expr.some(tk => tk.t === "fn")) && expr.some((tk, k) => tk.t === "op" && tk.s === "÷") ? T("0으로 나눌 수 없어요", "Can't divide by zero") : T("계산할 수 없는 식이에요", "Can't calculate that"));
             shake(); return;
         }
         lastExprText = exprText(expr);
@@ -301,7 +305,7 @@ window.T = window.T || function (ko) { return ko; };   /* lang.js가 없어도 �
     }
     function memDo(k) {
         if (k === "mc") mem = 0;
-        else if (k === "mr") { freshAfterEq(); implicitMul(); expr.push({ t: "num", s: plain(mem) }); }
+        else if (k === "mr") { freshAfterEq(); implicitMul(); expr.push({ t: "num", s: plain(mem), r: true }); }
         else if (k === "m+") { mem += currentValue(); flash("M + " + fmtVal(currentValue()) + " → " + fmtVal(mem)); }
         else if (k === "m-") { mem -= currentValue(); flash("M − " + fmtVal(currentValue()) + " → " + fmtVal(mem)); }
         save("calcMem.v1", mem);
@@ -355,6 +359,7 @@ window.T = window.T || function (ko) { return ko; };   /* lang.js가 없어도 �
         const tag = (e.target.tagName || "").toLowerCase();
         if (tag === "input" || tag === "textarea" || tag === "select") return;
         if (e.ctrlKey || e.metaKey || e.altKey) { if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "c" && !String(window.getSelection())) { copyResult(); e.preventDefault(); } return; }
+        if ((e.key === "Enter" || e.key === " ") && e.target.closest && e.target.closest("a, summary") ) return;   // 2026-12-30: 링크에 초점이 있으면 그 링크 열기 (계산기가 가로채던 것)
         const map = { "+": "+", "-": "−", "*": "×", "x": "×", "X": "×", "/": "÷", "^": "^", "(": "(", ")": ")", ".": ".", ",": ".", "%": "%", "=": "=", "Enter": "=", "Backspace": "del", "Delete": "ac", "Escape": "ac", "!": "!" };
         let k = /^\d$/.test(e.key) ? e.key : map[e.key];
         if (!k) return;
@@ -384,8 +389,8 @@ window.T = window.T || function (ko) { return ko; };   /* lang.js가 없어도 �
         click("num");
         /* 지금 식이 기호로 끝나 있으면 그 뒤에 답을 이어 붙이고, 아니면 답으로 새로 시작 */
         const tk = last();
-        if (!justEq && tk && (tk.t === "op" || tk.t === "(" || tk.t === "neg")) expr.push({ t: "num", s: h.v });
-        else { expr = [{ t: "num", s: h.v }]; justEq = false; }
+        if (!justEq && tk && (tk.t === "op" || tk.t === "(" || tk.t === "neg")) expr.push({ t: "num", s: h.v, r: true });
+        else { expr = [{ t: "num", s: h.v, r: true }]; justEq = false; }
         render();
     });
     $("cxHistClear").addEventListener("click", () => {

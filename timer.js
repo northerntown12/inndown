@@ -269,6 +269,7 @@ window.T = window.T || function (ko) { return ko; };   /* lang.js가 없어도 �
         if (!ms) return;
         S.recent = [ms].concat(S.recent.filter(x => x !== ms)).slice(0, 6);
     }
+    const AUTO_LB = /^\d\d:\d\d (알람|alarm)$/;   // 저절로 붙인 이름
     function tStart(t) {
         ac();
         if (t.state === "pause") { t.end = now() + t.left; }
@@ -276,8 +277,8 @@ window.T = window.T || function (ko) { return ko; };   /* lang.js가 없어도 �
             if (t === selTimer() && S.mode === "timer" && S.tMode === "at") {
                 const ms = untilClock(S.atTime);
                 if (!ms) { $("tm-at").focus(); return; }
-                t.dur = ms; if (!t.label) t.label = S.atTime + " " + T("알람", "alarm");
-            } else readEditor(t);
+                t.dur = ms; if (!t.label || AUTO_LB.test(t.label)) t.label = S.atTime + " " + T("알람", "alarm");   // 2026-12-30: 시각을 바꿔도 옛 시각 이름이 남던 것
+            } else { readEditor(t); if (AUTO_LB.test(t.label)) t.label = edLabel.value = ""; }
             if (t.dur < 1000) { flashEditor(); return; }
             t.total = t.dur; t.end = now() + t.dur; pushRecent(t.dur);
         }
@@ -796,7 +797,7 @@ window.T = window.T || function (ko) { return ko; };   /* lang.js가 없어도 �
         if (!vSel) return;
         const list = voices();
         const auto = pickVoice();
-        vSel.innerHTML = '<option value="">' + T("자동 (밝은 여성 목소리)", "Auto (bright female voice)") + (auto && !S.set.voice ? " · " + esc(auto.name.replace(/^Microsoft |^Google /, "").replace(/ - .*$/, "")) : "") + '</option>' +
+        vSel.innerHTML = '<option value="">' + T("자동 (밝은 여성 목소리)", "Auto (female voice)") + (auto && !S.set.voice ? " · " + esc(auto.name.replace(/^Microsoft |^Google /, "").replace(/ - .*$/, "")) : "") + '</option>' +
             list.slice().sort((a, b) => scoreVoice(b) - scoreVoice(a)).map(v => '<option value="' + esc(v.name) + '">' + esc(v.name) + (FEMALE.test(v.name) ? " ♀" : MALE.test(v.name) ? " ♂" : "") + '</option>').join("");
         vSel.value = list.some(v => v.name === S.set.voice) ? S.set.voice : "";
         vSel.closest("label").hidden = !window.speechSynthesis;

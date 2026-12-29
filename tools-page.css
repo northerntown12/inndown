@@ -1350,3 +1350,27 @@ body.tool-page.theme-salary { --tp-emerald: #3b5a17; --tp-emerald2: #4f7a1f; --t
     }
     html[lang^="en"] .wt-convout::before, html[lang^="en"] .ln-scroll::before { content: "← Swipe to see more →"; }
 }
+
+/* ===== 2026-12-30 도구 전체 점검 ===== */
+.tm-chips { margin-top: 8px; }                                              /* 타이머: 시간 칸·+10초·1분 줄이 서로 붙어 있던 것 */
+.tp-field:has(> .tp-field-row > .ln-unit) { flex-basis: 190px; }            /* 대출 기간: 좁은 폰에서 "예: 30"이 잘리던 것 → 한 줄을 다 씀 */
+html[lang^="en"] .tp-field:has(> #ln-method) { flex-basis: 200px; }
+html[lang^="en"] .ln-unit { flex-basis: 104px; width: 104px !important; }   /* "Choose"가 "Choo"로 잘리던 것 */
+.sv-rows small { word-break: keep-all; }                                     /* "82,406,712 / 원"처럼 끊기지 않게 */
+@media (max-width: 600px) {
+    .tp-article table { display: block; width: fit-content; max-width: 100%; overflow-x: auto; }   /* 글 속 표가 흰 상자 밖으로 나가던 것 */
+    .tp-article th, .tp-article td { padding-left: 7px; padding-right: 7px; }
+}
+@media (max-width: 380px) {                                                 /* 폭이 좁은 폰(갤럭시 360 등) */
+    html[lang^="en"] .fx-all-box .uc-table th, html[lang^="en"] .fx-all-box .uc-table td { padding-left: 3px; padding-right: 3px; font-size: 0.76rem; }
+    html[lang^="en"] .fx-all-box .uc-table td:last-child { min-width: 0; }
+    .tool-page .lang-switch a, .tool-page .lang-switch button { padding-left: 4px; padding-right: 4px; }
+    .tool-page .bp-top-in { padding-left: 8px; padding-right: 8px; }
+    .tool-page .bp-top-in .bp-home { padding-left: 7px; padding-right: 7px; }
+}
+@media (max-width: 430px) {
+    .tool-page .bp-top-in { gap: 5px; }
+    .tool-page .bp-back { margin-right: 3px; }
+    .tool-page .bp-brand { font-size: 0.92rem; letter-spacing: 0; }         /* 위 막대 "WowEz…" 잘림 */
+}
+@media (max-width: 380px) { .tool-page .bp-brand { font-size: 0.82rem; } }

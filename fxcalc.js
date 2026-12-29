@@ -64,6 +64,7 @@ window.T = window.T || function (ko) { return ko; };   /* lang.js가 없어도 �
     const DEF_CUR = CUR.find(o => o.c === (EN ? "KRW" : "USD")) || CUR[0];
     const BASE_ONE = EN ? 1 : 10000;                       // 안내 줄·표: 영문 "1 USD =", 한글 "1만 원이면"
     const BASE_ONE_TXT = EN ? "1 USD" : "1만 원";
+    let failed = false;   // 2026-12-30: 환율을 못 받았으면 금액을 쳐도 "불러오는 중"으로 바뀌지 않게
     let rates = null, cur = DEF_CUR, last = "won", rev = true;   /* 2026-12-15: rev = 위 칸이 원화(기본). 가운데 ⇅로 위아래 화폐 자리 바꿈 */
     const amt = $("fx-amt"), won = $("fx-won"), chips = $("fx-chips"), info = $("fx-info"),
           all = $("fx-all"), dateEl = $("fx-date"), codeEl = $("fx-code");
@@ -146,10 +147,11 @@ window.T = window.T || function (ko) { return ko; };   /* lang.js가 없어도 �
             });
         });
     }
+    const FAIL_TXT = T("환율을 불러오지 못했어요. 잠시 뒤 다시 열어 주세요.", "Couldn't load exchange rates. Please try again later.");
     function compute() {
         const p = perOne(cur);
         codeEl.textContent = cur.c;
-        if (!p) { info.textContent = T("환율을 불러오는 중이에요…", "Loading exchange rates…"); return; }
+        if (!p) { info.textContent = failed ? FAIL_TXT : T("환율을 불러오는 중이에요…", "Loading exchange rates…"); return; }
         if (last === "amt") {
             const v = parseNum(amt);
             won.value = isNaN(v) ? "" : fmtWon(v * p);
@@ -288,6 +290,6 @@ window.T = window.T || function (ko) { return ko; };   /* lang.js가 없어도 �
     if (!cache || (now >= cache.nextAt && now - cache.fetchedAt >= MIN_GAP_MS)) {
         fetch(API_URL).then(r => { if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); })
             .then(d => { if (!d || d.result !== "success" || !d.rates) throw new Error("bad"); writeCache(d); use(d); })
-            .catch(() => { if (!rates) { info.textContent = T("환율을 불러오지 못했어요. 잠시 뒤 다시 열어 주세요.", "Couldn't load exchange rates. Please try again later."); dateEl.textContent = ""; } });
+            .catch(() => { if (!rates) { failed = true; info.textContent = FAIL_TXT; dateEl.textContent = ""; } });
     }
 })();

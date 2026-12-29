@@ -38,9 +38,16 @@ window.T = window.T || function (ko) { return ko; };   /* lang.js가 없어도 �
     const F = { wage: $("wg-wage"), hours: $("wg-hours"), days: $("wg-days"), full: $("wg-full"), year: $("wg-year") };
     const out = $("wg-out");
     bindMoney(F.wage);
+    /* 2026-12-30: 하루 근무시간은 숫자와 점 하나만 (글자가 그대로 남던 것) */
+    F.hours.addEventListener("input", function () {
+        let c = F.hours.value.replace(/[^\d.]/g, ""); const i = c.indexOf(".");
+        if (i >= 0) c = c.slice(0, i + 1) + c.slice(i + 1).replace(/\./g, "");
+        if (c !== F.hours.value) F.hours.value = c;
+    });
 
     /* 연도 고르기 (최저시급 비교용) */
-    F.year.innerHTML = `<option value="">${T("선택 (고르면 최저시급과 비교해 줘요)", "Choose (to compare with the minimum wage)")}</option>` + years.map(y => `<option value="${y}">${EN ? y + " minimum wage" : y + "년 최저시급"} · ${won(MIN_WAGE[y])}</option>`).join("");
+    F.year.innerHTML = `<option value="" disabled hidden>${T("선택", "Choose")}</option><option value="none">${T("비교 안 함", "Don't compare")}</option>` +   /* 2026-12-30: "선택"은 안내 글이라 다시 고를 수 없게 (disabled hidden), 비교를 끄는 항목은 따로 */
+         years.map(y => `<option value="${y}">${EN ? y + " minimum" : y + "년 최저시급"} · ${won(MIN_WAGE[y])}</option>`).join("");
     F.year.value = "";   // 12-12 22:5x: 처음엔 선택
     /* 빠른 버튼: 최저시급 넣기 */
     const pre = $("wg-presets");
@@ -131,6 +138,8 @@ window.T = window.T || function (ko) { return ko; };   /* lang.js가 없어도 �
                 `</tbody></table>` + verdict +
                 (Math.abs(weekH - 40) < 1e-9 && eligible ? `<p class="wgc-s" style="margin:6px 0 0">${T(`주 40시간이면 흔히 쓰는 월 209시간 기준 최저 월급은 ${won(minW * 209)}이에요.`, `On the usual 209-hour monthly basis, the minimum is ${won(minW * 209)}.`)}</p>` : "") +
                 `</div>`;
+        } else if (F.year.value === "none") {
+            cmpBox = "";
         } else {
             cmpBox = `<div class="wgc wgc-off"><p class="wgc-h">⚖️ ${T("최저시급과 비교", "Compare with the minimum wage")}</p><p class="wgc-s" style="margin:0">${T("\"최저시급 비교 기준\"에서 연도를 고르면 시급·주급·월급을 최저시급과 비교해 줘요.", "Pick a year in \"Compare with\" to compare your hourly, weekly and monthly pay with the minimum wage.")}</p></div>`;
         }

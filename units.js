@@ -76,7 +76,7 @@ window.T = window.T || function (ko) { return ko; };   /* lang.js가 없어도 �
     function fmt(n) {
         if (!isFinite(n)) return "";
         const x = Math.abs(n);
-        const digits = x >= 1000 ? 1 : x >= 100 ? 2 : x >= 1 ? 3 : 5;
+        const digits = x >= 1000 ? 1 : x >= 100 ? 2 : x >= 1 ? 3 : x >= 0.001 || x === 0 ? 5 : Math.min(12, 2 - Math.floor(Math.log10(x)));   // 2026-12-30: 아주 작은 값이 0으로 보이지 않게
         return n.toLocaleString("ko-KR", { maximumFractionDigits: digits });
     }
 
@@ -213,7 +213,12 @@ window.T = window.T || function (ko) { return ko; };   /* lang.js가 없어도 �
 
     function onType(input, side) {
         // 숫자, 소수점, 쉼표, 마이너스(온도)만 받아요.
-        const clean = input.value.replace(/[^0-9.,\-]/g, "");
+        // 2026-12-30: 마이너스는 온도일 때 맨 앞에만, 점은 하나만 (평·kg에 -3이나 1.2.3이 들어가던 것)
+        const minus = key === "temp" && /^\s*[-−]/.test(input.value);
+        let clean = input.value.replace(/[^0-9.,]/g, "");
+        const dot = clean.indexOf(".");
+        if (dot >= 0) clean = clean.slice(0, dot + 1) + clean.slice(dot + 1).replace(/[.,]/g, "");
+        if (minus) clean = "-" + clean;
         if (clean !== input.value) input.value = clean;
         recalc(side);
     }

@@ -246,7 +246,7 @@
                 }
                 if (S.base !== id) { S.base = id; save(); render(); }
             });
-            el.addEventListener("keydown", function (e) { if (e.key === "Enter") el.click(); });
+            el.addEventListener("keydown", function (e) { if (e.target === el && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); el.click(); } });
             grid.appendChild(el);
             var dial = makeDial();
             el.appendChild(dial.svg);
@@ -278,8 +278,8 @@
     function fillAdd() {
         addSel.innerHTML = "";
         var o = document.createElement("option");
-        o.value = ""; o.textContent = T("+ 도시 추가", "+ Add a city");
-        addSel.appendChild(o);
+        o.value = ""; o.disabled = o.hidden = true; o.textContent = T("+ 도시 추가", "+ Add a city");
+        addSel.appendChild(o); o.selected = true;
         var all = [LOCAL].concat(CITIES.slice().sort(function (a, b) { return nameOf(a).localeCompare(nameOf(b), EN ? "en" : "ko"); }));
         all.forEach(function (c) {
             if (S.list.indexOf(c.id) >= 0) return;
@@ -320,7 +320,7 @@
     function conv() {
         var c = city(cCity.value) || LOCAL;
         var dm = /^(\d{4})-(\d{2})-(\d{2})$/.exec(cDate.value), tm = /^(\d{1,2}):(\d{2})/.exec(cTime.value);
-        if (!dm || !tm) { cOut.innerHTML = ""; return; }
+        if (!dm || !tm) { cOut.innerHTML = '<p class="tp-empty">' + T("날짜와 시각을 넣어 주세요.", "Enter a date and time.") + "</p>"; return; }
         var t = zonedToUtc(c.tz, +dm[1], +dm[2], +dm[3], +tm[1], +tm[2]);
         var src = parts(c.tz, t);
         var rows = S.list.filter(function (id) { return id !== c.id; }).map(city).filter(Boolean);

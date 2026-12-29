@@ -125,7 +125,11 @@ window.T = window.T || function (ko) { return ko; };   /* lang.js가 없어도 �
     ddName.addEventListener("input", calcDday);
     $("dd-save").addEventListener("click", () => {
         const d = parse(ddDate.value);
-        if (!d) { ddDate.focus(); return; }
+        if (!d) {   /* 2026-12-30: 숨긴 원래 날짜 칸이 아니라 보이는 글칸으로 커서 + 안내 */
+            const tx = ddDate.parentNode.querySelector(".de-text") || ddDate;
+            ddOut.innerHTML = `<p class="tp-empty"><b>${T("먼저 날짜를 넣어 주세요.", "Enter a date first.")}</b></p>`;
+            tx.focus(); return;
+        }
         const name = ddName.value.trim().slice(0, 30);
         saved = saved.filter(x => !(x.date === ddDate.value && (x.name || "") === name));
         saved.unshift({ name, date: ddDate.value });
@@ -182,12 +186,15 @@ window.T = window.T || function (ko) { return ko; };   /* lang.js가 없어도 �
         const b = parse(adBase.value), k = parseInt(String(adNum.value).replace(/[^\d]/g, ""), 10);
         if (!b || isNaN(k)) { adOut.innerHTML = `<p class="tp-empty">${T("날짜와 일 수를 넣으세요.", "Enter a date and a number of days.")}</p>`; return; }
         const d = addDays(b, adDir.value === "before" ? -k : k);
+        if (!(d.y >= 1 && d.y <= 9999)) { adOut.innerHTML = `<p class="tp-empty">${T("일 수가 너무 커요. 조금 줄여 주세요.", "That's too many days. Try a smaller number.")}</p>`; return; }   /* 2026-12-30: "-711년"처럼 나오던 것 */
         adOut.innerHTML = `<div class="df-big df-date">${fmtDate(d)}</div>`;
     }
     [dfA, dfB].forEach(el => el.addEventListener("input", calcDiff));
     adNum.addEventListener("input", () => { const c = adNum.value.replace(/\D/g, "").slice(0, 6); if (c !== adNum.value) adNum.value = c; });   // 12-12: 숫자만
     [adBase, adNum, adDir].forEach(el => el.addEventListener("input", calcAdd));
     adDir.addEventListener("change", calcAdd);
+
+    window.__ageToday = () => { setToday(dfA); setToday(adBase); calcDiff(); calcAdd(); };   // tool-reset.js가 "처음부터"에서 씀 (처음 화면 = 오늘)
 
     /* 처음 그리기 */
     calcAge(); calcDday(); paintList(); calcAnniv(); calcDiff(); calcAdd();
@@ -196,6 +203,9 @@ window.T = window.T || function (ko) { return ko; };   /* lang.js가 없어도 �
     let lastDay = iso(today());
     setInterval(() => {
         const now = iso(today());
-        if (now !== lastDay) { lastDay = now; calcDday(); paintList(); calcAnniv(); }
+        if (now !== lastDay) {
+            if (base.value === lastDay) { base.value = now; calcAge(); }   // 2026-12-30: 기준일이 "오늘"이었으면 새 오늘로
+            lastDay = now; calcDday(); paintList(); calcAnniv();
+        }
     }, 60000);
 })();

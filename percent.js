@@ -63,13 +63,18 @@ window.T = window.T || function (ko) { return ko; };   /* lang.js가 없어도 �
         if (!s || s === "-" || s === ".") return NaN;
         return Number(s);
     }
-    function round(x, d) { const p = Math.pow(10, d); return Math.round((x + (x > 0 ? 1e-12 : -1e-12)) * p) / p; }
+    function round(x, d) { const p = Math.pow(10, d); return Math.round((x + (x > 0 ? 1e-13 : -1e-13)) * p) / p; }
     function num(x, d) {
         if (!isFinite(x)) return "–";
-        const v = round(x, d == null ? 2 : d);
-        return (Object.is(v, -0) ? 0 : v).toLocaleString(LOC, { maximumFractionDigits: d == null ? 2 : d });
+        /* 2026-12-30: 아주 작은 답(0.0005, 0.001%)이 "0"으로 보이지 않게 — 0.1보다 작으면 유효숫자 2자리까지 */
+        const ax = Math.abs(x);
+        if (d == null) d = ax > 0 && ax < 0.1 ? Math.min(10, 1 - Math.floor(Math.log10(ax))) : 2;
+        const v = round(x, d);
+        return (Object.is(v, -0) ? 0 : v).toLocaleString(LOC, { maximumFractionDigits: d });
     }
-    function pct(x) { return num(x, 2) + "%"; }
+    function inp(x) { return num(x, 6); }          /* 넣은 숫자는 반올림하지 않고 그대로 (1.2345가 1.23으로 보이던 것) */
+    function inpPct(x) { return inp(x) + "%"; }
+    function pct(x) { return num(x) + "%"; }
     function money(x) { return WON ? num(x, 0) + WON : num(x, 2); }   /* 원은 1원 단위로 반올림 */
     function signed(x, f) { return (x > 0 ? "+" : x < 0 ? "−" : "") + f(Math.abs(x)); }
     /* 입력칸: 쉼표 넣기 (소수점·마이너스 허용) */
@@ -128,7 +133,7 @@ window.T = window.T || function (ko) { return ko; };   /* lang.js가 없어도 �
         chips.querySelectorAll("button").forEach(b => { const on = b.dataset.m === m; b.classList.toggle("on", on); b.setAttribute("aria-pressed", on ? "true" : "false"); });
         $("pc-q").textContent = M.q;
         if (M.dirs) {
-            DIR.innerHTML = `<option value="">${T("선택", "Choose")}</option>` + M.dirs.map(d => `<option value="${d[0]}">${d[1]}</option>`).join("");
+            DIR.innerHTML = `<option value="" disabled hidden>${T("선택", "Choose")}</option>` + M.dirs.map(d => `<option value="${d[0]}">${d[1]}</option>`).join("");
             DIR.value = v.dir || "";
             $("pc-dir-box").hidden = false;
         } else $("pc-dir-box").hidden = true;
@@ -176,61 +181,61 @@ window.T = window.T || function (ko) { return ko; };   /* lang.js가 없어도 �
         let html = "";
         if (m === "of") {
             const r = a * b / 100;
-            html = big(T(`${num(a)}의 ${pct(b)}`, `${pct(b)} of ${num(a)}`), num(r)) +
-                formula(`${num(a)} × ${num(b)} ÷ 100 = <b>${num(r)}</b>`) +
-                rows([[T("더하면", "Plus"), `${num(a + r)}<small>${T(`${num(a)}에서 ${pct(b)} 늘어난 값`, `${num(a)} increased by ${pct(b)}`)}</small>`],
-                      [T("빼면", "Minus"), `${num(a - r)}<small>${T(`${num(a)}에서 ${pct(b)} 줄어든 값`, `${num(a)} decreased by ${pct(b)}`)}</small>`]]);
+            html = big(T(`${inp(a)}의 ${inpPct(b)}`, `${inpPct(b)} of ${inp(a)}`), num(r)) +
+                formula(`${inp(a)} × ${inp(b)} ÷ 100 = <b>${num(r)}</b>`) +
+                rows([[T("더하면", "Plus"), `${num(a + r)}<small>${T(`${inp(a)}에서 ${inpPct(b)} 늘어난 값`, `${inp(a)} increased by ${inpPct(b)}`)}</small>`],
+                      [T("빼면", "Minus"), `${num(a - r)}<small>${T(`${inp(a)}에서 ${inpPct(b)} 줄어든 값`, `${inp(a)} decreased by ${inpPct(b)}`)}</small>`]]);
             table(a);
         } else if (m === "ratio") {
             if (b === 0) return empty(T("전체 값(B)이 0이면 계산할 수 없어요.", "The whole (Y) can't be 0."));
             const r = a / b * 100;
-            html = big(T(`${num(a)}은(는) ${num(b)}의`, `${num(a)} is this much of ${num(b)}`), pct(r)) +
-                formula(`${num(a)} ÷ ${num(b)} × 100 = <b>${pct(r)}</b>`) +
+            html = big(T(`${inp(a)}은(는) ${inp(b)}의`, `${inp(a)} is this much of ${inp(b)}`), pct(r)) +
+                formula(`${inp(a)} ÷ ${inp(b)} × 100 = <b>${pct(r)}</b>`) +
                 rows([[T("나머지", "The rest"), `${num(b - a)}<small>${T(`전체의 ${pct(100 - r)}`, `${pct(100 - r)} of the whole`)}</small>`],
-                      [T("분수로", "As a ratio"), `${num(a)} : ${num(b)}<small>${T(`소수로 ${num(a / b, 4)}`, `decimal ${num(a / b, 4)}`)}</small>`]]);
+                      [T("분수로", "As a ratio"), `${inp(a)} : ${inp(b)}<small>${T(`소수로 ${num(a / b, 4)}`, `decimal ${num(a / b, 4)}`)}</small>`]]);
             table(NaN);
         } else if (m === "change") {
             if (a === 0) return empty(T("처음 값이 0이면 증감률을 계산할 수 없어요.", "The original value can't be 0."));
             const diff = b - a, r = diff / Math.abs(a) * 100;
             const word = r > 0 ? T("올랐어요", "increase") : r < 0 ? T("내렸어요", "decrease") : T("그대로예요", "no change");
-            html = big(T(`${num(a)} → ${num(b)}`, `${num(a)} → ${num(b)}`), signed(r, pct), word) +
-                formula(`(${num(b)} − ${num(a)}) ÷ ${num(Math.abs(a))} × 100 = <b>${signed(r, pct)}</b>`) +
+            html = big(T(`${inp(a)} → ${inp(b)}`, `${inp(a)} → ${inp(b)}`), signed(r, pct), word) +
+                formula(`(${inp(b)} − ${inp(a)}) ÷ ${num(Math.abs(a))} × 100 = <b>${signed(r, pct)}</b>`) +
                 rows([[T("차이", "Difference"), signed(diff, num)],
                       [T("배수", "Multiple"), `${num(b / a, 4)}${T("배", "×")}<small>${T("바뀐 값 ÷ 처음 값", "new ÷ original")}</small>`],
-                      [T("되돌리려면", "To get back"), b === 0 ? "–" : `${signed((a - b) / Math.abs(b) * 100, pct)}<small>${T(`${num(b)}에서 ${num(a)}(으)로 돌아가는 비율`, `from ${num(b)} back to ${num(a)}`)}</small>`]]);
+                      [T("되돌리려면", "To get back"), b === 0 ? "–" : `${signed((a - b) / Math.abs(b) * 100, pct)}<small>${T(`${inp(b)}에서 ${inp(a)}(으)로 돌아가는 비율`, `from ${inp(b)} back to ${inp(a)}`)}</small>`]]);
             table(NaN);
         } else if (m === "disc") {
             if (b < 0 || b >= 100 && d === "orig" || b > 100) return empty(T("할인율은 0~100% 사이로 넣어 주세요.", "Use a discount between 0 and 100%."));
             if (d === "sale") {
                 const off = a * b / 100, sale = a - off;
-                html = big(T(`${money(a)}에서 ${pct(b)} 할인`, `${money(a)} with ${pct(b)} off`), money(sale), T(`${money(off)} 아껴요`, `You save ${money(off)}`)) +
-                    formula(`${num(a)} × (1 − ${num(b)} ÷ 100) = <b>${money(sale)}</b>`) +
-                    rows([[T("할인 금액", "Amount off"), `${money(off)}<small>${num(a)} × ${num(b)} ÷ 100</small>`],
+                html = big(T(`${money(a)}에서 ${inpPct(b)} 할인`, `${money(a)} with ${inpPct(b)} off`), money(sale), T(`${money(off)} 아껴요`, `You save ${money(off)}`)) +
+                    formula(`${inp(a)} × (1 − ${inp(b)} ÷ 100) = <b>${money(sale)}</b>`) +
+                    rows([[T("할인 금액", "Amount off"), `${money(off)}<small>${inp(a)} × ${inp(b)} ÷ 100</small>`],
                           [T("내는 비율", "You pay"), `${pct(100 - b)}<small>${T("정가 대비", "of the original price")}</small>`]]);
                 table(a);
             } else {
                 const orig = a / (1 - b / 100), off = orig - a;
-                html = big(T(`${pct(b)} 할인해서 ${money(a)}이면 원래 가격은`, `If ${money(a)} is ${pct(b)} off, the original was`), money(orig)) +
-                    formula(`${num(a)} ÷ (1 − ${num(b)} ÷ 100) = <b>${money(orig)}</b>`) +
+                html = big(T(`${inpPct(b)} 할인해서 ${money(a)}이면 원래 가격은`, `If ${money(a)} is ${inpPct(b)} off, the original was`), money(orig)) +
+                    formula(`${inp(a)} ÷ (1 − ${inp(b)} ÷ 100) = <b>${money(orig)}</b>`) +
                     rows([[T("할인 금액", "Amount off"), money(off)],
                           [T("확인", "Check"), `${money(orig)} × ${pct(100 - b)} = ${money(a)}`]]) +
-                    `<p class="sv-why">${T(`${money(a)}에 ${pct(b)}를 더한 ${money(a * (1 + b / 100))}이 <b>아니에요</b>. 할인은 원래 가격을 기준으로 하기 때문이에요.`,
-                                           `It is <b>not</b> ${money(a)} + ${pct(b)} = ${money(a * (1 + b / 100))}, because the discount was taken from the original price.`)}</p>`;
+                    `<p class="sv-why">${T(`${money(a)}에 ${inpPct(b)}를 더한 ${money(a * (1 + b / 100))}이 <b>아니에요</b>. 할인은 원래 가격을 기준으로 하기 때문이에요.`,
+                                           `It is <b>not</b> ${money(a)} + ${inpPct(b)} = ${money(a * (1 + b / 100))}, because the discount was taken from the original price.`)}</p>`;
                 table(orig);
             }
         } else if (m === "vat") {
             if (b < 0) return empty(T("세율은 0 이상으로 넣어 주세요.", "The tax rate can't be negative."));
             if (d === "add") {
                 const tax = a * b / 100, total = a + tax;
-                html = big(T(`공급가 ${money(a)} + 부가세 ${pct(b)}`, `${money(a)} + ${pct(b)} tax`), money(total), T(`부가세 ${money(tax)}`, `Tax ${money(tax)}`)) +
-                    formula(`${num(a)} × (1 + ${num(b)} ÷ 100) = <b>${money(total)}</b>`) +
-                    rows([[T("공급가", "Net amount"), money(a)], [T("부가세", "Tax"), `${money(tax)}<small>${num(a)} × ${num(b)} ÷ 100</small>`], [T("합계", "Total"), money(total)]]);
+                html = big(T(`공급가 ${money(a)} + 부가세 ${inpPct(b)}`, `${money(a)} + ${inpPct(b)} tax`), money(total), T(`부가세 ${money(tax)}`, `Tax ${money(tax)}`)) +
+                    formula(`${inp(a)} × (1 + ${inp(b)} ÷ 100) = <b>${money(total)}</b>`) +
+                    rows([[T("공급가", "Net amount"), money(a)], [T("부가세", "Tax"), `${money(tax)}<small>${inp(a)} × ${inp(b)} ÷ 100</small>`], [T("합계", "Total"), money(total)]]);
             } else {
                 const net = a / (1 + b / 100), tax = a - net;
-                html = big(T(`합계 ${money(a)}에서 부가세를 빼면`, `${money(a)} without ${pct(b)} tax`), money(net), T(`부가세 ${money(tax)}`, `Tax ${money(tax)}`)) +
-                    formula(`${num(a)} ÷ (1 + ${num(b)} ÷ 100) = <b>${money(net)}</b>`) +
+                html = big(T(`합계 ${money(a)}에서 부가세를 빼면`, `${money(a)} without ${inpPct(b)} tax`), money(net), T(`부가세 ${money(tax)}`, `Tax ${money(tax)}`)) +
+                    formula(`${inp(a)} ÷ (1 + ${inp(b)} ÷ 100) = <b>${money(net)}</b>`) +
                     rows([[T("공급가", "Net amount"), money(net)], [T("부가세", "Tax"), money(tax)], [T("합계", "Total"), money(a)]]) +
-                    `<p class="sv-why">${T(`${num(a)} × ${num(1 - b / 100, 4)} = ${money(a * (1 - b / 100))}처럼 계산하면 <b>틀려요</b>. 부가세는 공급가에 붙은 것이라 ÷ ${num(1 + b / 100, 4)}로 나눠야 해요.`,
+                    `<p class="sv-why">${T(`${inp(a)} × ${num(1 - b / 100, 4)} = ${money(a * (1 - b / 100))}처럼 계산하면 <b>틀려요</b>. 부가세는 공급가에 붙은 것이라 ÷ ${num(1 + b / 100, 4)}로 나눠야 해요.`,
                                            `Multiplying by ${num(1 - b / 100, 4)} (= ${money(a * (1 - b / 100))}) is <b>wrong</b>. Tax was added to the net amount, so divide by ${num(1 + b / 100, 4)}.`)}</p>`;
             }
             table(NaN);
