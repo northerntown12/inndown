@@ -2,7 +2,8 @@ window.T = window.T || function (ko) { return ko; };   /* lang.js가 없어도 �
 /* 그림 조각 맞추기 (puzzle.html / puzzle-en.html, 2026-12-08)
    - 그림을 고르고 조각 수(12·24·48)를 정하면, 조각이 판 둘레에 흩어져요
    - 조각을 끌어서 제자리 가까이 놓으면 "착" 붙어요 (돌리기 없음, 시간 제한 없음)
-   - 하던 퍼즐은 이 기기에 저장 (puzzleState.v1), 기록 (puzzleRecord.v1), 소리 (puzzleMuted.v1)
+   - 하던 퍼즐은 이 기기에 저장 (puzzleState.v1), 기록 (puzzleRecord.v1), 소리 (puzzleMuted.v1), 배경음악 (puzzleMusic.v1)
+   - 배경음악 puzzle-music.mp3: "달빛 산책" (2026-12-30, 이 게임을 위해 직접 작곡·합성한 곡)
    - 그림: puzzle-img 폴더의 SVG 3장 (열기구 언덕·바닷가 마을·눈 오는 마을, 이 게임을 위해 그림)
    - "내 사진으로"는 이 브라우저 안에서만 쓰고 어디로도 보내지 않아요 (저장도 안 함) */
 (function () {
@@ -27,7 +28,7 @@ window.T = window.T || function (ko) { return ko; };   /* lang.js가 없어도 �
         { n: 48, ko: "어려움", en: "Hard", land: [8, 6], port: [6, 8] }
     ];
     const SNAP = 0.3;                 // 제자리에서 칸 크기의 30% 안이면 붙음
-    const STATE_KEY = "puzzleState.v1", REC_KEY = "puzzleRecord.v1", MUTE_KEY = "puzzleMuted.v1", SET_KEY = "puzzleSettings.v1";
+    const STATE_KEY = "puzzleState.v1", REC_KEY = "puzzleRecord.v1", MUTE_KEY = "puzzleMuted.v1", SET_KEY = "puzzleSettings.v1", BGM_KEY = "puzzleMusic.v1";
 
     /* ---------- 저장 ---------- */
     function load(k, d) { try { const v = JSON.parse(localStorage.getItem(k) || "null"); return v == null ? d : v; } catch (e) { return d; } }
@@ -591,6 +592,46 @@ window.T = window.T || function (ko) { return ko; };   /* lang.js가 없어도 �
     }
     mBtn.addEventListener("click", function () { muted = !muted; store(MUTE_KEY, muted); paintMute(); sndClick(); });
 
+    /* ---------- 배경음악 (2026-12-30) ----------
+       화면을 처음 누를 때 받아서 틀고(그 전에는 받지도 않음), 다른 창·탭으로 가면 멈췄다가 돌아오면 이어서.
+       끄기: ♪ 버튼 (기기에 기억). 크기: BGM_VOL (파일 자체도 조각 소리보다 작게 만들어 둠, 아이폰은 이 값이 안 먹음) */
+    const BGM_SRC = "puzzle-music.mp3?v=1", BGM_VOL = 0.9;
+    const nBtn = $("pMusic");
+    let musicOn = load(BGM_KEY, true) !== false, bgm = null, bgmBad = 0;
+    function bgmPlay() {
+        if (!musicOn || document.hidden || bgmBad > 2) return;
+        if (!bgm) {
+            bgm = new Audio(); bgm.loop = true; bgm.preload = "auto"; bgm.volume = BGM_VOL; bgm.src = BGM_SRC;
+            const me = bgm;
+            bgm.addEventListener("error", function () { if (bgm === me) { bgm = null; bgmBad++; } });   // 못 받으면 다음에 누를 때 다시 (세 번까지)
+        }
+        if (!bgm.paused) return;
+        const p = bgm.play(); if (p && p.catch) p.catch(function () { });      // 아직 허락 전이면 다음에 누를 때 다시
+    }
+    function bgmStop() { if (bgm) bgm.pause(); }
+    function paintMusic() {
+        if (!nBtn) return;
+        nBtn.classList.toggle("muted", !musicOn);
+        nBtn.setAttribute("aria-label", musicOn ? T("배경음악 끄기", "Music off") : T("배경음악 켜기", "Music on"));
+        nBtn.title = nBtn.getAttribute("aria-label");
+    }
+    let bgmTouched = false;
+    if (nBtn) {
+        nBtn.addEventListener("click", function () {
+            musicOn = !musicOn; store(BGM_KEY, musicOn); paintMusic(); sndClick();
+            if (musicOn) { bgmTouched = true; bgmBad = 0; bgmPlay(); } else bgmStop();
+        });
+        ["pointerup", "click", "keydown"].forEach(function (ev) {
+            document.addEventListener(ev, function (e) {
+                if (e.target && e.target.closest && e.target.closest("#pMusic, #pExit, a")) return;   // ♪는 위에서, 나가는 버튼·링크에서는 틀지 않음
+                bgmTouched = true; bgmPlay();
+            }, true);
+        });
+        document.addEventListener("visibilitychange", function () { if (document.hidden) bgmStop(); else if (bgmTouched) bgmPlay(); });
+        window.addEventListener("pagehide", bgmStop);
+        paintMusic();
+    }
+
     function paintRecord() {
         const el = $("pRecord"); if (!el) return;
         el.innerHTML = T("완성한 퍼즐 <b>", "Puzzles finished <b>") + (record.done || 0) + T("</b>개", "</b>");
@@ -606,5 +647,5 @@ window.T = window.T || function (ko) { return ko; };   /* lang.js가 없어도 �
     } else {
         game = null; openPick();
     }
-    window.__puzzle = { get game() { return game; }, get L() { return L; }, begin, hit, finishNow: function () { game.pieces.forEach(p => { p.x = p.c; p.y = p.r; p.done = true; }); renderPieces(); updateCount(); finish(); } };
+    window.__puzzle = { get game() { return game; }, get L() { return L; }, begin, hit, get bgm() { return bgm; }, finishNow: function () { game.pieces.forEach(p => { p.x = p.c; p.y = p.r; p.done = true; }); renderPieces(); updateCount(); finish(); } };
 })();

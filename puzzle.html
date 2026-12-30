@@ -25,7 +25,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Chewy&family=Noto+Sans+KR:wght@400;600;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="puzzle.css?v=3">
+    <link rel="stylesheet" href="puzzle.css?v=4">
 </head>
 <body>
     <header class="p-top">
@@ -47,6 +47,15 @@
             <button type="button" class="p-btn" id="pGhostBtn" title="판에 흐린 밑그림 보이기·숨기기">밑그림</button>
             <button type="button" class="p-btn" id="pPeekBtn" title="누르고 있는 동안 완성 그림 보기">그림 보기</button>
             <button type="button" class="p-btn" id="pExit" title="퍼즐 창 닫기">종료</button>
+            <!-- 배경음악 끄기·켜기 (2026-12-30, 끄면 빨간 빗금) -->
+            <button type="button" class="p-mute p-music" id="pMusic" aria-label="배경음악 끄기" title="배경음악 끄기">
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                    <path class="note" d="M8.4 6.1 20 3.2v12.1h-1.9V7.4L10.3 9.3v8.6H8.4z"/>
+                    <ellipse class="note" cx="6.9" cy="17.9" rx="3.3" ry="2.5" transform="rotate(-22 6.9 17.9)"/>
+                    <ellipse class="note" cx="16.6" cy="15.4" rx="3.3" ry="2.5" transform="rotate(-22 16.6 15.4)"/>
+                    <path class="slash" d="M20.5 3.5 4 20"/>
+                </svg>
+            </button>
             <button type="button" class="p-mute" id="pSound" aria-label="소리 끄기" title="소리 끄기">
                 <svg viewBox="0 0 24 24" aria-hidden="true">
                     <path class="spk" d="M4 9.2h3.6L12.4 5v14l-4.8-4.2H4z"/>
@@ -113,6 +122,7 @@
                 <li><b>정리하기</b> — 흩어진 조각을 판 둘레에 가지런히 늘어놓아요. 테두리가 반듯한 가장자리 조각이 먼저 와요.</li>
                 <li><b>밑그림</b> — 판에 흐린 그림을 깔아 두거나 치워요. 밑그림을 끄면 조금 더 어려워져요.</li>
                 <li><b>그림 보기</b> — 누르고 있는 동안 완성 그림을 판 위에 보여 줘요.</li>
+                <li><b>♪</b> — 배경음악을 끄고 켜요. 음악은 화면을 처음 누를 때부터 나와요. 조각 소리는 옆의 스피커 버튼으로 따로 끌 수 있어요.</li>
             </ul>
 
             <h3>쉽게 맞추는 요령</h3>
@@ -136,6 +146,6 @@
 
     <footer class="p-foot">Copyright © 2026 WowEzBox<img src="apple-touch-icon.png" alt="" aria-hidden="true" width="15" height="15" style="width:15px;height:15px;margin-left:4px;vertical-align:-2px;border-radius:3px">. All rights reserved.</footer>
 
-    <script src="puzzle.js?v=5"></script>
+    <script src="puzzle.js?v=6"></script>
 </body>
 </html>

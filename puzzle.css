@@ -262,3 +262,8 @@ button { font: inherit; }
 .p-seg button.on { background: var(--p-plum); color: #fff; }
 .p-seg button:focus-visible { outline: 3px solid #b3b1f2; outline-offset: -3px; }
 @media (max-width: 700px) { .p-seg button { padding: 9px 8px; min-width: 34px; font-size: 0.84rem; } .p-seg span { padding: 0 6px 0 8px; } }
+
+/* 배경음악 ♪ 버튼 (2026-12-30, 2048과 같은 모양) */
+.p-music svg { width: 24px; height: 24px; }
+.p-music .note { fill: #fff; filter: drop-shadow(0 1px 1.2px rgba(20, 40, 90, 0.55)); }
+.p-music.muted .note { opacity: 0.45; }

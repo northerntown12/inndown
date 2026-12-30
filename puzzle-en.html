@@ -25,7 +25,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Chewy&family=Noto+Sans+KR:wght@400;600;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="puzzle.css?v=3">
+    <link rel="stylesheet" href="puzzle.css?v=4">
 </head>
 <body>
     <header class="p-top">
@@ -47,6 +47,15 @@
             <button type="button" class="p-btn" id="pGhostBtn" title="Show or hide the faint guide picture">Guide</button>
             <button type="button" class="p-btn" id="pPeekBtn" title="Hold to see the finished picture">Peek</button>
             <button type="button" class="p-btn" id="pExit" title="Close the puzzle window">Exit</button>
+            <!-- 배경음악 끄기·켜기 (2026-12-30, 끄면 빨간 빗금) -->
+            <button type="button" class="p-mute p-music" id="pMusic" aria-label="Music off" title="Music off">
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                    <path class="note" d="M8.4 6.1 20 3.2v12.1h-1.9V7.4L10.3 9.3v8.6H8.4z"/>
+                    <ellipse class="note" cx="6.9" cy="17.9" rx="3.3" ry="2.5" transform="rotate(-22 6.9 17.9)"/>
+                    <ellipse class="note" cx="16.6" cy="15.4" rx="3.3" ry="2.5" transform="rotate(-22 16.6 15.4)"/>
+                    <path class="slash" d="M20.5 3.5 4 20"/>
+                </svg>
+            </button>
             <button type="button" class="p-mute" id="pSound" aria-label="Sound off" title="Sound off">
                 <svg viewBox="0 0 24 24" aria-hidden="true">
                     <path class="spk" d="M4 9.2h3.6L12.4 5v14l-4.8-4.2H4z"/>
@@ -113,6 +122,7 @@
                 <li><b>Tidy up</b> — lines up the loose pieces neatly around the board, straight-edged pieces first.</li>
                 <li><b>Guide</b> — shows or hides the faint picture on the board. Without it the puzzle is a little harder.</li>
                 <li><b>Peek</b> — hold it to see the finished picture over the board.</li>
+                <li><b>♪</b> — turns the background music on or off. It starts once you tap or click. The speaker button next to it controls the piece sounds.</li>
             </ul>
 
             <h3>Tips</h3>
@@ -136,6 +146,6 @@
 
     <footer class="p-foot">Copyright © 2026 WowEzBox<img src="apple-touch-icon.png" alt="" aria-hidden="true" width="15" height="15" style="width:15px;height:15px;margin-left:4px;vertical-align:-2px;border-radius:3px">. All rights reserved.</footer>
 
-    <script src="puzzle.js?v=5"></script>
+    <script src="puzzle.js?v=6"></script>
 </body>
 </html>
