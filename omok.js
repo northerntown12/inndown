@@ -27,14 +27,14 @@ window.T = window.T || function (ko) { return ko; };   /* lang.js가 없어도 �
     var pendingSettings = false;
     var started = false;                       // 시작 버튼을 눌렀나
     var everStarted = false;                   // 2026-12-13: 이 창에서 한 판이라도 시작했나 → 그 뒤로는 [한 번 더]
-    var AI_LIMIT = 15, ONLINE_LIMIT = 20;      // 한 수 제한 시간(초): 컴퓨터와 둘 때 15초, 온라인 대결 20초 (2026-11-16, 온라인은 서버가 정한 값을 따라감)
+    var AI_LIMIT = 15, ONLINE_LIMIT = 30;      // 한 수 제한 시간(초): 컴퓨터와 둘 때 15초, 온라인 대결 30초 (2026-12-30, 온라인은 서버가 정한 값을 따라감)
     var TIME_LIMIT = AI_LIMIT;                 // 지금 쓰는 제한 시간. 넘기면 시간 초과 패배
-    /* html에 적힌 "한 수 15초" 안내를 온라인 20초에 맞게 (html은 안 고침) */
+    /* html에 적힌 "한 수 15초" 안내를 온라인 시간에 맞게. 온라인 시간이 이미 적힌 줄은 그대로 */
     (function () {
         var sm = document.querySelector(".om-on-head small");
         if (sm) sm.textContent = T("한 수 " + ONLINE_LIMIT + "초 · 렌주룰", ONLINE_LIMIT + "s per move · Renju");
         document.querySelectorAll("details li").forEach(function (li) {
-            if (/15\s*(초|s\b|sec)/.test(li.textContent) && !li.dataset.limitFixed) {
+            if (/15\s*(초|s\b|sec)/.test(li.textContent) && !/온라인|online/i.test(li.textContent) && !li.dataset.limitFixed) {
                 li.dataset.limitFixed = "1";
                 li.insertAdjacentHTML("beforeend", T(" (온라인 대결은 <b>" + ONLINE_LIMIT + "초</b>)", " (online: <b>" + ONLINE_LIMIT + "s</b>)"));
             }
@@ -743,7 +743,7 @@ window.T = window.T || function (ko) { return ko; };   /* lang.js가 없어도 �
     function applyState(s) {
         if (!ON || !s || s.ver < ON.ver) return;
         var wasWaiting = ON.status === "waiting";
-        if (s.limit) TIME_LIMIT = Math.round(s.limit / 1000);       // 서버가 정한 온라인 제한 시간 (새 서버 20초, 예전 서버 15초)
+        if (s.limit) TIME_LIMIT = Math.round(s.limit / 1000);       // 서버가 정한 온라인 제한 시간 (새 서버 30초, 예전 서버 20초)
         ON.ver = s.ver; ON.status = s.status; ON.state = s;
         if (s.status === "waiting") { showWaiting(); return; }
 
