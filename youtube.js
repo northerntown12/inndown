@@ -29,21 +29,23 @@
         ["comedy", "🎭", "코미디", "Comedy"],          /* 12-26 추가 (03:16부터 한국어도) */
         ["diy", EN ? "🔨" : "🏠", "집·살림", "DIY & Home"],   /* 12-26 추가 (03:16부터 한국어도): 한국은 집 꾸미기 + 정리·살림 */
         ["docu", "🎞️", "다큐", "Documentary"],          /* 12-26 03:16 추가: 한국어 사이트만 */
+        ["style", "💄", "패션·뷰티", "Style & Beauty"],   /* 12-31 18:31 추가 (18:41부터 영어도), 인증 채널만 */
+        ["fish", "🎣", "낚시", "Fishing"],             /* 12-31 18:31 추가: 한국어 사이트만, 인증 채널만 */
         ["canada", "CA", "캐나다", "Canada"],         /* 12-26 19:29 추가: 영어 사이트만. 캐나다 유튜브 인기 목록 50위, 영국 탭 바로 왼쪽. "CA" = 캐나다 국기 그림 */
         ["brit1", "UK", "영국 1", "British 1"],         /* 12-26 추가: 영어 사이트만. TV·방송. "UK" = 영국 국기 그림 */
         ["brit2", "UK", "영국 2", "British 2"],         /* 자동차·요리·역사·유튜버 */
         ["picks", "✨", "운영자 Picks", "More Picks"]   /* 12-22 17:30: 운영자가 직접 넣는 영상 — Cloudflare KV trends-store 의 yt-picks */
     ];
-    if (EN) TABS = TABS.filter(function (t) { return t[0] !== "picks" && t[0] !== "docu"; });   /* 운영자 Picks·다큐는 한국어 사이트만 (영화·드라마는 12-24부터 영어도) */
+    if (EN) TABS = TABS.filter(function (t) { return ["picks", "docu", "fish"].indexOf(t[0]) < 0; });   /* 운영자 Picks·다큐·낚시는 한국어 사이트만 (영화·드라마는 12-24부터 영어도) */
     else TABS = TABS.filter(function (t) { return ["brit1", "brit2", "canada"].indexOf(t[0]) < 0; });   /* 영국·캐나다 탭은 영어 사이트만 */
     /* 12-23 사용자 규칙: 운영자 Picks는 항상 맨 끝 — 위 목록 어디에 새 분야를 더해도 */
     TABS = TABS.filter(function (t) { return t[0] !== "picks"; }).concat(TABS.filter(function (t) { return t[0] === "picks"; }));
     var KEY = "ytTab.v1";
     var SHOW = 30;   /* 몇 위까지 보여 줄지 (12-22: 12 → 30, PC 3칸 × 10줄) */
     /* 12-23: 50위까지 보여 주는 탭 (worker-trends.js 의 show 와 같이) */
-    var SHOW50 = EN ? ["pop", "ent", "travel", "camp", "food", "pets", "autos", "game", "sports", "tech", "learn", "daily", "movie", "comedy", "diy", "fit", "brit1", "brit2", "canada"] : ["pop", "ent", "game", "travel", "food", "daily", "movie", "comedy", "diy", "docu", "camp", "sports", "pets", "tech", "learn", "autos", "fit"];
+    var SHOW50 = EN ? ["pop", "ent", "travel", "camp", "food", "pets", "autos", "game", "sports", "tech", "learn", "daily", "movie", "comedy", "diy", "style", "fit", "brit1", "brit2", "canada"] : ["pop", "ent", "game", "travel", "food", "daily", "movie", "comedy", "diy", "docu", "style", "fish", "camp", "sports", "pets", "tech", "learn", "autos", "fit"];
     /* 12-31: 새 영상(3일 안)을 먼저 보여 주는 탭 (worker-trends.js 의 tier 와 같이, 12-31 17:11부터 영어도) */
-    var NEW_FIRST = EN ? ["ent", "travel", "camp", "sports", "food", "pets", "tech", "learn", "autos", "fit", "daily", "movie", "comedy", "diy", "canada", "brit1", "brit2"] : ["ent", "travel", "camp", "sports", "food", "pets", "tech", "learn", "autos", "fit", "daily", "movie", "comedy", "diy", "docu"];
+    var NEW_FIRST = EN ? ["ent", "travel", "camp", "sports", "food", "pets", "tech", "learn", "autos", "fit", "daily", "movie", "comedy", "diy", "style", "canada", "brit1", "brit2"] : ["ent", "travel", "camp", "sports", "food", "pets", "tech", "learn", "autos", "fit", "daily", "movie", "comedy", "diy", "docu", "style", "fish"];
     var $ = function (id) { return document.getElementById(id); };
     var tabsEl = $("ytTabs"), listEl = $("ytList"), headEl = $("ytHead"), stage = $("ytStage");
     var cache = {}, cur = null, playing = null;
@@ -122,21 +124,103 @@
             .then(function (d) { cache[cat] = { at: Date.now(), d: d }; return d; });
     }
 
+    /* ===== 내 보관함 (2026-12-31 사용자) — 이 브라우저에만 저장 (ytSave.v1), 서버로 보내지 않음 ===== */
+    var SKEY = "ytSave.v1", SMAX = 100, BOX = "box", before = "pop";
+    var ICON_MARK = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 3.8h11a1 1 0 0 1 1 1v15.4L12 15.8l-6.5 4.4V4.8a1 1 0 0 1 1-1z" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>';
+    /* 저장 모양: { id, at: 저장한 때, title·channel·views·published·duration, f: 그 정보를 받은 때, c: 마지막으로 확인한 때, g: 볼 수 없는 나라(KR·US) }
+       유튜브 규칙(III.E.4): 받은 정보는 30일 안에 새로 받거나 지움 → 보관함을 열 때 하루 지난 것은 새로 받고, 못 받은 채 30일이 지나면 번호만 남기고 지움 */
+    var DAY = 864e5, GEO = EN ? "US" : "KR", INFO = ["title", "channel", "views", "published", "duration", "f"];
+    function saved() { try { var a = JSON.parse(localStorage.getItem(SKEY)); return Array.isArray(a) ? a.filter(function (x) { return x && /^[\w-]{11}$/.test(x.id); }) : []; } catch (e) { return []; } }
+    function store(a) { try { localStorage.setItem(SKEY, JSON.stringify(a)); return true; } catch (e) { return false; } }
+    function strip(x) { INFO.forEach(function (k) { delete x[k]; }); return x; }
+    (function () { var a = saved(), n = 0; a.forEach(function (x) { if (x.f && !(Date.now() - x.f < 30 * DAY)) { strip(x); n++; } }); if (n) store(a); })();
+    var asking = false;
+    function refreshBox() {   /* 보관함을 열 때: 오래된 것만 50개씩 새로 받음 */
+        var need = saved().filter(function (x) { var age = Date.now() - (x.c || 0); return !(age >= 0 && age < (x.title || x.g ? DAY : 6e4)) || (x.g && x.g !== GEO && !x.title); }).map(function (x) { return x.id; });
+        if (!need.length || asking || window.YT_DEMO) return;
+        asking = true;
+        var jobs = []; for (var i = 0; i < need.length; i += 50) jobs.push(need.slice(i, i + 50));
+        Promise.all(jobs.map(function (ids) {
+            return fetch(API + "?ids=" + ids.join(",") + (EN ? "&geo=US" : "")).then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); }).then(function (d) {
+                if (d.kind !== "youtube-ids") return;   /* 서버가 아직 예전 판이면 그대로 둠 */
+                var by = {}, gone = d.gone || [], now = Date.now(); (d.items || []).forEach(function (v) { by[v.id] = v; });
+                store(saved().map(function (x) {
+                    var v = by[x.id];
+                    if (v) { INFO.forEach(function (k) { if (k !== "f") x[k] = v[k]; }); x.f = x.c = now; delete x.g; }
+                    else if (gone.indexOf(x.id) >= 0) { x.g = GEO; x.c = now; }
+                    return x;
+                }));
+            });
+        }).map(function (p) { return p.catch(function () {}); })).then(function () { asking = false; if (cur === BOX) drawBox(); });
+    }
+    function isSaved(id) { return saved().some(function (x) { return x.id === id; }); }
+    function toggleSave(v) {
+        var a = saved(), n = a.length; a = a.filter(function (x) { return x.id !== v.id; });
+        if (a.length === n) {
+            if (n >= SMAX) { toast(T("보관함이 가득 찼어요 (" + SMAX + "개). 본 영상을 먼저 빼 주세요.", "Your list is full (" + SMAX + "). Remove a few first.")); return; }
+            a.unshift({ id: v.id, title: v.title, channel: v.channel, views: v.views, published: v.published, duration: v.duration, at: Date.now(), f: Date.now(), c: Date.now() });
+        }
+        if (!store(a)) { toast(T("이 브라우저에서는 저장할 수 없어요.", "This browser can't save videos.")); return; }
+        toast(a.length > n ? T("🔖 보관함에 넣었어요", "🔖 Saved") : T("보관함에서 뺐어요", "Removed"));
+        paintSaves();
+    }
+    function saveBtn(v) {
+        var b = el("button", "yt-save"); b.type = "button"; b._v = v;
+        b.addEventListener("click", function (e) { e.stopPropagation(); toggleSave(v); if (cur === BOX) drawBox(); });
+        paintSave(b); return b;
+    }
+    function paintSave(b) {
+        var on = isSaved(b._v.id);
+        b.classList.toggle("on", on); b.setAttribute("aria-pressed", on);
+        b.innerHTML = ICON_MARK + "<span>" + (!on ? T("저장", "Save") : cur === BOX ? T("빼기", "Remove") : T("저장됨", "Saved")) + "</span>";
+    }
+    function paintSaves() { [].forEach.call(document.querySelectorAll(".yt-save"), paintSave); [].forEach.call(document.querySelectorAll(".yt-box-n"), function (x) { x.textContent = saved().length; }); }
+    function boxBtn() {
+        var b = el("button", "yt-box" + (cur === BOX ? " on" : "")); b.type = "button";
+        b.innerHTML = cur === BOX ? T("← 목록으로", "← Back") : ICON_MARK + T("내 보관함", "My list") + ' <i class="yt-box-n">' + saved().length + "</i>";
+        b.addEventListener("click", function () { if (cur === BOX) show(before); else { before = cur; showBox(); } });
+        return b;
+    }
+    var toastT = null;
+    function toast(t) { var x = $("ytToast") || document.body.appendChild(el("div", "yt-toast")); x.id = "ytToast"; x.setAttribute("role", "status"); x.textContent = t; x.classList.add("on"); clearTimeout(toastT); toastT = setTimeout(function () { x.classList.remove("on"); }, 1800); }
+    /* 2026-12-31 18:45 사용자: 영상을 보다가 탭(내 보관함도 같음)을 누르면 위쪽 재생을 끄고 새 목록의 맨 위로 (예전: 위에서 계속 재생) */
+    function leave() { if (!stage.hidden) { stop(); window.scrollTo(0, 0); } }
+    function showBox() {
+        leave();
+        cur = BOX; endPreview(); clearTimeout(firstT);
+        drawBox(); refreshBox(); paintSaves();
+    }
+    function drawBox() {
+        [].forEach.call(tabsEl.children, function (b) { b.classList.remove("on"); b.setAttribute("aria-selected", false); });
+        var a = saved();
+        headEl.innerHTML = ""; headEl.appendChild(el("b", "", T("🔖 내 보관함", "🔖 My list"))); headEl.appendChild(el("span", "", T(a.length + "개 · 이 기기에만 저장돼요", a.length + " saved · on this device only"))); headEl.appendChild(boxBtn());
+        listEl.className = "yt-list picks box"; listEl.innerHTML = "";
+        if (!a.length) { listEl.appendChild(el("li", "yt-msg", T("아직 저장한 영상이 없어요. 영상 아래 “저장”을 누르면 여기에 모여요.", "Nothing saved yet. Tap “Save” under a video to keep it here."))); return; }
+        a.forEach(function (v, i) {
+            if (v.g === GEO) { v = { id: v.id, gone: true }; v.title = T("볼 수 없게 된 영상이에요", "This video is no longer available"); }
+            else if (!v.title) v = { id: v.id, title: T("영상 정보를 불러오지 못했어요 (누르면 재생돼요)", "Couldn't load the details (tap to play)") };
+            listEl.appendChild(row(v, i + 1));
+        });
+    }
+
     function show(cat) {
-        cur = cat;
+        leave();
+        cur = cat; listEl.classList.remove("box");
         endPreview();
         try { localStorage.setItem(KEY, cat); } catch (e) {}
         [].forEach.call(tabsEl.children, function (b) { var on = b.dataset.cat === cat; b.classList.toggle("on", on); b.setAttribute("aria-selected", on); });
         var tab = TABS.filter(function (t) { return t[0] === cat; })[0];
         headEl.innerHTML = "";
         headEl.appendChild(cat === "pop" ? fun(el("b", ""), T("🔥 지금 인기 영상 순위", "🔥 Top trending videos")) : cat === "picks" ? fun(el("b", ""), T("✨ 운영자 Picks", "✨ More Picks")) : label(el("b", ""), tab[1], (EN ? tab[3] : tab[2]) + (NEW_FIRST.indexOf(cat) >= 0 ? T(" 새 인기 영상", " — new & popular") : T(" 인기 영상 순위", " — top videos now"))));
+        headEl.appendChild(boxBtn());
+        paintSaves();
         listEl.classList.toggle("picks", cat === "picks");   /* 운영자 Picks는 순위가 아니라 번호 숨김 */
         listEl.innerHTML = "";
         listEl.appendChild(el("li", "yt-msg", T("불러오는 중…", "Loading…")));
         load(cat).then(function (d) {
             if (cur !== cat) return;
             listEl.innerHTML = "";
-            if (d.updated) headEl.appendChild(el("span", "", updatedText(d.updated)));
+            if (d.updated) headEl.insertBefore(el("span", "", updatedText(d.updated)), headEl.querySelector(".yt-box"));
             var items = (d.items || []).slice(0, cat === "picks" || SHOW50.indexOf(cat) >= 0 ? 50 : SHOW);
             if (!items.length) { listEl.appendChild(el("li", "yt-msg", cat === "picks" ? T("영상을 고르고 있어요. 곧 채워질 거예요!", "Our picks are on the way — check back soon!") : T("지금은 보여 드릴 영상이 없어요.", "Nothing to show right now."))); return; }
             items.forEach(function (v, i) { listEl.appendChild(row(v, i)); });
@@ -167,15 +251,17 @@
         info.appendChild(el("p", "yt-t", v.title));
         var m = el("div", "yt-m");
         m.appendChild(el("b", "", v.channel || ""));
-        m.appendChild(el("i", "yt-dot", " · "));
-        m.appendChild(document.createTextNode(views(v.views) + (v.published ? " · " + ago(v.published) : "")));
+        if (v.channel) m.appendChild(el("i", "yt-dot", " · "));
+        if (v.views != null) m.appendChild(document.createTextNode(views(v.views) + (v.published ? " · " + ago(v.published) : "")));
         info.appendChild(m);
         if (v.note) info.appendChild(el("p", "yt-note", "💬 " + v.note));   /* 운영자 한마디 */
+        info.appendChild(saveBtn(v));
         if (i === 0) info.appendChild(tools(li, v));   /* 12-28 11:59 사용자: 미리보기·스피커·확대 단추는 1위만 */
         li.appendChild(info);
         li._v = v;
         if (i === 0) watch(li);
-        var go = function () { play(v); };
+        if (v.gone) li.classList.add("gone");
+        var go = function () { if (!v.gone) play(v); };
         li.addEventListener("click", go);
         li.addEventListener("keydown", function (e) { if (e.target === li && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); go(); } });
         return li;
@@ -292,6 +378,8 @@
         fr.appendChild(f);
         $("ytNowT").textContent = v.title;
         $("ytNowC").textContent = v.channel || "";
+        var old = stage.querySelector(".yt-save"); if (old) old.remove();
+        $("ytClose").parentNode.insertBefore(saveBtn(v), $("ytClose"));
         stage.hidden = false;
         [].forEach.call(listEl.children, function (x) { x.classList.toggle("on", x.dataset.id === v.id); });
         window.scrollTo({ top: 0, behavior: "smooth" });
@@ -304,6 +392,8 @@
     }
     $("ytClose").addEventListener("click", stop);
     document.addEventListener("keydown", function (e) { if (e.key === "Escape" && !stage.hidden) stop(); });
+
+    window.addEventListener("storage", function (e) { if (e.key === SKEY) { paintSaves(); if (cur === BOX) drawBox(); } });   /* 다른 창에서 저장·빼기 한 것 맞추기 */
 
     var first = "pop";
     try { var s = localStorage.getItem(KEY); if (s && TABS.some(function (t) { return t[0] === s; })) first = s; } catch (e) {}
