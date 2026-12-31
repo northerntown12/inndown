@@ -26,6 +26,21 @@ window.T = window.T || function (ko) { return ko; };   /* lang.js가 없어도 �
     var NOTE_YE_PC = ["Grateful", "for this year,", "hopeful", "for the next..."];
     var NOTE_YE_MOBILE = ["Grateful for this year,", "hopeful for the next..."];
     if (NOTE_YE) { NOTE_KO = true; NOTE_KO_FULL = NOTE_YE_FULL; NOTE_KO_PC = NOTE_YE_PC; NOTE_KO_MOBILE = NOTE_YE_MOBILE; }
+    /* 2026-12-31: 새해 인사 — 한국어 홈만, 동해독도체 + 이모지. 영문 홈은 위 연말 문구(Allura) 그대로
+       예전으로 되돌리려면 NOTE_NY = false (한국어 홈도 Grateful for this year…로) */
+    var NOTE_NY = T(true, false);
+    var NOTE_NY_FULL = "올해 정말 수고 많으셨습니다. 새해 복 많이 받으세요👍🙏🥳🥂";
+    var NOTE_NY_PC = ["올해 정말", "수고 많으셨습니다.", "새해 복 많이", "받으세요👍🙏🥳🥂"];
+    var NOTE_NY_MOBILE = ["올해 정말 수고 많으셨습니다.", "새해 복 많이 받으세요👍🙏🥳🥂"];
+    /* 새해 인사 (열어 둔 페이지도 다음 쓰기 때 저절로 바뀜). 한국어 홈은 한국 시각 2027-01-01 0시부터,
+       영문 홈은 미국 동부 시각 1월 1일 0시(한국 오후 2시)부터 필기체 Allura. 끄려면 NOTE_NY2 = false */
+    var NOTE_NY2 = true;
+    var NOTE_NY2_AT = T(Date.UTC(2026, 11, 31, 15, 0, 0), Date.UTC(2027, 0, 1, 5, 0, 0));
+    var NOTE_NY2_FULL = T("새해 복 많이 받으세요~~🙏🥳🍻🍻", "Happy New Year! Wishing you a wonderful 2027~~");
+    var NOTE_NY2_PC = T(["새해 복", "많이 받으세요~~", "🙏🥳🍻🍻"], ["Happy New Year!", "Wishing you", "a wonderful", "2027~~"]);
+    var NOTE_NY2_MOBILE = T(["새해 복 많이 받으세요~~", "🙏🥳🍻🍻"], ["Happy New Year!", "Wishing you", "a wonderful 2027~~"]);
+    function isNY2() { return NOTE_NY2 && (NOTE_NY || NOTE_YE) && Date.now() >= NOTE_NY2_AT; }
+    if (NOTE_NY) { NOTE_YE = false; NOTE_KO = true; NOTE_KO_FULL = NOTE_NY_FULL; NOTE_KO_PC = NOTE_NY_PC; NOTE_KO_MOBILE = NOTE_NY_MOBILE; }
     var NOTE_HOLD = 5;                          // 다 쓴 뒤 다시 쓰기까지 기다리는 시간(초) - PC
     var NOTE_HOLD_MOBILE = 5;                   // 같은 시간 - 폰
 
@@ -93,6 +108,18 @@ window.T = window.T || function (ko) { return ko; };   /* lang.js가 없어도 �
         /* 2026-12-14 연말 문구: 영어 필기체 Allura (PC 4줄, 폰 2줄) */
         ".dc-note-text.dc-ye { font: 400 min(27px, 15cqw)/1.12 'Allura', 'Segoe Script', 'Brush Script MT', cursive; padding: 8% 4px 0 9%; }",
         ".dc-mobile .dc-note-text.dc-ye { font-size: min(28px, 11cqw); line-height: 1.2; padding: 7% 4px 0 9%; }",
+        /* 2026-12-31 새해 인사: 동해독도체 (PC 4줄, 폰 2줄), 이모지는 조금 작게 */
+        ".dc-note-text.dc-ny { font: 400 min(26px, 13.9cqw)/1.08 'East Sea Dokdo', 'Nanum Brush Script', 'Gaegu', cursive; padding: 6% 4px 0 9%; }",
+        ".dc-note-text.dc-ny .dc-line { padding-bottom: 2px; }",
+        ".dc-mobile .dc-note-text.dc-ny { font-size: min(25px, 9.2cqw); line-height: 1.3; padding: 7% 4px 0 9%; }",
+        ".dc-note-text.dc-ny.dc-ny2 { font-size: min(32px, 17.5cqw); line-height: 1.15; padding-top: 9%; }",
+        ".dc-mobile .dc-note-text.dc-ny.dc-ny2 { font-size: min(30px, 11.2cqw); line-height: 1.2; }",
+        ".dc-ny2 .dc-emo { font-size: 0.75em; margin-left: 0; }",
+        ".dc-note-text.dc-ye.dc-nye { font-size: min(25px, 13.1cqw); line-height: 1.12; padding: 7% 4px 0 9%; }",   /* 영문 홈 새해 인사 */
+        ".dc-mobile .dc-note-text.dc-ye.dc-nye { font-size: min(29px, 10.7cqw); line-height: 1.06; padding: 3% 4px 0 9%; }",
+        ".dc-tld { font-size: 1.12em; line-height: 0; vertical-align: -0.2em; margin-left: 1px; }",
+        ".dc-nye .dc-line { padding-bottom: 2px; }",
+        ".dc-emo { font-size: 0.62em; margin-left: 1px; }",
         ".dc-line { font: inherit; display: block; width: max-content; padding: 0 8px 4px 2px; margin-left: -2px; clip-path: inset(0 100% 0 0); }",
         ".dc-quill { position: absolute; left: 0; top: 0; width: 34px; height: 48px; pointer-events: none; opacity: 0;",
         "    transform-origin: 0 100%; filter: drop-shadow(1px 2px 1.5px rgba(0,0,0,.35)); transition: opacity .4s; }",
@@ -267,6 +294,7 @@ window.T = window.T || function (ko) { return ko; };   /* lang.js가 없어도 �
     noteText.setAttribute("aria-label", NOTE_KO ? NOTE_KO_FULL : NOTE_TEXT);
     if (NOTE_KO) noteText.classList.add("dc-ko");
     if (NOTE_YE) noteText.classList.add("dc-ye");
+    if (NOTE_NY) noteText.classList.add("dc-ny");
     noteText.setAttribute("role", "img");
     note.appendChild(noteText);
     home.appendChild(note);
@@ -294,7 +322,7 @@ window.T = window.T || function (ko) { return ko; };   /* lang.js가 없어도 �
 
     /* ---------- 종이 칸 글씨: 깃털 펜으로 위에서부터 한 줄씩 ---------- */
     (function writeNote() {
-        var FONT_FAMILY = NOTE_YE ? "Allura" : NOTE_KO ? "Nanum+Brush+Script" : "Great+Vibes";   // 2026-12-12: 한국어 홈은 붓글씨, 12-14: 연말 영어 필기체
+        var FONT_FAMILY = NOTE_NY ? "East+Sea+Dokdo" : NOTE_YE ? "Allura" : NOTE_KO ? "Nanum+Brush+Script" : "Great+Vibes";   // 2026-12-12: 한국어 홈은 붓글씨, 12-14: 연말 영어 필기체
         if (!document.querySelector('link[href*="' + FONT_FAMILY + '"]')) {
             var fl = document.createElement("link");
             fl.rel = "stylesheet";
@@ -304,17 +332,22 @@ window.T = window.T || function (ko) { return ko; };   /* lang.js가 없어도 �
         /* 한 줄씩. 끝에 점이 여러 개 있으면(fine..., 있느니라...) 점은 따로 하나씩 찍어요.
            영문 홈은 한 단어씩 한 줄, 한국어 홈은 NOTE_KO_PC / NOTE_KO_MOBILE (칸 모양이 바뀌면 다음 쓰기 때 다시 만듦) */
         var lines = [], linesKey = "";
-        function linesFor() { return NOTE_KO ? (window.matchMedia(MOBILE_QUERY).matches ? NOTE_KO_MOBILE : NOTE_KO_PC) : NOTE_TEXT.split(" "); }
+        function linesFor() { if (isNY2()) return window.matchMedia(MOBILE_QUERY).matches ? NOTE_NY2_MOBILE : NOTE_NY2_PC; return NOTE_KO ? (window.matchMedia(MOBILE_QUERY).matches ? NOTE_KO_MOBILE : NOTE_KO_PC) : NOTE_TEXT.split(" "); }
         function buildLines() {
-            var src = linesFor(), key = NOTE_KO ? (src === NOTE_KO_MOBILE ? "m" : "pc") : "en";
+            var src = linesFor(), key = src === NOTE_NY2_PC ? "pc2" : src === NOTE_NY2_MOBILE ? "m2" : NOTE_KO ? (src === NOTE_KO_MOBILE ? "m" : "pc") : "en";
             if (key === linesKey && lines.length) return;
             linesKey = key;
             noteText.textContent = "";
+            if (isNY2()) { noteText.classList.add(NOTE_NY ? "dc-ny2" : "dc-nye"); noteText.setAttribute("aria-label", NOTE_NY2_FULL); }
             lines = src.map(function (w) {
                 var isRef = typeof w === "object";
                 if (isRef) w = w.ref;
                 var sp = document.createElement("span");
                 sp.className = "dc-line" + (isRef ? " dc-ref" : "");
+                var emo = NOTE_NY ? /^([^👍🙏🥳🥂🍻]*)([👍🙏🥳🥂🍻]+)$/u.exec(w) : null;   // 줄 끝 이모지는 따로 (조금 작게)
+                if (emo) w = emo[1];
+                var tld = isNY2() && !NOTE_NY ? /^(.*?)(~+)$/.exec(w) : null;   // 필기체 물결(~)은 작고 높이 떠서, 키우고 가운데로 내림
+                if (tld) w = tld[1];
                 var m = /^(.*?)(\.{2,})$/.exec(w);
                 var word = document.createTextNode(m ? m[1] : w);
                 sp.appendChild(word);
@@ -327,6 +360,18 @@ window.T = window.T || function (ko) { return ko; };   /* lang.js가 없어도 �
                         sp.appendChild(dt);
                         dots.push(dt);
                     }
+                }
+                if (tld) {
+                    var tl = document.createElement("span");
+                    tl.className = "dc-tld";
+                    tl.textContent = tld[2];
+                    sp.appendChild(tl);
+                }
+                if (emo) {
+                    var em = document.createElement("span");
+                    em.className = "dc-emo";
+                    em.textContent = emo[2];
+                    sp.appendChild(em);
                 }
                 noteText.appendChild(sp);
                 return { el: sp, word: word, dots: dots };
@@ -484,8 +529,17 @@ window.T = window.T || function (ko) { return ko; };   /* lang.js가 없어도 �
             }, 380);
         }
 
+        // 새해 인사: 이모지·대신 쓰는 글꼴이 넓은 기기에서도 종이 밖으로 안 나가게, 넘치면 글씨를 줄임
+        function fitNote() {
+            if (!NOTE_NY && !isNY2()) return;
+            noteText.style.fontSize = "";
+            var W = note.clientWidth, w = 0;
+            lines.forEach(function (l) { w = Math.max(w, l.el.offsetLeft + l.el.offsetWidth - 8); });
+            if (W && w > W * 0.92) noteText.style.fontSize = (parseFloat(getComputedStyle(noteText).fontSize) * W * 0.92 / w * 0.985).toFixed(1) + "px";
+        }
         function run() {
             buildLines();
+            fitNote();
             noteText.classList.remove("dc-fade");
             lines.forEach(function (l) {
                 l.el.style.clipPath = "inset(0 100% 0 0)";
@@ -499,7 +553,7 @@ window.T = window.T || function (ko) { return ko; };   /* lang.js가 없어도 �
                 }, (window.matchMedia(MOBILE_QUERY).matches ? NOTE_HOLD_MOBILE : NOTE_HOLD) * 1000);
             }); });
         }
-        var ready = document.fonts && document.fonts.load ? document.fonts.load(NOTE_YE ? "27px 'Allura'" : NOTE_KO ? "20px 'Nanum Brush Script'" : "28px 'Great Vibes'").catch(function () {}) : Promise.resolve();
+        var ready = document.fonts && document.fonts.load ? document.fonts.load(NOTE_NY ? "26px 'East Sea Dokdo'" : NOTE_YE ? "27px 'Allura'" : NOTE_KO ? "20px 'Nanum Brush Script'" : "28px 'Great Vibes'", NOTE_NY ? NOTE_NY_FULL + NOTE_NY2_FULL : " ").catch(function () {}) : Promise.resolve();
         Promise.race([ready, new Promise(function (r) { setTimeout(r, 2500); })]).then(function () { setTimeout(run, 400); });
     })();
 
