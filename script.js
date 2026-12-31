@@ -801,7 +801,10 @@ document.addEventListener("DOMContentLoaded", () => {
    산타 영상(23초)은 끝나면 맨 처음부터 다시. loopFrom(초)을 적으면 그 초부터 되풀이(지금은 안 씀). still: 자동 재생이 막혔을 때 보여 줄 그림. 문구는 영상 속에 있어 title은 비움
    배너를 더하거나 순서를 바꾸려면 아래 BANNERS만 고치면 돼요 (문구 모양은 그대로 .banner-title) */
 (function () {
+    /* 2027-01-01 02:00 사용자: 새해 배너 — 0~10초 카운트다운은 기기(브라우저)마다 딱 한 번(once), 끝나면 loopFrom(불꽃놀이)부터 되풀이.
+       카운트다운이 끝까지 나오면 localStorage에 표시를 남기고, 다음부터는 불꽃놀이부터 시작 (index.html 배너 아래 한 줄도 같은 이름을 씀) */
     const BANNERS = [
+        { src: "newyear-banner.mp4", title: "", alt: "Happy New Year 2027", poster: "newyear-banner-poster.webp", still: "newyear-banner-still.webp", loopFrom: 10, once: "bannerCount2027.v1" },
         { src: "santa-banner.mp4", title: "", alt: "Merry Christmas and Happy New Year", poster: "santa-banner-poster.webp", still: "santa-banner-still.webp" },
         { src: "christmas-banner.mp4", title: "Christmas is coming...", poster: "christmas-banner-poster.webp" },
         { src: "fall-banner.mp4", title: "Fall takes us back.", poster: "fall-banner-poster.webp" },
@@ -861,6 +864,20 @@ document.addEventListener("DOMContentLoaded", () => {
         }, 250);
     }
 
+    const seenNow = {};
+    function seen(k) { if (seenNow[k]) return true; try { return localStorage.getItem(k) === "1"; } catch (e) { return false; } }
+    function skipCount() {
+        const b = BANNERS[idx];
+        if (b.once && !video.paused && curSrc() === b.src && seen(b.once) && video.readyState > 0 && video.currentTime < b.loopFrom - 0.1) video.currentTime = b.loopFrom;
+    }
+    ["loadedmetadata", "play", "playing"].forEach(function (n) { video.addEventListener(n, skipCount); });
+    video.addEventListener("timeupdate", function () {
+        const b = BANNERS[idx];
+        if (!b.once || curSrc() !== b.src || video.currentTime < b.loopFrom - 0.4 || seenNow[b.once]) return;
+        seenNow[b.once] = true;
+        try { localStorage.setItem(b.once, "1"); } catch (e) {}   // 저장이 막힌 브라우저면 이 화면을 여는 동안만 기억
+    });
+
     video.addEventListener("ended", function () {
         const from = BANNERS[idx].loopFrom;
         if (!from) return;
@@ -873,6 +890,7 @@ document.addEventListener("DOMContentLoaded", () => {
         if (b.still && video.paused && video.currentTime === 0) video.setAttribute("poster", b.still);
     }
     show();
+    skipCount();
     if (video.paused && !video.autoplay) stillIfIdle();
     window.addEventListener("load", function () { setTimeout(stillIfIdle, 2500); });
     btn.addEventListener("click", function () {
