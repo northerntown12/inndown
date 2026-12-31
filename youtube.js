@@ -364,13 +364,22 @@
     document.addEventListener("visibilitychange", function () { if (document.hidden) endPreview(); });
 
     /* 재생: 이 창 위쪽에서 (공식 유튜브 퍼가기 플레이어) */
+    /* 2026-12-31 20:05 사용자: 목록에서 미리 재생되던 영상을 크게 열면 보던 데부터 이어서 (예전: 처음부터). 2초 전이거나 거의 끝(5초 안)이면 처음부터 */
+    function heldAt(v) {
+        try {
+            if (!pv || !pv.ready || !pv.li._v || pv.li._v.id !== v.id) return 0;
+            var t = Math.floor(pv.player.getCurrentTime() || 0), len = pv.player.getDuration() || 0;
+            return t >= 2 && !(len && t > len - 5) ? t : 0;
+        } catch (e) { return 0; }
+    }
     function play(v) {
+        var from = heldAt(v);
         endPreview();
         playing = v.id;
         var fr = $("ytFrame");
         fr.innerHTML = "";
         var f = el("iframe");
-        f.src = "https://www.youtube-nocookie.com/embed/" + encodeURIComponent(v.id) + "?autoplay=1&rel=0&playsinline=1" + (EN ? "" : "&hl=ko");
+        f.src = "https://www.youtube-nocookie.com/embed/" + encodeURIComponent(v.id) + "?autoplay=1&rel=0&playsinline=1" + (from ? "&start=" + from : "") + (EN ? "" : "&hl=ko");
         f.title = v.title;
         f.allow = "accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; fullscreen";
         f.setAttribute("allowfullscreen", "");
