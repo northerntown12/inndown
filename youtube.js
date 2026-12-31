@@ -1,5 +1,5 @@
 /* ===== 오늘의 유튜브 (youtube.html) — 2026-12-21 =====
-   - 탭: 인기 · 예능 · 여행 · 차박 · 게임 · 스포츠 · 뉴스 · 요리·먹방 · 반려동물 · 과학·기술 · 지식·교양 · 자동차 · 운동·건강 · 일상 브이로그 · 영화·드라마 · 운영자 Picks(늘 맨 끝) (한국)
+   - 탭: 인기 · 예능 · 여행 · 차박 · 게임 · 스포츠 · 뉴스 · 요리·맛집 · 반려동물 · 과학·기술 · 지식·교양 · 자동차 · 운동·건강 · 일상 브이로그 · 영화·드라마 · 운영자 Picks(늘 맨 끝) (한국)
    - 목록은 Worker(square-hill-7399) /youtube?cat=… 에서 받아요. AI로 만든 영상은 서버에서 뺍니다
      (유튜브의 "변경되거나 합성된 콘텐츠" 표시 + 제목·설명·태그 낱말)
    - 누르면 이 창 위쪽에서 공식 유튜브 플레이어로 재생 (새 창·새 탭을 열지 않음)
@@ -18,7 +18,7 @@
         ["game", "🎮", "게임", "Gaming"],
         ["sports", "⚽", "스포츠", "Sports"],
         ["news", "📰", "뉴스", "News"],
-        ["food", "🍳", "요리·먹방", "Food"],            /* 12-21 17:36 추가 */
+        ["food", "🍳", "요리·맛집", "Food"],            /* 12-21 17:36 추가, 12-31 "요리·먹방" → "요리·맛집" */
         ["pets", "🐶", "반려동물", "Pets"],
         ["tech", "🔬", "과학·기술", "Sci & Tech"],  /* AI를 다룬 영상은 됨, AI로 만든 영상만 뺌 */
         ["learn", "📚", "지식·교양", "Learn"],           /* 12-22 추가: 정치 이야기는 뺌 */
@@ -42,6 +42,8 @@
     var SHOW = 30;   /* 몇 위까지 보여 줄지 (12-22: 12 → 30, PC 3칸 × 10줄) */
     /* 12-23: 50위까지 보여 주는 탭 (worker-trends.js 의 show 와 같이) */
     var SHOW50 = EN ? ["pop", "ent", "game", "sports", "tech", "learn", "daily", "movie", "comedy", "diy", "fit", "brit1", "brit2", "canada"] : ["pop", "ent", "game", "travel", "food", "daily", "movie", "comedy", "diy", "docu", "camp", "sports", "pets", "tech", "learn", "autos", "fit"];
+    /* 12-31: 새 영상(3일 안)을 먼저 보여 주는 탭 (worker-trends.js 의 tier 와 같이, 한국어만) */
+    var NEW_FIRST = EN ? [] : ["ent", "travel", "camp", "sports", "food", "pets", "tech", "learn", "autos", "fit", "daily", "movie", "comedy", "diy", "docu"];
     var $ = function (id) { return document.getElementById(id); };
     var tabsEl = $("ytTabs"), listEl = $("ytList"), headEl = $("ytHead"), stage = $("ytStage");
     var cache = {}, cur = null, playing = null;
@@ -127,7 +129,7 @@
         [].forEach.call(tabsEl.children, function (b) { var on = b.dataset.cat === cat; b.classList.toggle("on", on); b.setAttribute("aria-selected", on); });
         var tab = TABS.filter(function (t) { return t[0] === cat; })[0];
         headEl.innerHTML = "";
-        headEl.appendChild(cat === "pop" ? fun(el("b", ""), T("🔥 지금 인기 영상 순위", "🔥 Top trending videos")) : cat === "picks" ? fun(el("b", ""), T("✨ 운영자 Picks", "✨ More Picks")) : label(el("b", ""), tab[1], (EN ? tab[3] : tab[2]) + T(" 인기 영상 순위", " — top videos now")));
+        headEl.appendChild(cat === "pop" ? fun(el("b", ""), T("🔥 지금 인기 영상 순위", "🔥 Top trending videos")) : cat === "picks" ? fun(el("b", ""), T("✨ 운영자 Picks", "✨ More Picks")) : label(el("b", ""), tab[1], (EN ? tab[3] : tab[2]) + (NEW_FIRST.indexOf(cat) >= 0 ? " 새 인기 영상" : T(" 인기 영상 순위", " — top videos now"))));
         listEl.classList.toggle("picks", cat === "picks");   /* 운영자 Picks는 순위가 아니라 번호 숨김 */
         listEl.innerHTML = "";
         listEl.appendChild(el("li", "yt-msg", T("불러오는 중…", "Loading…")));
