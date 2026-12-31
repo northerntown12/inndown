@@ -147,6 +147,34 @@ window.T = window.T || function (ko) { return ko; };   /* lang.js가 없어도 �
         { label: "제주", en: "Jeju",   lat: 33.4996, lon: 126.5312, aliases: ["제주도", "제주시"] }
     ];
 
+    /* 전국 시·군 (2026-12-31 20:55 사용자: 주요 도시 아래에) — 목록에 없는 도시를 검색하면 외국 지명 자료가 엉뚱한 곳(강릉 → 북한, 원주 → 전남)을 찾던 것을 고침.
+       "묶음|이름 영어이름 위도 경도|…" 위치는 시청·군청 부근(시·군 경계 자료로 모두 그 안에 있는 것 확인). 위 주요 도시에 있는 곳은 빼고 가나다순.
+       이름이 겹치는 곳(DUP): 광주(경기) ↔ 광주광역시, 고성(강원) ↔ 고성(경남) */
+    var DUP = { "경기광주": "광주(경기)", "강원고성군": "고성(강원)", "경남고성군": "고성(경남)" };
+    var PROV_LONG = { "경기": "경기도", "강원": "강원도", "충북": "충청북도", "충남": "충청남도", "전북": "전라북도", "전남": "전라남도", "경북": "경상북도", "경남": "경상남도", "제주": "제주도" };
+    [
+        "경기|가평군 Gapyeong 37.8315 127.5099|과천 Gwacheon 37.4292 126.9876|광명 Gwangmyeong 37.4786 126.8646|광주 Gwangju-si 37.4294 127.2551|구리 Guri 37.5943 127.1296|군포 Gunpo 37.3617 126.9352|김포 Gimpo 37.6153 126.7156|동두천 Dongducheon 37.9036 127.0606|시흥 Siheung 37.3800 126.8029|안성 Anseong 37.0080 127.2797|양주 Yangju 37.7853 127.0458|양평군 Yangpyeong 37.4917 127.4875|여주 Yeoju 37.2984 127.6372|연천군 Yeoncheon 38.0964 127.0748|오산 Osan 37.1499 127.0772|의왕 Uiwang 37.3449 126.9683|의정부 Uijeongbu 37.7381 127.0337|이천 Icheon 37.2723 127.4350|파주 Paju 37.7599 126.7799|평택 Pyeongtaek 36.9921 127.1129|하남 Hanam 37.5393 127.2149",
+        "인천|강화군 Ganghwa 37.7465 126.4878|백령도 Baengnyeongdo 37.9677 124.7156",
+        "강원|강릉 Gangneung 37.7519 128.8761|고성군 Goseong(Gangwon) 38.3800 128.4678|동해 Donghae 37.5247 129.1143|삼척 Samcheok 37.4499 129.1652|속초 Sokcho 38.2070 128.5918|양구군 Yanggu 38.1100 127.9900|양양군 Yangyang 38.0754 128.6190|영월군 Yeongwol 37.1837 128.4617|원주 Wonju 37.3422 127.9202|정선군 Jeongseon 37.3807 128.6608|철원군 Cheorwon 38.1466 127.3132|춘천 Chuncheon 37.8813 127.7300|태백 Taebaek 37.1641 128.9856|평창군 Pyeongchang 37.3708 128.3903|홍천군 Hongcheon 37.6970 127.8888|화천군 Hwacheon 38.1062 127.7082|횡성군 Hoengseong 37.4917 127.9850",
+        "충북|괴산군 Goesan 36.8153 127.7867|단양군 Danyang 36.9847 128.3655|보은군 Boeun 36.4894 127.7295|영동군 Yeongdong 36.1750 127.7834|옥천군 Okcheon 36.3064 127.5714|음성군 Eumseong 36.9402 127.6905|제천 Jecheon 37.1326 128.1910|증평군 Jeungpyeong 36.7853 127.5815|진천군 Jincheon 36.8553 127.4356|충주 Chungju 36.9910 127.9259",
+        "충남·세종|세종 Sejong 36.4800 127.2890|계룡 Gyeryong 36.2745 127.2486|공주 Gongju 36.4466 127.1190|금산군 Geumsan 36.1088 127.4881|논산 Nonsan 36.1872 127.0987|당진 Dangjin 36.8899 126.6459|보령 Boryeong 36.3335 126.6127|부여군 Buyeo 36.2757 126.9098|서산 Seosan 36.7849 126.4503|서천군 Seocheon 36.0803 126.6919|아산 Asan 36.7898 127.0018|예산군 Yesan 36.6828 126.8488|청양군 Cheongyang 36.4592 126.8022|태안군 Taean 36.7457 126.2980|홍성군 Hongseong 36.6013 126.6608",
+        "전북|고창군 Gochang 35.4358 126.7020|군산 Gunsan 35.9677 126.7366|김제 Gimje 35.8036 126.8809|남원 Namwon 35.4164 127.3905|무주군 Muju 36.0070 127.6608|부안군 Buan 35.7318 126.7332|순창군 Sunchang 35.3744 127.1374|완주군 Wanju 35.9047 127.1622|익산 Iksan 35.9483 126.9577|임실군 Imsil 35.6178 127.2890|장수군 Jangsu 35.6473 127.5212|정읍 Jeongeup 35.5699 126.8560|진안군 Jinan 35.7917 127.4248",
+        "전남|강진군 Gangjin 34.6420 126.7672|고흥군 Goheung 34.6112 127.2850|곡성군 Gokseong 35.2820 127.2920|광양 Gwangyang 34.9407 127.6959|구례군 Gurye 35.2025 127.4627|나주 Naju 35.0158 126.7108|담양군 Damyang 35.3211 126.9882|목포 Mokpo 34.8118 126.3922|무안군 Muan 34.9904 126.4817|보성군 Boseong 34.7715 127.0799|순천 Suncheon 34.9506 127.4872|신안군 Sinan 34.8335 126.3513|여수 Yeosu 34.7604 127.6622|영광군 Yeonggwang 35.2772 126.5120|영암군 Yeongam 34.8002 126.6968|완도군 Wando 34.3110 126.7551|장성군 Jangseong 35.3019 126.7848|장흥군 Jangheung 34.6816 126.9071|진도군 Jindo 34.4869 126.2635|함평군 Hampyeong 35.0660 126.5168|해남군 Haenam 34.5736 126.5993|화순군 Hwasun 35.0645 126.9865",
+        "경북|경산 Gyeongsan 35.8251 128.7414|경주 Gyeongju 35.8562 129.2247|고령군 Goryeong 35.7261 128.2629|구미 Gumi 36.1195 128.3446|김천 Gimcheon 36.1398 128.1136|문경 Mungyeong 36.5866 128.1868|봉화군 Bonghwa 36.8932 128.7325|상주 Sangju 36.4109 128.1591|성주군 Seongju 35.9191 128.2829|안동 Andong 36.5684 128.7294|영덕군 Yeongdeok 36.4150 129.3657|영양군 Yeongyang 36.6667 129.1124|영주 Yeongju 36.8057 128.6241|영천 Yeongcheon 35.9733 128.9386|예천군 Yecheon 36.6577 128.4529|울릉군 Ulleung 37.4845 130.9057|울진군 Uljin 36.9931 129.4004|의성군 Uiseong 36.3527 128.6970|청도군 Cheongdo 35.6474 128.7340|청송군 Cheongsong 36.4363 129.0571|칠곡군 Chilgok 35.9956 128.4017|포항 Pohang 36.0190 129.3435",
+        "대구|군위군 Gunwi 36.2428 128.5728|달성군 Dalseong 35.7746 128.4314",
+        "부산·울산|기장군 Gijang 35.2445 129.2223|울주군 Ulju 35.5223 129.2424",
+        "경남|거제 Geoje 34.8806 128.6211|거창군 Geochang 35.6867 127.9095|고성군 Goseong(Gyeongnam) 34.9730 128.3223|김해 Gimhae 35.2285 128.8894|남해군 Namhae 34.8376 127.8924|밀양 Miryang 35.5038 128.7466|사천 Sacheon 35.0037 128.0642|산청군 Sancheong 35.4156 127.8735|양산 Yangsan 35.3350 129.0372|의령군 Uiryeong 35.3222 128.2617|진주 Jinju 35.1800 128.1076|창녕군 Changnyeong 35.5446 128.4924|통영 Tongyeong 34.8544 128.4332|하동군 Hadong 35.0672 127.7513|함안군 Haman 35.2725 128.4065|함양군 Hamyang 35.5204 127.7252|합천군 Hapcheon 35.5666 128.1658",
+        "제주|서귀포 Seogwipo 33.2541 126.5601"
+    ].forEach(function (line) {
+        var part = line.split("|"), prov = part[0].split("·")[0];
+        part.slice(1).forEach(function (t) {
+            var f = t.split(" "), gun = /..군$/.test(f[0]), nm = gun ? f[0].slice(0, -1) : f[0], full = gun ? f[0] : f[0] + "시";
+            var p = { label: DUP[prov + f[0]] || nm, en: f[1], lat: +f[2], lon: +f[3], nm: nm, group: part[0], aliases: [nm, full, prov + nm, prov + full] };
+            if (PROV_LONG[prov]) p.aliases.push(PROV_LONG[prov] + nm, PROV_LONG[prov] + full);
+            PRESETS.push(p);
+        });
+    });
+
     /* 영문 홈 목록 (2026-12-05 23:2x 사용자 지정, 이 순서대로). 한국어 홈은 위 PRESETS 그대로 */
     var WORLD = [
         /* 2026-12-26: 미국 대도시 30곳을 맨 앞에 (뉴욕·LA는 원래 있던 것) */
@@ -797,8 +825,25 @@ window.T = window.T || function (ko) { return ko; };   /* lang.js가 없어도 �
         "청주": [["충청북도"], ["청주동부", "청주서부"]],
         "전주": [["전북자치도", "전북특별자치도"], ["전주"]],
         "천안": [["충청남도"], ["천안"]],
+        /* 2026-12-31: 전국 시·군 (기상청 "특보구역 세분화 안내" 2026-06-01 표). 아래 WARN_SUB에 없는 곳은 시·군 전체가 한 구역 */
         "제주": [["제주도", "제주특별자치도"], ["제주시서부", "제주시북부", "제주시동부", "제주시중산간"], "제주시"]
     };
+    var WARN_PROV = { "경기": GG, "강원": ["강원도", "강원자치도", "강원특별자치도"], "충북": ["충청북도"], "충남": ["충청남도"], "전북": ["전북자치도", "전북특별자치도", "전라북도"],
+        "전남": ["전남광주통합시", "전남광주통합특별시", "전라남도"], "경북": ["경상북도"], "경남": ["경상남도"], "인천": ["인천"], "대구": ["대구"], "제주": ["제주도", "제주특별자치도"] };
+    var WARN_SUB = { "파주": "서북부 동북부 남부", "여주": "서부 동남부", "양평": "서부 동부", "고성(강원)": "평지 산지", "양구": "평지 산지", "속초": "평지 산지", "양양": "평지 산지", "강릉": "평지 산지", "평창": "평지 산지",
+        "홍천": "평지 산지", "동해": "평지 산지", "삼척": "평지 산지", "정선": "평지 산지", "세종": "북부 남부", "홍성": "서부 동부", "보령": "- 도서", "군산": "- 옥도면 어청도", "부안": "- 위도면",
+        "나주": "서북부 동남부", "고흥": "북부 남부", "곡성": "북부 남부", "해남": "북부 남부", "구례": "평지 산간", "무안": "북부 남부", "완도": "- 여서도", "영광": "- 낙월면", "달성": "북부 남부", "봉화": "평지 산지", "울진": "평지 산지",
+        "영양": "평지 산지", "경주": "중북부 서부 남부 동부", "안동": "북부 동남부 서부", "김천": "북부 남부", "하동": "북부 남부", "산청": "북부 서남부 동남부", "함양": "서북부 중부", "거창": "북부 남부", "합천": "서북부 중부 남부" };
+    PRESETS.forEach(function (p) {
+        if (!p.group || WARN_AREA[p.label]) return;
+        var prov = p.group.split("·")[0];
+        if (p.nm === "기장" || p.nm === "울주") return;   // 부산·울산 안의 어느 구역인지 표에 이름이 없어서 특보는 안 보임
+        if (p.nm === "백령도") { WARN_AREA[p.label] = [["서해5도"], ["백령도.대청도"], "백령도"]; return; }
+        if (p.nm === "세종") prov = "세종";
+        var sub = WARN_SUB[p.label], base = p.nm === "서귀포" ? "서귀포시" : p.nm;
+        if (p.nm === "서귀포") sub = "동부 서부 남부 중산간";
+        WARN_AREA[p.label] = [prov === "세종" ? ["세종", "세종특별자치시"] : WARN_PROV[prov], sub ? sub.split(" ").map(function (z) { return z === "-" ? base : base + z; }) : [base], base];
+    });
     var WARN_ICON = { "태풍": "🌀", "호우": "🌧️", "대설": "❄️", "폭염": "🥵", "한파": "🥶", "강풍": "💨", "건조": "🔥", "황사": "😷", "폭풍해일": "🌊", "열대야": "🌙" };
     var WARN_ORDER = ["태풍", "폭풍해일", "호우", "대설", "폭염", "한파", "강풍", "황사", "건조", "열대야"];
     var WARN_LINK = "https://www.weather.go.kr/w/wnuri-fct/weather/today-warning.do";
@@ -851,13 +896,13 @@ window.T = window.T || function (ko) { return ko; };   /* lang.js가 없어도 �
     function warnCity(place) {
         if (!place || window.SITE_EN) return "";
         for (var i = 0; i < PRESETS.length; i++) {
-            var p = PRESETS[i], name = p.label.split(" ")[0];
+            var p = PRESETS[i], name = p.group ? p.label : p.label.split(" ")[0];
             if (!WARN_AREA[name]) continue;
             if (place.label === p.label && samePlace(place, p)) return name;
         }
         for (i = 0; i < PRESETS.length; i++) {
-            p = PRESETS[i]; name = p.label.split(" ")[0];
-            if (WARN_AREA[name] && new RegExp("(^|[\\s,])" + name + "(시|군|특별시|광역시|특례시)?($|[\\s,])").test(String(place.label).replace("📍", "").trim()) &&
+            p = PRESETS[i]; name = p.group ? p.label : p.label.split(" ")[0];
+            if (WARN_AREA[name] && new RegExp("(^|[\\s,])" + (p.nm || name) + "(시|군|특별시|광역시|특례시)?($|[\\s,])").test(String(place.label).replace("📍", "").trim()) &&
                 Math.abs(place.lat - p.lat) < 0.4 && Math.abs(place.lon - p.lon) < 0.4) return name;
         }
         return "";
@@ -1046,7 +1091,15 @@ window.T = window.T || function (ko) { return ko; };   /* lang.js가 없어도 �
             count++;
         }
 
+        var group = "";
         LIST.forEach(function (p) {
+            if (!key && p.group && p.group !== group) {   // 전국 시·군은 묶음 제목 아래에 (글자를 쳐서 찾을 때는 제목 없이)
+                group = p.group;
+                var hd = document.createElement("div");
+                hd.className = "weather-group";
+                hd.textContent = group;
+                dropdownEl.appendChild(hd);
+            }
             if (key) {
                 var match = p.keys.some(function (k) { return k.indexOf(key) !== -1; });
                 if (!match) return;
@@ -1191,6 +1244,11 @@ window.T = window.T || function (ko) { return ko; };   /* lang.js가 없어도 �
             return;
         }
 
+        var same = LIST.filter(function (p) { return p.keys.indexOf(normalize(query)) !== -1; });
+        if (same.length > 1 && same.some(function (p) { return p.group; }) && normalize(same[0].label) !== normalize(query)) {   // "고성"처럼 두 곳이면 목록에서 고르게 (그냥 "광주"는 광주광역시)
+            openDropdown(query);
+            return;
+        }
         var preset = findPreset(query);
         if (preset) {
             savePlace(preset);

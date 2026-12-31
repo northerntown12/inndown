@@ -1181,6 +1181,18 @@ button:active {
     text-overflow: ellipsis;
 }
 
+/* 2026-12-31: 전국 시·군 묶음 제목 (경기, 강원, …) — 한 줄을 다 차지 */
+.weather-dropdown .weather-group {
+    grid-column: 1 / -1;
+    margin: 7px 4px 1px;
+    padding: 0 2px 2px;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.25);
+    color: #ffd479;
+    font-size: 0.82rem;
+    font-weight: 700;
+    text-align: left;
+}
+
 .weather-dropdown .weather-option:hover   { background: rgba(255, 255, 255, 0.18); }
 .weather-dropdown .weather-option.current { background: rgba(255, 36, 0, 0.6); }
 
