@@ -227,8 +227,9 @@
         ".tm-sel-h { display: flex; align-items: center; gap: 8px; }",
         ".tm-sel-h b { font-size: 15px; flex: 1; min-width: 0; }",
         ".tm-sel-h button { border: 1px solid #cfd8e3; background: #fff; border-radius: 6px; font: 700 11.5px inherit; padding: 3px 8px; cursor: pointer; color: #3b4b5f; }",
-        /* 2026-12-23: "전체 보기" 버튼만 하늘색 바탕 + 흰 글씨 */
-        ".tm-sel-h .tm-all { background: #45aee8; border-color: #45aee8; color: #fff; text-shadow: 0 1px 1px rgba(8,58,105,.5); } .tm-sel-h .tm-all:hover { background: #2b98d6; border-color: #2b98d6; }",
+        /* 2026-12-23: "전체 보기" 버튼은 하늘색 바탕 + 흰 글씨. 2026-12-31 22:33 사용자: 노선 칸에서 지도 위(＋－ 왼쪽 옆, 22:48)로 옮김 — 전국 화면이 아닐 때만 보임 */
+        ".tm-allc { display: none; } .tm-map .maplibregl-ctrl-top-right .tm-allc { position: absolute; top: 0; right: 41px; margin: 10px 8px 0 0; } .tm-allc.on { display: block; }",
+        ".tm-allc .tm-all { display: block; border: 1px solid #2b98d6; background: #45aee8; color: #fff; border-radius: 8px; padding: 7px 11px; font: 800 13px 'Noto Sans KR','Malgun Gothic',sans-serif; white-space: nowrap; cursor: pointer; text-shadow: 0 1px 1px rgba(8,58,105,.5); box-shadow: 0 1px 5px rgba(0,0,0,.28); } .tm-allc .tm-all:hover { background: #2b98d6; }",
         ".tm-se { font-size: 12px; color: #4b5868; margin: 4px 0 8px; }",
         ".tm-se em { font-style: normal; font-weight: 800; color: #1f2a37; }",
         ".tm-bar-t { font-size: 11px; color: #667385; margin: 6px 0 3px; display: flex; justify-content: space-between; gap: 6px; }",
@@ -689,13 +690,14 @@
     function tipDone() { try { localStorage.setItem(TIP_KEY, "1"); } catch (e) {} var t = modal && modal.querySelector(".tm-tip"); if (t) t.remove(); }
     function drawSel() {
         var box = modal.querySelector(".tm-sel");
+        allBtn();
         if (!sel || !R[sel]) { box.classList.remove("on"); box.innerHTML = ""; return; }
         var r = R[sel], S = D.s;
         /* 2026-12-24 사용자: 고른 도로의 정체 목록은 위치순 — 위 막대와 같게 기점(왼쪽)부터 종점까지 (전국 "정체" 탭은 느린 순 그대로) */
         var jams = (D.c || []).filter(function (c) { return c[3] === sel; }).map(function (c) { var i = jamSeg(c); return { c: c, p: i >= 0 ? roadPos(midSeg(jamRun(c))) : Infinity }; })
             .sort(function (x, y) { return x.p === y.p ? 0 : x.p - y.p; }).map(function (j) { return j.c; });
         box.innerHTML =
-            '<div class="tm-sel-h">' + shieldHTML(sel) + "<b>" + esc(r.name) + '</b><button type="button" class="tm-all">전체 보기</button><button type="button" class="tm-fold" aria-label="목록 접기">▼</button></div>' +
+            '<div class="tm-sel-h">' + shieldHTML(sel) + "<b>" + esc(r.name) + '</b><button type="button" class="tm-fold" aria-label="목록 접기">▼</button></div>' +
             '<div class="tm-se">기점 <em>' + esc(r.from || "-") + "</em> → 종점 <em>" + esc(r.to || "-") + "</em>" + (r.km ? " · 약 " + r.km + "km" : "") + "</div>" +
             barHTML(r, "E") + barHTML(r, "S") +
             (tipOn() ? '<div class="tm-tip">👆 <b>막대의 구간</b>' + (jams.length ? '이나 <b>정체 구간</b>' : "") + '을 누르면 지도가 확대돼요<button type="button" class="tm-tipx" aria-label="안내 닫기">✕</button></div>' : "") +
@@ -714,9 +716,16 @@
     var steps = [], cv = { t: "all" }, isSolo = false, undoGo = null;
     function stepTo(v) {
         if (cv.sel && cv.sel !== v.sel) { steps.push(cv.sel); if (steps.length > 40) steps.shift(); }
-        cv = v;
+        cv = v; allBtn();
     }
-    function stepsClear() { steps = []; cv = { t: "all" }; }
+    function stepsClear() { steps = []; cv = { t: "all" }; allBtn(); }
+    function allBtn() { var b = modal && modal.querySelector(".tm-allc"); if (b) b.classList.toggle("on", !!sel || cv.t !== "all"); }   // 지도 위 "전체 보기"는 전국 화면이 아닐 때만
+    function goAll() {   // 지도 위 "전체 보기": 몇 단계를 들어갔든 한 번에 처음 전국 화면으로 (↺를 끝까지 누른 것과 같음)
+        if (undoGo) return;
+        tour = null; stepsClear();
+        if (hs() === 2) { undoGo = cv; history.back(); return; }
+        undoShow();
+    }
     function gestStart(e) { if (e && e.originalEvent && map && cv.t !== "free") stepTo({ t: "free", sel: sel }); }   // 사용자가 직접 끌기·확대를 시작할 때
     function undo() {
         if (undoGo) return;   // 앞의 되돌리기가 끝나는 중이면 기다림 (아주 빠른 두 번 누르기)
@@ -728,7 +737,7 @@
             if (hs() === 2) { undoGo = cv; history.back(); return; }   // 폰 뒤로가기 기록도 같이 한 칸 → onPop에서 이어서
             undoShow(); return;
         }
-        cv = { t: "route", sel: code };
+        cv = { t: "route", sel: code }; allBtn();
         try { if (hs() === 2) history.replaceState({ tm: 2, r: code }, ""); else if (hs() === 1) history.pushState({ tm: 2, r: code }, ""); } catch (e) {}
         select(code, true);
     }
@@ -928,6 +937,14 @@
         return c;
     };
     HomeControl.prototype.onRemove = function () {};
+    function AllControl() {}
+    AllControl.prototype.onAdd = function () {
+        var c = document.createElement("div"); c.className = "maplibregl-ctrl tm-allc";
+        c.innerHTML = '<button type="button" class="tm-all" title="처음 전국 화면으로">전체 보기</button>';
+        c.querySelector("button").addEventListener("click", goAll);
+        return c;
+    };
+    AllControl.prototype.onRemove = function () {};
     function fitAll() { if (map) map.fitBounds([[125.9, 34.3], [129.65, 38.45]], { padding: 20, duration: 600 }); }
 
     /* 2026-12-28 13:24 사용자: 바탕색을 흰색 대신 크림. 16:50 조금 더 여리게(시안 1). 바탕 지도(positron)는 그대로 두고 색만 바꿈 — 색을 바꾸려면 BASE만 고치기 */
@@ -1290,7 +1307,6 @@
             var jb = t.closest && t.closest(".tm-j"); if (jb) { showJam(+jb.getAttribute("data-j")); return; }
             var b = t.closest && t.closest(".tm-r"); if (b) { var c = b.getAttribute("data-c"); if (c === sel) unpick(); else pickRoute(c, true); return; }
             var tb = t.closest && t.closest(".tm-tabs button[data-t]"); if (tb) { tab = tb.getAttribute("data-t"); drawList(); return; }
-            if (t.closest && t.closest(".tm-all")) { unpick(); return; }
             var cell = t.closest && t.closest(".tm-bar i"); if (cell) { tipDone(); flash(+cell.getAttribute("data-i")); }
         });
         dragSetup();
@@ -1305,6 +1321,7 @@
             map.touchZoomRotate.disableRotation();
             map.addControl(new maplibregl.NavigationControl({ showCompass: false }), "top-right");
             map.addControl(new HomeControl(), "top-right");   // 2026-12-17: 확대·축소 버튼 바로 아래 "⌂ 처음 위치"
+            map.addControl(new AllControl(), "top-right"); allBtn();   // 2026-12-31: ＋－ 왼쪽 옆 "전체 보기"
             box.addEventListener("mouseleave", function () { hvNow = ""; hoverBar(""); });
             box.addEventListener("mousemove", function () { hvNow = ""; }, true);   // 도로 이름 막대·버튼 위로 가면 비움 (도로 위면 바로 아래 map mousemove가 다시 적음)
             var pcDbl = !isPhone() && !!(window.matchMedia && window.matchMedia("(hover: hover)").matches);
