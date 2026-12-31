@@ -329,6 +329,10 @@ html[lang="en"] .yt-item .yt-m, html[lang="en"] .yt-item .yt-note { padding-righ
     .yt-list.box .yt-item .yt-info, .yt-list.box .yt-item:first-child .yt-info { padding: 0 12px 0 4px; }
     .yt-save { padding: 5px 12px 5px 9px; font-size: .82rem; }
 }
+/* 2026-12-31 23:11 다른 사이트 재생이 막힌 영상: 누르면 유튜브가 새 창으로 */
+.yt-out { display: inline-block; margin: 8px 0 0 6px; padding: 3px 10px; border: 1px solid #f2b8b5; border-radius: 999px; background: #fff; color: #c4170c; font-size: .76rem; font-weight: 700; line-height: 1.4; text-decoration: none; vertical-align: top; white-space: nowrap; }
+.yt-out:hover { background: #c4170c; border-color: #c4170c; color: #fff; }
+@media (max-width: 600px) { .yt-out { padding: 5px 12px; font-size: .82rem; } }
 .yt-item.gone { cursor: default; }
 .yt-item.gone .yt-thumb img { opacity: .25; filter: grayscale(1); }
 .yt-list .yt-item.gone .yt-t { color: #8a6d55; }

@@ -129,7 +129,7 @@
     var ICON_MARK = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 3.8h11a1 1 0 0 1 1 1v15.4L12 15.8l-6.5 4.4V4.8a1 1 0 0 1 1-1z" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>';
     /* 저장 모양: { id, at: 저장한 때, title·channel·views·published·duration, f: 그 정보를 받은 때, c: 마지막으로 확인한 때, g: 볼 수 없는 나라(KR·US) }
        유튜브 규칙(III.E.4): 받은 정보는 30일 안에 새로 받거나 지움 → 보관함을 열 때 하루 지난 것은 새로 받고, 못 받은 채 30일이 지나면 번호만 남기고 지움 */
-    var DAY = 864e5, GEO = EN ? "US" : "KR", INFO = ["title", "channel", "views", "published", "duration", "f"];
+    var DAY = 864e5, GEO = EN ? "US" : "KR", INFO = ["title", "channel", "views", "published", "duration", "ext", "f"];
     function saved() { try { var a = JSON.parse(localStorage.getItem(SKEY)); return Array.isArray(a) ? a.filter(function (x) { return x && /^[\w-]{11}$/.test(x.id); }) : []; } catch (e) { return []; } }
     function store(a) { try { localStorage.setItem(SKEY, JSON.stringify(a)); return true; } catch (e) { return false; } }
     function strip(x) { INFO.forEach(function (k) { delete x[k]; }); return x; }
@@ -158,7 +158,7 @@
         var a = saved(), n = a.length; a = a.filter(function (x) { return x.id !== v.id; });
         if (a.length === n) {
             if (n >= SMAX) { toast(T("보관함이 가득 찼어요 (" + SMAX + "개). 본 영상을 먼저 빼 주세요.", "Your list is full (" + SMAX + "). Remove a few first.")); return; }
-            a.unshift({ id: v.id, title: v.title, channel: v.channel, views: v.views, published: v.published, duration: v.duration, at: Date.now(), f: Date.now(), c: Date.now() });
+            a.unshift({ id: v.id, title: v.title, channel: v.channel, views: v.views, published: v.published, duration: v.duration, ext: v.ext, at: Date.now(), f: Date.now(), c: Date.now() });
         }
         if (!store(a)) { toast(T("이 브라우저에서는 저장할 수 없어요.", "This browser can't save videos.")); return; }
         toast(a.length > n ? T("🔖 보관함에 넣었어요", "🔖 Saved") : T("보관함에서 뺐어요", "Removed"));
@@ -223,7 +223,8 @@
             if (d.updated) headEl.insertBefore(el("span", "", updatedText(d.updated)), headEl.querySelector(".yt-box"));
             var items = (d.items || []).slice(0, cat === "picks" || SHOW50.indexOf(cat) >= 0 ? 50 : SHOW);
             if (!items.length) { listEl.appendChild(el("li", "yt-msg", cat === "picks" ? T("영상을 고르고 있어요. 곧 채워질 거예요!", "Our picks are on the way — check back soon!") : T("지금은 보여 드릴 영상이 없어요.", "Nothing to show right now."))); return; }
-            items.forEach(function (v, i) { listEl.appendChild(row(v, i)); });
+            var lead = 0; while (lead < items.length - 1 && items[lead].ext) lead++;   /* 미리보기는 여기서 재생되는 첫 영상 (보통은 1위) */
+            items.forEach(function (v, i) { listEl.appendChild(row(v, i, i === lead)); });
             firstSoon();
         }, function () {
             if (cur !== cat) return;
@@ -232,7 +233,17 @@
         });
     }
 
-    function row(v, i) {
+    /* 2026-12-31 23:11 사용자: 주인이 다른 사이트 재생을 막은 영상(ext)은 목록에 보여 주고, 누르면 유튜브를 새 창으로 */
+    function ytUrl(v) { return "https://www.youtube.com/watch?v=" + encodeURIComponent(v.id); }
+    function openYt(v) { endPreview(); if (!stage.hidden) stop(); window.open(ytUrl(v), "_blank", "noopener"); }
+    function ytLink(v) {
+        var a = el("a", "yt-out", T("유튜브에서 보기 ↗", "Watch on YouTube ↗"));
+        a.href = ytUrl(v); a.target = "_blank"; a.rel = "noopener"; a.title = T("이 영상은 유튜브에서만 볼 수 있어요 (새 창)", "This video plays on YouTube only (new tab)");
+        a.addEventListener("click", function (e) { e.stopPropagation(); endPreview(); if (!stage.hidden) stop(); });
+        return a;
+    }
+
+    function row(v, i, lead) {
         var li = el("li", "yt-item"); li.tabIndex = 0; li.setAttribute("role", "button");
         li.dataset.id = v.id;
         if (playing === v.id) li.classList.add("on");
@@ -256,12 +267,14 @@
         info.appendChild(m);
         if (v.note) info.appendChild(el("p", "yt-note", "💬 " + v.note));   /* 운영자 한마디 */
         info.appendChild(saveBtn(v));
-        if (i === 0) info.appendChild(tools(li, v));   /* 12-28 11:59 사용자: 미리보기·스피커·확대 단추는 1위만 */
+        if (v.ext) info.appendChild(ytLink(v));
+        if (lead && !v.ext) info.appendChild(tools(li, v));   /* 12-28 11:59 사용자: 미리보기·스피커·확대 단추는 1위만 */
         li.appendChild(info);
         li._v = v;
-        if (i === 0) watch(li);
+        if (v.ext) li._noPv = true;   /* 우리 페이지에서는 재생이 안 되니 미리보기도 안 함 */
+        else if (lead) watch(li);
         if (v.gone) li.classList.add("gone");
-        var go = function () { if (!v.gone) play(v); };
+        var go = function () { if (v.gone) return; if (v.ext) openYt(v); else play(v); };
         li.addEventListener("click", go);
         li.addEventListener("keydown", function (e) { if (e.target === li && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); go(); } });
         return li;
@@ -355,7 +368,7 @@
     var firstT = null;
     function firstSoon() {
         clearTimeout(firstT);
-        firstT = setTimeout(function () { var li = listEl.querySelector(".yt-item"); if (li && !pv) startPreview(li); }, REST_MS);
+        firstT = setTimeout(function () { var li = [].filter.call(listEl.querySelectorAll(".yt-item"), function (x) { return !x._v.ext; })[0]; if (li && !pv) startPreview(li); }, REST_MS);
     }
     window.addEventListener("scroll", function () {
         if (pv && shown(pv.li.querySelector(".yt-thumb")) <= 0.5) endPreview();
