@@ -190,11 +190,12 @@
         window.addEventListener("orientationchange", function () { setTimeout(placeStage, 300); });
         document.addEventListener("fullscreenchange", function () { setTimeout(placeStage, 300); });
         if (window.ResizeObserver) { try { new ResizeObserver(function () { placeStage(); }).observe(home); } catch (e) { /* 무시 */ } }
-        function close(shine) {
+        function close(shine, keep) {   // keep = 곧바로 다른 곡을 틀 때 (목록은 그대로)
             if (player) { try { player.destroy(); } catch (e) { /* 무시 */ } player = null; }
             if (stage) { clearInterval(stage._iv); stage.remove(); stage = null; }
             home.classList.remove("mu-open");
             bar.hidden = false;
+            if (!keep && waiting) usePending();
             if (shine) { bar.classList.remove("mu-shine"); void bar.offsetWidth; bar.classList.add("mu-shine"); }
         }
         /* 12-03 17:4x: 연속 재생 — 띠·목록으로 직접 틀면 곡이 끝날 때 다음 곡, 마지막 곡 다음엔 1번으로 (닫을 때까지 계속).
@@ -204,7 +205,9 @@
             if (!player || !items.length) return;
             errRun = isErr ? errRun + 1 : 0;
             if (errRun >= items.length) { close(true); return; }   // 모든 곡이 안 되면 닫기
-            cur = (cur + 1) % items.length;
+            var was = items[cur] && items[cur].id;
+            if (waiting && usePending()) cur = items.length > 1 && items[0].id === was ? 1 : 0;   // 듣는 동안 목록이 바뀌었으면 이 곡이 끝난 뒤 새 목록 1번부터
+            else cur = (cur + 1) % items.length;
             label();
             var tt = stage && stage.querySelector(".mu-tt"); if (tt) { tt.textContent = (carol ? "🎄 " : "🎵 ") + title.textContent; tt.title = bar.title; }
             if (!list.hidden) [].forEach.call(list.querySelectorAll("button"), function (b) { b.classList.toggle("on", +b.getAttribute("data-i") === cur); });
@@ -213,7 +216,7 @@
         function play(i) {
             var it = items[i]; if (!it) return;
             cur = i; label(); setList(false);
-            close(false);
+            close(false, true);
             home.classList.add("mu-open");
             stage = document.createElement("div"); stage.className = "mu-stage";
             var ctl;
@@ -271,24 +274,49 @@
             });
         }
 
-        bar.querySelector(".mu-play").addEventListener("click", function (e) { e.stopPropagation(); play(cur); });
-        more.addEventListener("click", function (e) { e.stopPropagation(); setList(list.hidden); });
+        bar.querySelector(".mu-play").addEventListener("click", function (e) { e.stopPropagation(); if (pressing) return; pressing = true; fresh(function () { pressing = false; play(cur); }); });
+        more.addEventListener("click", function (e) { e.stopPropagation(); if (list.hidden) fresh(); setList(list.hidden); });
         list.addEventListener("click", function (e) { var b = e.target.closest("button[data-i]"); if (b) { e.stopPropagation(); play(+b.getAttribute("data-i")); } });
         document.addEventListener("click", function (e) { if (!list.hidden && !list.contains(e.target) && !bar.contains(e.target) && !(stage && stage.contains(e.target))) setList(false); });
         document.addEventListener("keydown", function (e) { if (e.key === "Escape") { if (!list.hidden) setList(false); else if (stage) close(false); } });
 
+        /* 2027-01-01 01:35 사용자: 열어 둔 화면에 어제 목록(12월 31일 보니 엠)이 남던 것 → 받은 지 10분이 넘었으면 화면으로 돌아올 때·▶나 ▾를 누를 때·켜 둔 채 10분마다 새로 받음.
+           듣는 중이면 끊지 않고 그 곡이 끝나거나 닫을 때 새 목록으로. 목록이 같으면 아무것도 안 바뀜 (예전: 페이지를 열 때 한 번만 받음) */
+        var FRESH_MS = 10 * 60 * 1000, gotAt = 0, triedAt = 0, waiting = null, pressing = false;
+        function ids(a) { return a.map(function (it) { return it.id; }).join(); }
+        function clean(data) { return (data && data.items || []).filter(function (it) { return it && it.id && it.title; }).slice(0, 30); }
+        function usePending() { var d = waiting; waiting = null; if (!d || (ids(clean(d)) === ids(items) && (d.mode || "") === mode)) return false; got(d); return true; }
+        function ask() { triedAt = Date.now(); return fetch(MUSIC_URL + (en ? "?geo=US" : ""), { cache: "no-store" }).then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); }); }   /* 12-03: 영문 홈은 ?geo=US (미국, 12월엔 영어 캐롤) */
+        function old(t) { var a = Date.now() - t; return !(a >= 0 && a < FRESH_MS); }
+        function fresh(then) {   // then = ▶를 눌렀을 때: 새 목록을 잠깐(최대 1.5초) 기다렸다가 재생
+            var done = false, go = function () { if (done) return; done = true; if (then) then(); };
+            if (window.__MUSIC_DEMO || !MUSIC_URL || !old(gotAt) || (!then && Date.now() - triedAt < 60000 && triedAt <= Date.now())) { go(); return; }
+            if (then) setTimeout(go, 1500);
+            ask().then(function (d) {
+                if (!clean(d).length) return;
+                gotAt = Date.now(); waiting = d;
+                if (!stage) usePending();
+            }).catch(function () { /* 못 받으면 있던 목록 그대로 */ }).then(go);
+        }
+        document.addEventListener("visibilitychange", function () { if (!document.hidden) fresh(); });
+        window.addEventListener("pageshow", function (e) { if (e.persisted) fresh(); });   // 뒤로 가기로 되살아난 화면
+        window.addEventListener("focus", function () { fresh(); });
+        setInterval(function () { if (!document.hidden || stage) fresh(); }, 60000);
+
+        var mode = "";
         function got(data) {
-            items = (data && data.items || []).filter(function (it) { return it && it.id && it.title; }).slice(0, 30);
-            if (!items.length) return;
+            var next = clean(data);
+            if (!next.length) return;
+            items = next; mode = data.mode || "";
             mix = /^(mix|newyear|pop)$/.test(data.mode) ? data.mode : "";   // 12-26: mix=캐롤·송년·인기곡(12월 26~31일), newyear=신년·인기곡(1월 1~3일), pop=인기곡(1월 4일부터)
             carol = data.mode === "carol";   // 12월: 오늘의 캐롤 (12-03)
             var ic = bar.querySelector('.mu-play span[aria-hidden]'); if (ic) ic.textContent = carol ? "🎄" : "🎵";
             cur = 0; label(); fillList(data);
-            bar.hidden = false;
+            if (!list.hidden) list.querySelector("button").classList.add("on");
+            if (!stage) bar.hidden = false;
         }
         if (window.__MUSIC_DEMO) got(window.__MUSIC_DEMO);
-        /* 12-03: 영문 홈은 ?geo=US (미국, 12월엔 영어 캐롤) */
-        else if (MUSIC_URL) fetch(MUSIC_URL + (en ? "?geo=US" : ""), { cache: "no-store" }).then(function (r) { return r.json(); }).then(got).catch(function () { /* 못 받으면 아무것도 안 보임 */ });
+        else if (MUSIC_URL) ask().then(function (d) { gotAt = Date.now(); got(d); }).catch(function () { /* 못 받으면 아무것도 안 보임 (1분 뒤부터 다시 받아 봄) */ });
     }
 
     var tries = 0;
