@@ -432,18 +432,13 @@
         }) };
     }
     /* 2026-12-23 19:30: 한 도로에 정체 구간이 2곳 이상이면 — 말풍선을 3초(TOUR_MS, 12-25 08:45 사용자: 2초는 읽기에 부족) 보여 준 뒤 위치순으로 다음 구간으로 옮겨 가 확대, 차례로 한 번씩.
-       화면을 만지거나(누르기·끌기·휠·키) 다른 것을 고르면 거기서 멈춤. 이미 그 도로를 보는 중에 정체 구간을 골라 누르면 그곳만 봄 */
+       화면을 만지거나(누르기·끌기·휠·키) 다른 것을 고르면 거기서 멈춤 */
     var TOUR_MS = 3000, tour = null;
     var tourOff = null, atSec = false;   // tourOff: 방금 누르기로 멈춘 차례 보기(언제 멈췄나·얼마나 돌았나), atSec: 차례 보기로 구간에 확대해 있는 중
     function tourStop() { if (tour) tourOff = { at: Date.now(), ran: Date.now() - (tour.t0 || 0) }; tour = null; }
     /* 2026-12-24 사용자: 정체를 다 보여 준 다음 서행 구간도 차례로(각각 위치순). 서로 붙은 구간은 하나로 묶어 한 번에.
-       PC는 마우스를 뚜렷이(MOVE_PX, 약 1cm) 움직이기만 해도 멈춤 — 누른 직후의 작은 흔들림은 무시. 폰은 손가락이 닿으면 멈춤(위 tourStop) */
-    var MOVE_PX = 40, waitGo = null;
-    function tourMove(e) {
-        if (!tour || !tour.seen || e.pointerType !== "mouse") return;   // 첫 곳이 보이기 전(누른 뒤 약 5초)에는 마우스를 옮겨도 안 멈춤
-        if (!tour.at) { tour.at = [e.clientX, e.clientY]; return; }
-        if (Math.hypot(e.clientX - tour.at[0], e.clientY - tour.at[1]) >= MOVE_PX) tourStop();
-    }
+       2026-12-31 17:54 사용자: PC에서 마우스를 움직이기만 해도 멈추던 것(MOVE_PX 40px, 12-24)을 없앰 — 누르기·끌기·휠·키로만 멈춤. 폰은 손가락이 닿으면 멈춤(위 tourStop) */
+    var waitGo = null;
     /* 그 노선에서 등급 g(2 서행 · 3 정체)인 구간을 방향마다, 서로 붙은 것끼리 묶음 → [[구간 번호…], …] */
     function runsOf(code, g) {
         var out = [], r = R[code]; if (!r) return out;
@@ -538,7 +533,7 @@
         if (modal && !(map && map.getLayer("trf-line"))) { waitGo = function () { showJam(k, onTour); }; return; }
         var slow = k && k.run ? k : null, c = slow ? null : (D.c || [])[k]; if ((!c && !slow) || !map) return;
         if (c && jamSeg(c) < 0) return;
-        if (!slow && !onTour && sel !== c[3]) {   // 2026-12-26: 정체 목록·빨간 점도 노선 목록과 같게 — 도로 전체 → 긴 곳 몇 군데를 한 방향으로 → 도로 전체
+        if (!slow && !onTour) {   // 2026-12-31 17:54 사용자: 이미 보던 도로의 정체를 눌러도(전에는 그곳만) 처음처럼 차례로. 2026-12-26: 정체 목록·빨간 점도 노선 목록과 같게 — 도로 전체 → 긴 곳 몇 군데를 한 방향으로 → 도로 전체
             var plan = routePlan(c[3], jamKey(c));
             if (plan) {
                 stepTo({ t: "route", sel: c[3] });
@@ -588,7 +583,6 @@
             var pp = popup;
             pp.on("close", function () { if (popup === pp || !popup) jamDots(true); });
             requestAnimationFrame(function () { inView(pp); });
-            if (myTour) myTour.seen = 1;
             if (myTour && tour === myTour && (myTour.left.length || myTour.end)) tourNext(myTour, pp);
         }
         function zoomIn() {
@@ -1161,7 +1155,7 @@
         var s = D.s[f.properties.i], code = f.properties.c, r = R[code];
         if (popup) { popup.remove(); popup = null; }
         if (!s || !r) return;
-        var zoomed = map.getZoom() >= SEC_ZOOM && (cv.t !== "route" || atSec);
+        var zoomed = map.getZoom() >= SEC_ZOOM && (atSec && sel === code ? userZoomed : cv.t !== "route");   // 2026-12-31 17:54 사용자: 차례 보기가 확대해 둔 채 멈춘 화면(직접 더 확대하지 않음)에서 그 도로를 누르면 처음부터 다시 차례로
         if (!zoomed) {   // 2026-12-26 16:17 사용자: 지도에서 도로를 바로 눌러도 정체·서행이 하나라도 있으면 목록에서 고를 때와 같게 차례로 확대 → 도로 전체
             if (sel === code && tourOff && Date.now() - tourOff.at < 1000 && tourOff.ran > 600) { tourOff = null; return; }   // 차례 보기를 멈추려고 누른 것
             if (routePlan(code)) { if (sel === code && cv.t === "route") routeGo(code); else pickRoute(code, true); return; }
@@ -1221,7 +1215,7 @@
     function flash(i) {   // 노선 막대 칸을 누르면 그 구간으로 이동
         var s = D.s[i]; if (!s || !map) return;
         var b = new maplibregl.LngLatBounds(); lineOf(s).forEach(function (p) { b.extend(p); });
-        stepTo({ t: "free", sel: sel });
+        stepTo({ t: "free", sel: sel }); atSec = false;
         map.fitBounds(b, { padding: 80, maxZoom: 13, duration: 600 });
     }
 
@@ -1279,7 +1273,6 @@
         modal.__ov = document.body.style.overflow; document.body.style.overflow = "hidden";
         drawList();
         ["pointerdown", "wheel", "keydown"].forEach(function (ev) { modal.addEventListener(ev, tourStop, { capture: true, passive: true }); });   // 화면을 만지면 정체 구간 차례로 보기 멈춤
-        modal.addEventListener("pointermove", tourMove, { capture: true, passive: true });   // 2026-12-24: PC 마우스를 뚜렷이 움직여도 멈춤
         modal.addEventListener("click", function (e) {
             var t = e.target;
             if (t === modal || (t.closest && t.closest(".tm-x"))) { close(); return; }

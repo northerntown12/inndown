@@ -41,9 +41,9 @@
     var KEY = "ytTab.v1";
     var SHOW = 30;   /* 몇 위까지 보여 줄지 (12-22: 12 → 30, PC 3칸 × 10줄) */
     /* 12-23: 50위까지 보여 주는 탭 (worker-trends.js 의 show 와 같이) */
-    var SHOW50 = EN ? ["pop", "ent", "game", "sports", "tech", "learn", "daily", "movie", "comedy", "diy", "fit", "brit1", "brit2", "canada"] : ["pop", "ent", "game", "travel", "food", "daily", "movie", "comedy", "diy", "docu", "camp", "sports", "pets", "tech", "learn", "autos", "fit"];
-    /* 12-31: 새 영상(3일 안)을 먼저 보여 주는 탭 (worker-trends.js 의 tier 와 같이, 한국어만) */
-    var NEW_FIRST = EN ? [] : ["ent", "travel", "camp", "sports", "food", "pets", "tech", "learn", "autos", "fit", "daily", "movie", "comedy", "diy", "docu"];
+    var SHOW50 = EN ? ["pop", "ent", "travel", "camp", "food", "pets", "autos", "game", "sports", "tech", "learn", "daily", "movie", "comedy", "diy", "fit", "brit1", "brit2", "canada"] : ["pop", "ent", "game", "travel", "food", "daily", "movie", "comedy", "diy", "docu", "camp", "sports", "pets", "tech", "learn", "autos", "fit"];
+    /* 12-31: 새 영상(3일 안)을 먼저 보여 주는 탭 (worker-trends.js 의 tier 와 같이, 12-31 17:11부터 영어도) */
+    var NEW_FIRST = EN ? ["ent", "travel", "camp", "sports", "food", "pets", "tech", "learn", "autos", "fit", "daily", "movie", "comedy", "diy", "canada", "brit1", "brit2"] : ["ent", "travel", "camp", "sports", "food", "pets", "tech", "learn", "autos", "fit", "daily", "movie", "comedy", "diy", "docu"];
     var $ = function (id) { return document.getElementById(id); };
     var tabsEl = $("ytTabs"), listEl = $("ytList"), headEl = $("ytHead"), stage = $("ytStage");
     var cache = {}, cur = null, playing = null;
@@ -129,7 +129,7 @@
         [].forEach.call(tabsEl.children, function (b) { var on = b.dataset.cat === cat; b.classList.toggle("on", on); b.setAttribute("aria-selected", on); });
         var tab = TABS.filter(function (t) { return t[0] === cat; })[0];
         headEl.innerHTML = "";
-        headEl.appendChild(cat === "pop" ? fun(el("b", ""), T("🔥 지금 인기 영상 순위", "🔥 Top trending videos")) : cat === "picks" ? fun(el("b", ""), T("✨ 운영자 Picks", "✨ More Picks")) : label(el("b", ""), tab[1], (EN ? tab[3] : tab[2]) + (NEW_FIRST.indexOf(cat) >= 0 ? " 새 인기 영상" : T(" 인기 영상 순위", " — top videos now"))));
+        headEl.appendChild(cat === "pop" ? fun(el("b", ""), T("🔥 지금 인기 영상 순위", "🔥 Top trending videos")) : cat === "picks" ? fun(el("b", ""), T("✨ 운영자 Picks", "✨ More Picks")) : label(el("b", ""), tab[1], (EN ? tab[3] : tab[2]) + (NEW_FIRST.indexOf(cat) >= 0 ? T(" 새 인기 영상", " — new & popular") : T(" 인기 영상 순위", " — top videos now"))));
         listEl.classList.toggle("picks", cat === "picks");   /* 운영자 Picks는 순위가 아니라 번호 숨김 */
         listEl.innerHTML = "";
         listEl.appendChild(el("li", "yt-msg", T("불러오는 중…", "Loading…")));
