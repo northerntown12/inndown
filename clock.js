@@ -41,8 +41,8 @@ window.T = window.T || function (ko) { return ko; };   /* lang.js가 없어도 �
     var NOTE_NY2_MOBILE = T(["새해 복 많이 받으세요~~", "🙏🥳🍻🍻"], ["Happy New Year!", "Wishing you", "a wonderful 2027~~"]);
     function isNY2() { return NOTE_NY2 && (NOTE_NY || NOTE_YE) && Date.now() >= NOTE_NY2_AT; }
     if (NOTE_NY) { NOTE_YE = false; NOTE_KO = true; NOTE_KO_FULL = NOTE_NY_FULL; NOTE_KO_PC = NOTE_NY_PC; NOTE_KO_MOBILE = NOTE_NY_MOBILE; }
-    var NOTE_HOLD = 5;                          // 다 쓴 뒤 다시 쓰기까지 기다리는 시간(초) - PC
-    var NOTE_HOLD_MOBILE = 5;                   // 같은 시간 - 폰
+    var NOTE_HOLD = 8;                          // 다 쓴 뒤 다시 쓰기까지 기다리는 시간(초) - PC (2026-12-31 20:43 사용자: 5 → 8)
+    var NOTE_HOLD_MOBILE = 8;                   // 같은 시간 - 폰
 
     var NS = "http://www.w3.org/2000/svg";
     var CYAN = "#3fd4ff";
