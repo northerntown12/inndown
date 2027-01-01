@@ -25,7 +25,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Chewy&family=Noto+Sans+KR:wght@400;600;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="blocks.css?v=1">
+    <link rel="stylesheet" href="blocks.css?v=2">
 </head>
 <body>
     <header class="s-top">
@@ -58,14 +58,21 @@
             <canvas id="sCanvas" aria-hidden="true"></canvas>
             <p class="s-big" id="sBig" aria-hidden="true" hidden>0</p>
             <p class="s-pop" id="sPop" aria-hidden="true"></p>
-            <div class="s-msg" id="sMsg"><b id="sMsgTitle">Block Stack 3D</b><span id="sMsgSub"><noscript>Please turn on JavaScript to play this game.</noscript></span></div>
+            <div class="s-msg" id="sMsg"><b id="sMsgTitle">Block Stack 3D</b><span id="sMsgSub"><noscript>Please turn on JavaScript to play this game.</noscript></span><button type="button" class="s-fullgo" id="sFullGo">⛶ Start in full screen</button></div>
+            <div class="s-corner">
+                <button type="button" class="s-cb" id="sFullPause" aria-label="Pause" title="Pause" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8.5 6v12M15.5 6v12"/></svg></button>
+                <button type="button" class="s-cb" id="sFullSound" aria-label="Turn sound off" title="Turn sound off" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5h3.5L12 5.5v13l-4.500-4H4zM15.500 9.500a4 4 0 0 1 0 5M18 7a7.500 7.500 0 0 1 0 10"/><path class="slash" d="M20 4 4 20"/></svg></button>
+                <button type="button" class="s-cb" id="sFull" aria-label="Full screen" title="Full screen"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="out" d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/><path class="in" d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"/></svg></button>
+            </div>
             <div class="s-done" id="sDone" hidden>
                 <div class="s-done-card" role="status">
                     <h2 id="sDoneTitle"></h2>
                     <p id="sDoneSub"></p>
-                    <button type="button" class="s-btn s-primary" id="sAgain">Play again</button>
+                    <div class="s-done-btns"><button type="button" class="s-btn" id="sView">View tower</button><button type="button" class="s-btn s-primary" id="sAgain">Play again</button></div>
                 </div>
             </div>
+            <!-- 탑 보기: 결과 창을 내리고 쌓은 탑을 돌려 보기 -->
+            <div class="s-after" id="sAfter" hidden><p>Drag to turn and scan · Scroll or pinch to zoom</p><div><button type="button" class="s-btn" id="sBack">Results</button><button type="button" class="s-btn" id="sFit">Whole tower</button><button type="button" class="s-btn s-primary" id="sAfterAgain">Play again</button></div></div>
         </section>
         <p class="s-hint">Tap the screen or press Space to drop the block.</p>
         <p class="s-hint" id="sRecord"></p>
@@ -80,13 +87,14 @@
             <ul>
                 <li><b>Computer</b> — click the play area, or press Space or Enter. Press P to pause and resume.</li>
                 <li><b>Phone or tablet</b> — tap anywhere in the play area.</li>
+                <li><b>Full screen</b> — press the ⛶ button at the top right of the play area to fill your screen. Press it again to go back.</li>
                 <li><b>Speed</b> — choose Slow, Normal or Fast. Each speed keeps its own record. You can’t change it during a game; press [New game] to choose again.</li>
             </ul>
 
             <h3>Tips for a taller tower</h3>
             <ul>
                 <li><b>Go for “Perfect!”</b> A nearly exact drop isn’t cut at all. From the third perfect drop in a row, your block starts to grow back.</li>
-                <li><b>Watch the shadow.</b> The moving block casts a shadow on the block below. When the shadow fills the whole top, it’s time to tap.</li>
+                <li><b>Watch the edges.</b> Tap the moment the moving block’s edges line up with the edges of the block below.</li>
                 <li><b>No need to rush.</b> The block keeps going back and forth, so you can always wait for the next pass.</li>
                 <li><b>Find the rhythm.</b> Blocks speed up a little with every floor. Counting the beat in your head helps.</li>
             </ul>
@@ -95,6 +103,10 @@
             <dl>
                 <dt>Why does the sky change?</dt>
                 <dd>As you climb, day turns to sunset, then a starry night, then dawn. See how far you can get.</dd>
+                <dt>Can I look at my finished tower?</dt>
+                <dd>Yes. When the game ends, press [View tower] to turn it, scan up and down and zoom in. It’s gone once you start a new game.</dd>
+                <dt>Why did the graphics get simpler?</dt>
+                <dd>If your device is struggling, the game switches to lighter graphics so it stays smooth. It plays exactly the same.</dd>
                 <dt>Where are my records kept?</dt>
                 <dd>Your best floor count and number of games are saved only in this browser on this device. Other devices keep their own.</dd>
                 <dt>What if I switch to another window?</dt>
@@ -105,6 +117,6 @@
 
     <footer class="s-foot">Copyright © 2026 WowEzBox<img src="apple-touch-icon.png" alt="" aria-hidden="true" width="15" height="15" style="width:15px;height:15px;margin-left:4px;vertical-align:-2px;border-radius:3px">. All rights reserved.</footer>
 
-    <script src="blocks.js?v=1"></script>
+    <script src="blocks.js?v=2"></script>
 </body>
 </html>
