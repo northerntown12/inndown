@@ -79,6 +79,9 @@ button { font: inherit; }
 .s-cb.on .in { display: inline; }
 .s-cb .slash { stroke: #ff6a55; stroke-width: 2.8; display: none; }
 .s-cb.muted .slash { display: inline; }
+.s-quit { position: absolute; left: calc(10px + env(safe-area-inset-left, 0px)); top: calc(10px + env(safe-area-inset-top, 0px)); height: 42px; padding: 0 16px; border-radius: 12px; cursor: pointer; border: 1px solid rgba(255, 255, 255, 0.5); background: rgba(28, 32, 78, 0.45); color: #fff; font-weight: 700; font-size: 0.95rem; }
+.s-quit:hover { background: rgba(28, 32, 78, 0.68); }
+.s-quit:focus-visible { outline: 3px solid #fff; outline-offset: 1px; }
 .s-noscroll, .s-noscroll body { overflow: hidden; }
 .s-stage.full { position: fixed; inset: 0; z-index: 2147483000; width: 100%; height: 100vh !important; border-radius: 0; box-shadow: none; }
 @supports (height: 100dvh) { .s-stage.full { height: 100dvh !important; } }

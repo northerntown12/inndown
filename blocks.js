@@ -21,6 +21,8 @@
         normal: { v: 2.8, up: 0.0256, max: 5.44, ok: 0.13 },
         fast:   { v: 3.84, up: 0.036, max: 7.2, ok: 0.11 }
     };
+    /* 2027-01-01 사용자: 위 빠르기에서 PC는 5%, 폰·태블릿(손가락으로 쓰는 기기)은 15% 더 느리게 */
+    var PACE = window.matchMedia && window.matchMedia("(pointer: coarse)").matches ? 0.85 : 0.95;
     var DROP_WAIT = 0.18;    // 새 블록이 나온 직후 두 번 눌림 막기(초)
 
     /* ---------- 저장 ---------- */
@@ -82,7 +84,7 @@
     }
     function colorOf(i) { return hsl(hue0 + i * 6, 0.66, 0.6 + 0.05 * Math.sin(i * 0.5)); }
     function topBlock() { return tower[tower.length - 1]; }
-    function speedNow() { var s = SPEEDS[lv]; return Math.min(s.max, s.v + s.up * floors); }
+    function speedNow() { var s = SPEEDS[lv]; return Math.min(s.max, s.v + s.up * floors) * PACE; }
 
     function setup() {
         hue0 = Math.floor(Math.random() * 360);
@@ -174,6 +176,7 @@
     }
     function paintFull() {
         var s = full ? T("전체 화면 끝내기", "Exit full screen") : T("전체 화면", "Full screen"), b = $("sFull"); b.title = s; b.setAttribute("aria-label", s); b.classList.toggle("on", full);
+        $("sQuit").hidden = !full;
         $("sFullPause").hidden = !(full && state === "play"); $("sFullSound").hidden = !full; $("sFullSound").classList.toggle("muted", muted);
         var m = muted ? T("소리 켜기", "Turn sound on") : T("소리 끄기", "Turn sound off"); $("sFullSound").title = m; $("sFullSound").setAttribute("aria-label", m);
     }
@@ -184,6 +187,7 @@
     function outFull() { if (fsEl()) { var f = document.exitFullscreen || document.webkitExitFullscreen; try { var p = f.call(document); if (p && p.catch) p.catch(function () {}); } catch (e) {} } setFull(false); }
     ["fullscreenchange", "webkitfullscreenchange"].forEach(function (n) { document.addEventListener(n, function () { if (fsEl() === stage) setFull(true); else if (!fsEl()) setFull(false); }); });
     $("sFull").addEventListener("click", function () { pause(); if (full) outFull(); else goFull(); focusStage(); });
+    $("sQuit").addEventListener("click", function () { pause(); outFull(); $("sExit").click(); });      // 전체 화면의 [종료] = 위쪽 종료 단추와 같음
     $("sFullPause").addEventListener("click", function () { pause(); focusStage(); });
     $("sFullSound").addEventListener("click", function () { btnSound.click(); focusStage(); });
     $("sFullGo").addEventListener("click", function () { goFull(); if (state === "ready") start(); });
