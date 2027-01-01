@@ -7,13 +7,13 @@
     <loc>https://wowezbox.com/</loc>
     <xhtml:link rel="alternate" hreflang="ko" href="https://wowezbox.com/"/>
     <xhtml:link rel="alternate" hreflang="en" href="https://wowezbox.com/index-en.html"/>
-    <lastmod>2026-12-26</lastmod>
+    <lastmod>2027-01-01</lastmod>
   </url>
   <url>
     <loc>https://wowezbox.com/index-en.html</loc>
     <xhtml:link rel="alternate" hreflang="ko" href="https://wowezbox.com/"/>
     <xhtml:link rel="alternate" hreflang="en" href="https://wowezbox.com/index-en.html"/>
-    <lastmod>2026-12-26</lastmod>
+    <lastmod>2027-01-01</lastmod>
   </url>
   <url>
     <loc>https://wowezbox.com/blog.html</loc>
@@ -55,25 +55,25 @@
     <loc>https://wowezbox.com/privacy.html</loc>
     <xhtml:link rel="alternate" hreflang="ko" href="https://wowezbox.com/privacy.html"/>
     <xhtml:link rel="alternate" hreflang="en" href="https://wowezbox.com/privacy-en.html"/>
-    <lastmod>2026-12-14</lastmod>
+    <lastmod>2027-01-01</lastmod>
   </url>
   <url>
     <loc>https://wowezbox.com/privacy-en.html</loc>
     <xhtml:link rel="alternate" hreflang="ko" href="https://wowezbox.com/privacy.html"/>
     <xhtml:link rel="alternate" hreflang="en" href="https://wowezbox.com/privacy-en.html"/>
-    <lastmod>2026-12-14</lastmod>
+    <lastmod>2027-01-01</lastmod>
   </url>
   <url>
     <loc>https://wowezbox.com/tools.html</loc>
     <xhtml:link rel="alternate" hreflang="ko" href="https://wowezbox.com/tools.html"/>
     <xhtml:link rel="alternate" hreflang="en" href="https://wowezbox.com/tools-en.html"/>
-    <lastmod>2026-12-26</lastmod>
+    <lastmod>2027-01-01</lastmod>
   </url>
   <url>
     <loc>https://wowezbox.com/tools-en.html</loc>
     <xhtml:link rel="alternate" hreflang="ko" href="https://wowezbox.com/tools.html"/>
     <xhtml:link rel="alternate" hreflang="en" href="https://wowezbox.com/tools-en.html"/>
-    <lastmod>2026-12-26</lastmod>
+    <lastmod>2027-01-01</lastmod>
   </url>
   <url>
     <loc>https://wowezbox.com/units.html</loc>
@@ -380,5 +380,19 @@
     <xhtml:link rel="alternate" hreflang="en" href="https://wowezbox.com/chess-en.html"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://wowezbox.com/chess-en.html"/>
     <lastmod>2026-12-26</lastmod>
+  </url>
+  <url>
+    <loc>https://wowezbox.com/blocks.html</loc>
+    <xhtml:link rel="alternate" hreflang="ko" href="https://wowezbox.com/blocks.html"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://wowezbox.com/blocks-en.html"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://wowezbox.com/blocks.html"/>
+    <lastmod>2027-01-01</lastmod>
+  </url>
+  <url>
+    <loc>https://wowezbox.com/blocks-en.html</loc>
+    <xhtml:link rel="alternate" hreflang="ko" href="https://wowezbox.com/blocks.html"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://wowezbox.com/blocks-en.html"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://wowezbox.com/blocks.html"/>
+    <lastmod>2027-01-01</lastmod>
   </url>
 </urlset>
