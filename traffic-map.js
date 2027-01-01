@@ -227,8 +227,8 @@
         ".tm-sel-h { display: flex; align-items: center; gap: 8px; }",
         ".tm-sel-h b { font-size: 15px; flex: 1; min-width: 0; }",
         ".tm-sel-h button { border: 1px solid #cfd8e3; background: #fff; border-radius: 6px; font: 700 11.5px inherit; padding: 3px 8px; cursor: pointer; color: #3b4b5f; }",
-        /* 2026-12-23: "전체 보기" 버튼은 하늘색 바탕 + 흰 글씨. 2026-12-31 22:33 사용자: 노선 칸에서 지도 위(＋－ 왼쪽 옆, 22:48. 윗선은 ＋ 칸 테두리에 맞추고 높이 35→31px 23:00 → 글씨 둘레 여백 절반(높이 23px) 23:04. 손가락으로 누르는 자리는 보이는 것보다 조금 넓게(:after))로 옮김 — 전국 화면이 아닐 때만 보임 */
-        ".tm-allc { display: none; } .tm-map .maplibregl-ctrl-top-right .tm-allc { position: absolute; top: 0; right: 41px; margin: 8px 8px 0 0; } .tm-allc.on { display: block; }",
+        /* 2026-12-23: "전체 보기" 버튼은 하늘색 바탕 + 흰 글씨. 2026-12-31 22:33 사용자: 노선 칸에서 지도 위(＋－ 왼쪽 옆, 22:48. 윗선은 ＋ 칸 테두리에 맞추고 높이 35→31px 23:00 → 글씨 둘레 여백 절반(높이 23px) 23:04. 손가락으로 누르는 자리는 보이는 것보다 조금 넓게(:after). 2027-01-01: 2px 내려 ＋ 흰 칸 윗선에 맞춤)로 옮김 — 전국 화면이 아닐 때만 보임 */
+        ".tm-allc { display: none; } .tm-map .maplibregl-ctrl-top-right .tm-allc { position: absolute; top: 0; right: 41px; margin: 10px 8px 0 0; } .tm-allc.on { display: block; }",
         ".tm-allc .tm-all { display: block; border: 1px solid #2b98d6; background: #45aee8; color: #fff; border-radius: 6px; box-sizing: border-box; height: 23px; padding: 0 5.5px; position: relative; font: 800 13px/1 'Noto Sans KR','Malgun Gothic',sans-serif; white-space: nowrap; cursor: pointer; text-shadow: 0 1px 1px rgba(8,58,105,.5); box-shadow: 0 1px 5px rgba(0,0,0,.28); } .tm-allc .tm-all:hover { background: #2b98d6; } .tm-allc .tm-all:after { content: ''; position: absolute; inset: -8px -5px -10px -8px; }",
         ".tm-se { font-size: 12px; color: #4b5868; margin: 4px 0 8px; }",
         ".tm-se em { font-style: normal; font-weight: 800; color: #1f2a37; }",
