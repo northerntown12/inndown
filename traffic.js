@@ -2,7 +2,7 @@
    traffic.js — 홈 날씨 칸 위 [☀️ 날씨 | 🚗 고속도로] 탭 (2026-12-14, 한국어 홈만)
    - 🚗 고속도로: 내비게이션처럼 — 상행·하행을 진행 방향 오른쪽 두 줄로, 흰 테두리 도로 + 교통 상황 색
      (🟢 원활 80km/h↑ · 🟡 서행 40~80 · 🔴 정체 40 미만 · 회색 정보 없음), 고속도로 번호 표지, 주요 도시 이름
-   - 지도를 누르거나 [크게 ⤢] → 큰 지도 (＋/－·끌어서 이동·마우스 휠), 정체 구간 전체 목록
+   - 지도를 누르거나 [크게 ↗] → 큰 지도 (＋/－·끌어서 이동·마우스 휠), 정체 구간 전체 목록
    - 데이터: 2026-12-28부터 도로 색 = 국가교통정보센터(its.go.kr), 10분마다. 사고·공사·휴게소·기름값 = 한국도로공사(data.ex.co.kr) → Cloudflare Worker(worker-traffic.js)가 받아 둠
      (인증키는 Worker 비밀 변수에만. 이 파일·사이트에는 없음)
    - 지도 바탕: Natural Earth (퍼블릭 도메인, 상업적 이용·수정 허용)
@@ -60,7 +60,9 @@
         ".trf-head { display: flex; align-items: center; justify-content: space-between; gap: 6px; padding: 6px 8px 4px 10px; }",
         ".trf-head h3 { margin: 0; font-size: 13.5px; font-weight: 800; color: #1b2c44; white-space: nowrap; }",
         ".trf-time { font-size: 10px; color: #6a7686; white-space: nowrap; margin-left: auto; }",
-        ".trf-big { flex: none; border: 1px solid #c3cfdc; background: #f4f7fb; color: #2b4a73; font: 700 10px/1 inherit; border-radius: 6px; padding: 3px 6px; cursor: pointer; }",
+        ".trf-big { flex: none; display: inline-flex; align-items: center; justify-content: center; gap: 4px; box-sizing: border-box; min-width: 20px; height: 20px; border: 0; background: #e8eef6; color: #2b4a73; font: 700 10px/1 'Noto Sans KR', 'Malgun Gothic', sans-serif; border-radius: 6px; padding: 0 4px; cursor: pointer; transition: background .15s, color .15s; }",   /* 2027-01-02: 양쪽 화살표 → 한쪽 화살표(↗), 테두리 없는 깔끔한 단추 */
+        ".trf-big svg { display: block; width: 12px; height: 12px; }",
+        ".trf-big:focus-visible { outline: 2px solid #1d4ed8; outline-offset: 1px; }",
         ".trf-big:hover { background: #2b4a73; color: #fff; }",
         ".trf-body { flex: 1 1 auto; min-height: 0; display: flex; gap: 6px; padding: 0 8px; }",
         ".trf-mapbox { flex: 0 0 auto; height: 100%; border-radius: 8px; overflow: hidden; cursor: zoom-in; background: #cfe5f6; }",
@@ -136,7 +138,7 @@
                 "  .wx-tab { font-size: 11px; height: 19px; padding: 0 9px; border-radius: 10px; } .wx-tabs > .wx-tab:not(.on) { font-size: 11px; padding: 4px 7px; } .wx-tabs { top: 3px; right: 7px; } .trf-head .wx-tab { font-size: 11.5px; padding: 4px 8px; }",
         "  .trf-head .trf-time { display: inline; } .trf-head h3 { margin-right: 0; } .trf-ftime { display: none; }",
         "  .trf-warn .trf-wl { display: inline; } .trf-warn .trf-ws { display: none; }",
-        "  .trf-host .trf-head h3 { font-size: 15px; letter-spacing: 0; } .trf-host .trf-car, .trf-host .trf-bigt { display: inline; } .trf-host .trf-head { gap: 6px; padding-right: 8px; } .trf-head h3 { font-size: 15px; } .trf-time { font-size: 11px; } .trf-side { font-size: 12.5px; } .trf-foot { font-size: 10.5px; } .trf-big { font-size: 11.5px; padding: 4px 8px; }",
+        "  .trf-host .trf-head h3 { font-size: 15px; letter-spacing: 0; } .trf-host .trf-car, .trf-host .trf-bigt { display: inline; } .trf-host .trf-head { gap: 6px; padding-right: 8px; } .trf-head h3 { font-size: 15px; } .trf-time { font-size: 11px; } .trf-side { font-size: 12.5px; } .trf-foot { font-size: 10.5px; } .trf-big { height: 25px; font-size: 11.5px; padding: 0 9px; } .trf-big svg { width: 13px; height: 13px; }",
         "}"
     ].join("\n");
     var st = document.createElement("style");
@@ -161,7 +163,7 @@
     panel.className = "trf-panel";
     panel.setAttribute("role", "tabpanel");
     panel.innerHTML =
-        '<div class="trf-head"><h3 title="전국 고속도로 교통상황"><span class="trf-car">🚗 </span>고속도로 교통상황</h3><span class="trf-time"></span><button type="button" class="trf-big" title="큰 지도로 보기"><span class="trf-bigt">크게 </span>⤢</button></div>' +
+        '<div class="trf-head"><h3 title="전국 고속도로 교통상황"><span class="trf-car">🚗 </span>고속도로 교통상황</h3><span class="trf-time"></span><button type="button" class="trf-big" title="큰 지도로 보기" aria-label="큰 지도로 보기"><span class="trf-bigt">크게</span><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2.5 9.5 9.5 2.5M3.9 2.5h5.6v5.6" fill="none" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/></svg></button></div>' +
         '<div class="trf-body"><p class="trf-msg">불러오는 중...</p></div>' +
         '<div class="trf-foot"><span><span class="trf-ftime"></span>10분마다 새 정보</span><a class="trf-src" href="https://www.its.go.kr/" target="_blank" rel="noopener noreferrer">출처: 국가교통정보센터</a></div>';
     square.appendChild(panel);
