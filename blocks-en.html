@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <script src="lang.js?v=6"></script>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <title>Block Stack 3D · WowEzBox</title>
+    <meta name="description" content="A free 3D tower game: drop each moving block at the right moment and build as high as you can. One tap to play, no download or sign-up, on computer or phone.">
+    <!-- 2027-01-01: 검색·공유용 정보 -->
+    <link rel="canonical" href="https://wowezbox.com/blocks-en.html">
+    <link rel="alternate" hreflang="ko" href="https://wowezbox.com/blocks.html">
+    <link rel="alternate" hreflang="en" href="https://wowezbox.com/blocks-en.html">
+    <link rel="alternate" hreflang="x-default" href="https://wowezbox.com/blocks.html">
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="WowEzBox">
+    <meta property="og:locale" content="en_US">
+    <meta property="og:title" content="Block Stack 3D · WowEzBox">
+    <meta property="og:description" content="A free 3D tower game: drop each moving block at the right moment and build as high as you can. One tap to play, no download or sign-up, on computer or phone.">
+    <meta property="og:url" content="https://wowezbox.com/blocks-en.html">
+    <meta property="og:image" content="https://wowezbox.com/og-image.jpg">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta name="twitter:card" content="summary_large_image">
+    <script type="application/ld+json">{"@context": "https://schema.org", "@type": "WebApplication", "name": "Block Stack 3D", "url": "https://wowezbox.com/blocks-en.html", "description": "A free 3D tower game: drop each moving block at the right moment and build as high as you can. One tap to play, no download or sign-up, on computer or phone.", "applicationCategory": "GameApplication", "operatingSystem": "Any", "inLanguage": "en", "browserRequirements": "Requires JavaScript", "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}}</script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Chewy&family=Noto+Sans+KR:wght@400;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="blocks.css?v=1">
+</head>
+<body>
+    <header class="s-top">
+        <div class="s-top-in">
+            <h1 class="s-title">Block Stack 3D <small>Time it right, build it high</small></h1>
+            <span class="s-brand">WowEzBox</span>
+        </div>
+    </header>
+
+    <main class="s-main">
+        <div class="s-bar">
+            <div class="s-stat"><span>Floors</span><b id="sFloor">0</b></div>
+            <div class="s-stat s-best"><span>Best</span><b id="sBest">0</b></div>
+            <div class="s-seg" id="sSeg" role="group" aria-label="Speed"><span>Speed</span><button type="button" data-s="easy">Slow</button><button type="button" data-s="normal">Normal</button><button type="button" data-s="fast">Fast</button></div>
+            <span class="s-gap"></span>
+            <button type="button" class="s-btn s-primary" id="sNew">New game</button>
+            <button type="button" class="s-btn" id="sPause" disabled>Pause</button>
+            <button type="button" class="s-btn" id="sExit" title="Close the game window">Exit</button>
+            <button type="button" class="s-mute" id="sSound" aria-label="Turn sound off" title="Turn sound off">
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                    <path class="spk" d="M4 9.2h3.6L12.4 5v14l-4.8-4.2H4z"/>
+                    <path class="wave" d="M15.3 9.2a4 4 0 0 1 0 5.6M17.8 6.8a7.4 7.4 0 0 1 0 10.4"/>
+                    <path class="slash" d="M20.5 3.5 4 20"/>
+                </svg>
+            </button>
+        </div>
+
+        <!-- 놀이 화면: blocks.js가 3D로 그려요 -->
+        <section class="s-stage" id="sStage" tabindex="0" aria-label="Block Stack play area. Press Space or Enter, or tap, to drop the block.">
+            <canvas id="sCanvas" aria-hidden="true"></canvas>
+            <p class="s-big" id="sBig" aria-hidden="true" hidden>0</p>
+            <p class="s-pop" id="sPop" aria-hidden="true"></p>
+            <div class="s-msg" id="sMsg"><b id="sMsgTitle">Block Stack 3D</b><span id="sMsgSub"><noscript>Please turn on JavaScript to play this game.</noscript></span></div>
+            <div class="s-done" id="sDone" hidden>
+                <div class="s-done-card" role="status">
+                    <h2 id="sDoneTitle"></h2>
+                    <p id="sDoneSub"></p>
+                    <button type="button" class="s-btn s-primary" id="sAgain">Play again</button>
+                </div>
+            </div>
+        </section>
+        <p class="s-hint">Tap the screen or press Space to drop the block.</p>
+        <p class="s-hint" id="sRecord"></p>
+    </main>
+
+    <section class="s-guide" aria-labelledby="sGuideTitle">
+        <div class="s-guide-in">
+            <h2 id="sGuideTitle">How to play Block Stack 3D</h2>
+            <p>A block slides back and forth above the tower. <b>Tap the screen</b> the moment it lines up with the block below, and it drops into place. Any part that hangs over the edge is cut off, so the next block is smaller. Miss completely and the game ends. Your score is the number of floors you built.</p>
+
+            <h3>Controls</h3>
+            <ul>
+                <li><b>Computer</b> — click the play area, or press Space or Enter. Press P to pause and resume.</li>
+                <li><b>Phone or tablet</b> — tap anywhere in the play area.</li>
+                <li><b>Speed</b> — choose Slow, Normal or Fast. Each speed keeps its own record. You can’t change it during a game; press [New game] to choose again.</li>
+            </ul>
+
+            <h3>Tips for a taller tower</h3>
+            <ul>
+                <li><b>Go for “Perfect!”</b> A nearly exact drop isn’t cut at all. From the third perfect drop in a row, your block starts to grow back.</li>
+                <li><b>Watch the shadow.</b> The moving block casts a shadow on the block below. When the shadow fills the whole top, it’s time to tap.</li>
+                <li><b>No need to rush.</b> The block keeps going back and forth, so you can always wait for the next pass.</li>
+                <li><b>Find the rhythm.</b> Blocks speed up a little with every floor. Counting the beat in your head helps.</li>
+            </ul>
+
+            <h3>Questions</h3>
+            <dl>
+                <dt>Why does the sky change?</dt>
+                <dd>As you climb, day turns to sunset, then a starry night, then dawn. See how far you can get.</dd>
+                <dt>Where are my records kept?</dt>
+                <dd>Your best floor count and number of games are saved only in this browser on this device. Other devices keep their own.</dd>
+                <dt>What if I switch to another window?</dt>
+                <dd>The game pauses by itself. Come back and tap the screen to continue. If you close the window, the tower you were building is gone.</dd>
+            </dl>
+        </div>
+    </section>
+
+    <footer class="s-foot">Copyright © 2026 WowEzBox<img src="apple-touch-icon.png" alt="" aria-hidden="true" width="15" height="15" style="width:15px;height:15px;margin-left:4px;vertical-align:-2px;border-radius:3px">. All rights reserved.</footer>
+
+    <script src="blocks.js?v=1"></script>
+</body>
+</html>

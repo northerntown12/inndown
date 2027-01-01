@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <script src="lang.js?v=6"></script>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <title>블록 쌓기 3D · WowEzBox</title>
+    <meta name="description" content="움직이는 블록을 타이밍에 맞춰 놓아 높은 탑을 쌓는 무료 3D 게임. 누르기만 하면 되고, 설치나 회원가입 없이 PC와 폰에서 바로 할 수 있어요.">
+    <!-- 2027-01-01: 검색·공유용 정보 -->
+    <link rel="canonical" href="https://wowezbox.com/blocks.html">
+    <link rel="alternate" hreflang="ko" href="https://wowezbox.com/blocks.html">
+    <link rel="alternate" hreflang="en" href="https://wowezbox.com/blocks-en.html">
+    <link rel="alternate" hreflang="x-default" href="https://wowezbox.com/blocks.html">
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="WowEzBox">
+    <meta property="og:locale" content="ko_KR">
+    <meta property="og:title" content="블록 쌓기 3D · WowEzBox">
+    <meta property="og:description" content="움직이는 블록을 타이밍에 맞춰 놓아 높은 탑을 쌓는 무료 3D 게임. 누르기만 하면 되고, 설치나 회원가입 없이 PC와 폰에서 바로 할 수 있어요.">
+    <meta property="og:url" content="https://wowezbox.com/blocks.html">
+    <meta property="og:image" content="https://wowezbox.com/og-image.jpg">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta name="twitter:card" content="summary_large_image">
+    <script type="application/ld+json">{"@context": "https://schema.org", "@type": "WebApplication", "name": "블록 쌓기 3D", "url": "https://wowezbox.com/blocks.html", "description": "움직이는 블록을 타이밍에 맞춰 놓아 높은 탑을 쌓는 무료 3D 게임. 누르기만 하면 되고, 설치나 회원가입 없이 PC와 폰에서 바로 할 수 있어요.", "applicationCategory": "GameApplication", "operatingSystem": "Any", "inLanguage": "ko", "browserRequirements": "Requires JavaScript", "offers": {"@type": "Offer", "price": "0", "priceCurrency": "KRW"}}</script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Chewy&family=Noto+Sans+KR:wght@400;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="blocks.css?v=1">
+</head>
+<body>
+    <header class="s-top">
+        <div class="s-top-in">
+            <h1 class="s-title">블록 쌓기 3D <small>타이밍 맞춰 탑 쌓기</small></h1>
+            <span class="s-brand">WowEzBox</span>
+        </div>
+    </header>
+
+    <main class="s-main">
+        <div class="s-bar">
+            <div class="s-stat"><span>층</span><b id="sFloor">0</b></div>
+            <div class="s-stat s-best"><span>최고</span><b id="sBest">0</b></div>
+            <div class="s-seg" id="sSeg" role="group" aria-label="빠르기"><span>빠르기</span><button type="button" data-s="easy">천천히</button><button type="button" data-s="normal">보통</button><button type="button" data-s="fast">빠르게</button></div>
+            <span class="s-gap"></span>
+            <button type="button" class="s-btn s-primary" id="sNew">새 게임</button>
+            <button type="button" class="s-btn" id="sPause" disabled>일시정지</button>
+            <button type="button" class="s-btn" id="sExit" title="게임 창 닫기">종료</button>
+            <button type="button" class="s-mute" id="sSound" aria-label="소리 끄기" title="소리 끄기">
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                    <path class="spk" d="M4 9.2h3.6L12.4 5v14l-4.8-4.2H4z"/>
+                    <path class="wave" d="M15.3 9.2a4 4 0 0 1 0 5.6M17.8 6.8a7.4 7.4 0 0 1 0 10.4"/>
+                    <path class="slash" d="M20.5 3.5 4 20"/>
+                </svg>
+            </button>
+        </div>
+
+        <!-- 놀이 화면: blocks.js가 3D로 그려요 -->
+        <section class="s-stage" id="sStage" tabindex="0" aria-label="블록 쌓기 놀이 화면. 스페이스바나 엔터, 또는 누르기로 블록을 놓아요.">
+            <canvas id="sCanvas" aria-hidden="true"></canvas>
+            <p class="s-big" id="sBig" aria-hidden="true" hidden>0</p>
+            <p class="s-pop" id="sPop" aria-hidden="true"></p>
+            <div class="s-msg" id="sMsg"><b id="sMsgTitle">블록 쌓기 3D</b><span id="sMsgSub"><noscript>이 게임은 자바스크립트를 켜야 할 수 있어요.</noscript></span></div>
+            <div class="s-done" id="sDone" hidden>
+                <div class="s-done-card" role="status">
+                    <h2 id="sDoneTitle"></h2>
+                    <p id="sDoneSub"></p>
+                    <button type="button" class="s-btn s-primary" id="sAgain">다시 하기</button>
+                </div>
+            </div>
+        </section>
+        <p class="s-hint">화면을 누르거나 스페이스바를 누르면 블록이 놓여요.</p>
+        <p class="s-hint" id="sRecord"></p>
+    </main>
+
+    <section class="s-guide" aria-labelledby="sGuideTitle">
+        <div class="s-guide-in">
+            <h2 id="sGuideTitle">블록 쌓기 3D, 이렇게 즐겨요</h2>
+            <p>탑 위에서 블록이 왔다 갔다 움직여요. 아래 블록과 딱 겹치는 순간에 <b>화면을 누르면</b> 블록이 그 자리에 놓여요. 삐져나온 부분은 잘려 떨어지고, 다음 블록은 그만큼 작아져요. 완전히 빗나가면 끝나고, 쌓은 층수가 점수예요.</p>
+
+            <h3>조작 방법</h3>
+            <ul>
+                <li><b>PC</b> — 놀이 화면을 클릭하거나 스페이스바·엔터를 눌러요. P 키로 멈추고 이어서 할 수 있어요.</li>
+                <li><b>폰·태블릿</b> — 놀이 화면 아무 곳이나 톡 눌러요.</li>
+                <li><b>빠르기</b> — 천천히·보통·빠르게 가운데 골라요. 기록은 빠르기마다 따로 남아요. 게임 중에는 바꿀 수 없고, [새 게임]을 누르면 다시 고를 수 있어요.</li>
+            </ul>
+
+            <h3>높이 쌓는 요령</h3>
+            <ul>
+                <li><b>"정확!"을 노려요.</b> 거의 딱 맞게 놓으면 블록이 잘리지 않아요. 세 번 연속 정확하면 그때부터 블록이 조금씩 다시 커져요.</li>
+                <li><b>그림자를 보세요.</b> 움직이는 블록의 그림자가 아래 블록 위를 지나가요. 그림자가 윗면을 꽉 채우는 순간이 누를 때예요.</li>
+                <li><b>서두르지 마세요.</b> 블록은 계속 왔다 갔다 하니, 놓치면 다음에 지나갈 때 눌러도 돼요.</li>
+                <li><b>박자를 타요.</b> 층이 오를수록 조금씩 빨라져요. 블록이 오가는 박자를 속으로 세면 맞추기 쉬워요.</li>
+            </ul>
+
+            <h3>자주 묻는 질문</h3>
+            <dl>
+                <dt>하늘 색이 왜 바뀌나요?</dt>
+                <dd>높이 올라갈수록 낮에서 노을, 별이 뜬 밤, 새벽으로 바뀌어요. 어디까지 볼 수 있는지 도전해 보세요.</dd>
+                <dt>기록은 어디에 남나요?</dt>
+                <dd>최고 층수와 판 수는 이 기기의 브라우저에만 저장돼요. 다른 기기에서는 따로 쌓여요.</dd>
+                <dt>하다가 다른 창으로 가면요?</dt>
+                <dd>저절로 멈춰요. 돌아와서 화면을 누르면 이어서 할 수 있어요. 창을 닫으면 하던 탑은 사라져요.</dd>
+            </dl>
+        </div>
+    </section>
+
+    <footer class="s-foot">Copyright © 2026 WowEzBox<img src="apple-touch-icon.png" alt="" aria-hidden="true" width="15" height="15" style="width:15px;height:15px;margin-left:4px;vertical-align:-2px;border-radius:3px">. All rights reserved.</footer>
+
+    <script src="blocks.js?v=1"></script>
+</body>
+</html>
