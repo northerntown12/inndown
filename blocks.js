@@ -16,10 +16,10 @@
     var BH = 0.62;           // 블록 높이
     var GROW_FROM = 3;       // 몇 번 연속 정확하면 블록이 다시 커지기 시작하는지
     var GROW = 0.2;          // 한 번에 커지는 크기
-    var SPEEDS = {           // v: 처음 빠르기(1초에), up: 한 층마다, max: 가장 빠를 때, ok: "정확"으로 쳐 주는 차이
-        easy:   { v: 2.5, up: 0.018, max: 4.4, ok: 0.19 },
-        normal: { v: 3.5, up: 0.032, max: 6.8, ok: 0.13 },
-        fast:   { v: 4.8, up: 0.045, max: 9.0, ok: 0.11 }
+    var SPEEDS = {           // (2027-01-01 사용자: 셋 다 20% 느리게) v: 처음 빠르기(1초에), up: 한 층마다, max: 가장 빠를 때, ok: "정확"으로 쳐 주는 차이
+        easy:   { v: 2.0, up: 0.0144, max: 3.52, ok: 0.19 },
+        normal: { v: 2.8, up: 0.0256, max: 5.44, ok: 0.13 },
+        fast:   { v: 3.84, up: 0.036, max: 7.2, ok: 0.11 }
     };
     var DROP_WAIT = 0.18;    // 새 블록이 나온 직후 두 번 눌림 막기(초)
 
@@ -289,7 +289,7 @@
     seg.addEventListener("click", function (e) {
         var b = e.target.closest && e.target.closest("button[data-s]"); if (!b || b.disabled) return;
         var s = b.getAttribute("data-s"); if (s === lv || state === "play" || state === "pause") return;
-        lv = s; keep(); toReady();
+        lv = s; keep(); toReady(); focusStage();
     });
     document.addEventListener("visibilitychange", function () { if (document.hidden) pause(); else wake(); });
     window.addEventListener("blur", pause);
