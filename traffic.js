@@ -138,8 +138,10 @@
                 "  .wx-tab { font-size: 11px; height: 19px; padding: 0 9px; border-radius: 10px; } .wx-tabs > .wx-tab:not(.on) { font-size: 11px; padding: 4px 7px; } .wx-tabs { top: 3px; right: 7px; } .trf-head .wx-tab { font-size: 11.5px; padding: 4px 8px; }",
         "  .trf-head .trf-time { display: inline; } .trf-head h3 { margin-right: 0; } .trf-ftime { display: none; }",
         "  .trf-warn .trf-wl { display: inline; } .trf-warn .trf-ws { display: none; }",
-        "  .trf-host .trf-head h3 { font-size: 15px; letter-spacing: 0; } .trf-host .trf-car, .trf-host .trf-bigt { display: inline; } .trf-host .trf-head { gap: 6px; padding-right: 8px; } .trf-head h3 { font-size: 15px; } .trf-time { font-size: 11px; } .trf-side { font-size: 12.5px; } .trf-foot { font-size: 10.5px; } .trf-big { height: 25px; font-size: 11.5px; padding: 0 9px; } .trf-big svg { width: 13px; height: 13px; }",
-        "}"
+        "  .trf-host .trf-head h3 { font-size: 15px; letter-spacing: 0; } .trf-host .trf-car, .trf-host .trf-bigt { display: inline; } .trf-host .trf-head { gap: 6px; padding-right: 8px; } .trf-head h3 { font-size: 15px; } .trf-time { font-size: 11px; } .trf-side { font-size: 12.5px; } .trf-foot { font-size: 10.5px; } .trf-big { height: 32px; font-size: 13px; padding: 0 9px; gap: 5px; border-radius: 8px; } .trf-big svg { width: 20px; height: 20px; }",
+        "}",
+        "@media (max-width: 385px) { .trf-host .trf-bigt { display: none; } }",   /* 2027-01-02: 좁은 폰은 화살표만 크게, 제목이 안 잘리게 */
+        "@media (max-width: 345px) { .trf-host .trf-car { display: none; } }"
     ].join("\n");
     var st = document.createElement("style");
     st.id = "traffic-css";

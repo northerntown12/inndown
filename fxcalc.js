@@ -73,7 +73,7 @@ window.T = window.T || function (ko) { return ko; };   /* lang.js가 없어도 �
     function perOne(o) { return rates && rates[BASE] > 0 && rates[o.c] > 0 ? rates[BASE] / rates[o.c] : 0; }   // 1 외화 = ? 기준 화폐
     function fmt(x, d) { return Number(x).toLocaleString(EN ? "en-US" : "ko-KR", { minimumFractionDigits: 0, maximumFractionDigits: d }); }
     function fmtWon(x) { return EN ? (x >= 1 ? fmt(x, 2) : Number(x).toLocaleString("en-US", { maximumSignificantDigits: 3 })) :   /* 영문 달러: 1 미만은 유효숫자 3자리 (0.0118 USD) */ (x >= 100 ? fmt(Math.round(x), 0) : fmt(x, 2)); }   // 기준 화폐 금액 (원화 / 영문은 달러)
-    function fmtCur(x) { return fmt(x, x >= 1 ? 2 : 4); }
+    function fmtCur(x) { return x > 0 && x < 0.001 ? Number(x).toLocaleString("en-US", { maximumSignificantDigits: 2 }) : fmt(x, x >= 1 ? 2 : 4); }   /* 2027-01-02: 아주 작은 금액이 0으로 보이지 않게 */
     function wonTxt(x) { return EN ? fmtWon(x) + " USD" : fmtWon(x) + "원"; }
     function parseNum(el) { const v = parseFloat(String(el.value || "").replace(/,/g, "")); return isFinite(v) ? v : NaN; }
     function bindNum(el) {
@@ -200,13 +200,15 @@ window.T = window.T || function (ko) { return ko; };   /* lang.js가 없어도 �
 
     amt.addEventListener("input", function () { last = "amt"; compute(); });
     won.addEventListener("input", function () { last = "won"; compute(); });
-    /* 2026-12-12: 바꿔 넣기 = 방금 친 숫자를 그대로 반대쪽 칸으로 옮겨서 반대 방향으로 계산
-       (예: 100 USD → 132,549원 상태에서 누르면 100원 → 0.08 USD). 예전엔 두 칸 숫자를 서로 바꿔서 132,549 USD가 됐음 */
+    /* 2027-01-02 금액 바꿔 넣기 = 아래 칸 금액의 숫자를 위 칸에 넣고 아래 칸을 다시 계산. 화폐 자리는 그대로
+       (예: 위 10,000원 · 아래 7.52 USD → 위 7.52원 · 아래 0.0057 USD) */
     function doSwap() {
-        if (last === "amt") { const v = parseNum(amt); won.value = isNaN(v) ? "" : fmtWon(v); last = "won"; }
-        else { const v = parseNum(won); amt.value = isNaN(v) ? "" : v.toLocaleString("en-US", { maximumFractionDigits: 4 }); last = "amt"; }
+        const top = rev ? won : amt, bottom = rev ? amt : won, v = parseNum(bottom);
+        if (isNaN(v)) { top.focus(); return; }
+        top.value = v.toLocaleString("en-US", { maximumFractionDigits: 6 });
+        last = rev ? "won" : "amt";
         compute();
-        (last === "amt" ? amt : won).focus();
+        top.focus();
     }
     $("fx-swap").addEventListener("click", doSwap);
     /* 2026-12-15: 두 입력칸 사이 ⇅ 화살표를 눌러도 [금액 바꿔 넣기]와 똑같이 바뀌어요 (모양은 여기서 바로 넣음 — css 캐시 대비) */
@@ -234,14 +236,11 @@ window.T = window.T || function (ko) { return ko; };   /* lang.js가 없어도 �
         b.appendChild(svg);
         b.addEventListener("click", flipCur);
     })();
-    /* 가운데 ⇅ = 위아래 화폐 자리 바꾸기. 위 칸 숫자는 그대로 두고 새 위 화폐로 계산
-       (예: 위 10,000원 · 아래 6.8 USD → 위 10,000 USD · 아래 14,700,000원) */
+    /* 가운데 ⇅ = 위아래 화폐 자리 바꾸기. 2027-01-02: 두 칸 모두 빈칸으로 (예전엔 위 칸 숫자를 그대로 두었음) */
     function flipCur() {
-        const v = parseNum(rev ? won : amt);
         rev = !rev;
         setOrder();
-        if (rev) { won.value = isNaN(v) ? "" : fmtWon(v); last = "won"; }
-        else { amt.value = isNaN(v) ? "" : v.toLocaleString("en-US", { maximumFractionDigits: 4 }); last = "amt"; }
+        won.value = ""; amt.value = ""; last = rev ? "won" : "amt";
         compute();
         (rev ? won : amt).focus();
     }

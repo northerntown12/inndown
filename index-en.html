@@ -540,24 +540,41 @@
                새 창이 막대 위에 걸쳐 있으면 홈 페이지가 마우스가 떠난 걸 몰라서(:hover가 남아) 칸이 계속 펼쳐져 있었음.
                마우스가 막대를 한 번 떠났다가 다시 올라오면 예전처럼 펼쳐짐 */
             var st = document.createElement("style");
-            st.textContent = ".info-bar .ib-bar.ib-shut .ib-pop{clip-path:inset(0 100% 0 0)!important;pointer-events:none!important;transition:none!important}" +
-                             ".info-bar .ib-bar.ib-shut::before,.info-bar .ib-bar.ib-shut::after{clip-path:inset(0 100% 0 0)!important;transition:none!important}";
+            st.textContent = ".info-bar .ib-bar:is(.ib-shut,.ib-wait) .ib-pop{clip-path:inset(0 100% 0 0)!important;pointer-events:none!important;transition:none!important}" +
+                             ".info-bar .ib-bar:is(.ib-shut,.ib-wait)::before,.info-bar .ib-bar:is(.ib-shut,.ib-wait)::after{clip-path:inset(0 100% 0 0)!important;transition:none!important}";
             document.head.appendChild(st);
             document.addEventListener("click", function (e) {
                 var bar = e.target.closest && e.target.closest(".info-bar .ib-tools, .info-bar .ib-game");
                 if (!bar) return;
                 /* 2027-01-01: "게임" 막대 자체는 목록만 펼침 (예전엔 누르면 오목이 열렸음). 게임은 펼친 칸을 눌러야 열림 */
-                if (bar.classList.contains("ib-game") && !e.target.closest(".ib-pop")) { bar.classList.remove("ib-shut"); return; }
-                clearTimeout(bar._ibT); bar.classList.remove("ib-hold"); bar.classList.add("ib-shut");
+                if (bar.classList.contains("ib-game") && !e.target.closest(".ib-pop")) { openNow(bar); bar.classList.remove("ib-shut"); return; }
+                clearTimeout(bar._ibW); clearTimeout(bar._ibT); bar.classList.remove("ib-hold", "ib-wait"); bar.classList.add("ib-shut");
                 if (document.activeElement && bar.contains(document.activeElement)) document.activeElement.blur();
             }, true);
+            /* 2027-01-02: 도구 목록으로 비스듬히 내려가다 "게임" 막대를 스치면 게임 목록으로 바뀌어 엉뚱한 게임이 열리던 것 고침.
+               다른 막대의 목록이 펼쳐져 있으면 SWITCH_MS 동안 머물러야 바뀜. 목록 쪽(오른쪽)으로 움직이는 동안은 계속 기다림 */
+            var SWITCH_MS = 300;
+            function openNow(bar) {
+                clearTimeout(bar._ibW); bar.classList.remove("ib-wait");
+                bars.forEach(function (o) { if (o !== bar) { clearTimeout(o._ibT); o.classList.remove("ib-hold"); } });   // 다른 막대 칸은 닫기
+            }
             bars.forEach(function (bar) {
                 var t = null;
                 bar.addEventListener("mouseenter", function () {
                     clearTimeout(t);
-                    bars.forEach(function (o) { if (o !== bar) { clearTimeout(o._ibT); o.classList.remove("ib-hold"); } });   // 다른 막대 칸은 바로 닫기
+                    var other = false;
+                    bars.forEach(function (o) { if (o !== bar && o.classList.contains("ib-hold")) other = true; });
+                    if (!other || bar.classList.contains("ib-hold")) { openNow(bar); return; }
+                    bar.classList.add("ib-wait");
+                    clearTimeout(bar._ibW); bar._ibW = setTimeout(function () { openNow(bar); }, SWITCH_MS);
+                });
+                bar.addEventListener("mousemove", function (e) {
+                    if (!bar.classList.contains("ib-wait") || e.movementX <= 0) return;
+                    clearTimeout(bar._ibW); bar._ibW = setTimeout(function () { openNow(bar); }, SWITCH_MS);
                 });
                 bar.addEventListener("mouseleave", function () {
+                    clearTimeout(bar._ibW);
+                    if (bar.classList.contains("ib-wait")) { bar.classList.remove("ib-wait"); return; }   // 스쳐 지나간 막대는 펼치지 않음
                     if (bar.classList.contains("ib-shut")) { bar.classList.remove("ib-shut"); return; }   // 눌러서 닫은 뒤 떠나면 다시 열리지 않게
                     bar.classList.add("ib-hold");
                     clearTimeout(t);
