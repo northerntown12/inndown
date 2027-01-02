@@ -8,7 +8,7 @@
     <meta name="description" content="노을 지는 해안도로를 달리는 3D 자동차 게임 맛보기">
     <meta name="theme-color" content="#2a1c2c">
     <link rel="icon" href="favicon.ico">
-    <link rel="stylesheet" href="road3d.css?v=1">
+    <link rel="stylesheet" href="road3d.css?v=2">
 </head>
 <body>
     <div id="rd" class="is-load">
@@ -38,8 +38,11 @@
         </div>
 
         <div class="rd-start" id="rdStart" hidden>
-            <p class="rd-tag">맛보기 · 노을 해안도로 3.6km</p>
-            <h1>로드 트립 <i>3D</i></h1>
+            <div class="rd-head"><p class="rd-tag">맛보기 · 차 4종 · 노을 해안도로 3.6km</p>
+            <h1>로드 트립 <i>3D</i></h1></div>
+            <div class="rd-cars" id="rdCars" role="group" aria-label="차 고르기"></div>
+            <p class="rd-cart" id="rdCarT" aria-live="polite"></p>
+            <div class="rd-star" id="rdStar"></div>
             <div class="rd-cols" id="rdCols" role="group" aria-label="차 색 고르기"></div>
             <button type="button" class="rd-go" id="rdGo">출발 ▶</button>
             <p class="rd-help" id="rdHelp"></p>
@@ -54,6 +57,6 @@
         <div class="rd-load" id="rdLoad"><b>로드 트립 3D</b><span id="rdLoadT">길을 만드는 중…</span><div><i id="rdLoadB"></i></div></div>
     </div>
     <noscript>이 게임은 자바스크립트를 켜야 할 수 있어요.</noscript>
-    <script type="module" src="road3d.js?v=4"></script>
+    <script type="module" src="road3d.js?v=5"></script>
 </body>
 </html>
