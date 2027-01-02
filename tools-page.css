@@ -1384,3 +1384,47 @@ html[lang^="en"] .ln-unit { flex-basis: 104px; width: 104px !important; }   /* "
 }
 @media screen and (min-width: 940px) and (max-width: 1039px) { .tool-page .bp-top-in { max-width: min(920px, calc(100% - 130px)); } .tool-page:not(.tm-max) .tp-main { zoom: .93; max-width: min(920px, calc(100% - 140px)); } }
 @media screen and (min-width: 990px) and (max-width: 1039px) { .tool-page:not(.tm-max) .tp-main { zoom: .97; max-width: min(920px, calc(100% - 134px)); } }
+
+/* ===== 2027-01-02 계산기·환율: 부드럽고 산뜻한 색 (라벤더 + 연분홍, 사용자가 시안 3 고름) =====
+   색은 바로 아래 줄의 -- 값만 바꾸면 됨. ink 글씨, ac 강조, op 더하기·빼기 단추, fn AC·% 단추, p1·p2 바탕 */
+body.tool-page:is(.theme-calc, .theme-fx):is(.theme-calc, .theme-fx) { --bg:#fbf9fe; --h1:#e6e0fb; --h2:#fbdfec; --p1:#f2eefd; --p2:#fceef5; --ln:#ddd3f2; --ln2:#c3b3ea; --ink:#433865; --ac:#7a5cc4; --ac-l:#9478d8; --ac-t:#6447ad; --op:#fbd3e2; --op-d:#ecafc8; --op-t:#8d3160; --fn:#e3dbf8; --fn-d:#c5b8ea; --scr:#fbf9ff; --sh:rgba(120,90,190,.14);
+    --tp-emerald: var(--ink); --tp-emerald2: var(--ac-t); --tp-emerald3: var(--ac); --tp-gold: var(--ln2); --tp-gold-deep: var(--ac-t); --tp-tint: var(--p1); --tp-tint2: var(--p2); background: var(--bg); }
+:is(.theme-calc, .theme-fx) .bp-top { background: linear-gradient(90deg, var(--h1), var(--h2)); box-shadow: 0 2px 10px var(--sh); }
+:is(.theme-calc, .theme-fx) .bp-brand { color: var(--ink); } :is(.theme-calc, .theme-fx) .bp-brand small { color: var(--ac-t); }
+:is(.theme-calc, .theme-fx) .bp-home, :is(.theme-calc, .theme-fx) .bp-back { border-color: var(--ln2); color: var(--ink); background: rgba(255, 255, 255, .55); }
+:is(.theme-calc, .theme-fx) .bp-home:hover, :is(.theme-calc, .theme-fx) .bp-back:hover:not(:disabled) { background: #fff; }
+:is(.theme-calc, .theme-fx) .tp-tabs a.on { background: var(--ac); border-color: var(--ac); color: #fff; }
+:is(.theme-calc, .theme-fx) .tp-panel, :is(.theme-calc, .theme-fx) .tp-conv { background: linear-gradient(160deg, var(--p1), var(--p2)); border: 1px solid var(--ln); box-shadow: 0 8px 24px var(--sh); color: var(--ink); }
+/* 계산기 */
+:is(.theme-calc, .theme-fx) .cx-mode { border-color: var(--ln2); background: rgba(255, 255, 255, .6); color: var(--ac-t); }
+:is(.theme-calc, .theme-fx) .cx-mode.on { background: var(--ac); border-color: var(--ac); color: #fff; }
+:is(.theme-calc, .theme-fx) .cx-sound { border-color: var(--ln2); background: rgba(255, 255, 255, .7); }
+:is(.theme-calc, .theme-fx) .cx-sound .s-spk { fill: var(--ac-t); } :is(.theme-calc, .theme-fx) .cx-sound .s-wave { stroke: var(--ac-t); }
+:is(.theme-calc, .theme-fx) .cx-screen { background: linear-gradient(180deg, #fff, var(--scr)); box-shadow: inset 0 1px 5px var(--sh), 0 0 0 1px var(--ln); }
+:is(.theme-calc, .theme-fx) .cx-flag { background: var(--p2); color: var(--ac-t); } :is(.theme-calc, .theme-fx) .cx-expr { color: #6b7686; } :is(.theme-calc, .theme-fx) .cx-main { color: var(--ink); } :is(.theme-calc, .theme-fx) .cx-main.is-result, :is(.theme-calc, .theme-fx) .cx-words { color: var(--ac-t); }
+:is(.theme-calc, .theme-fx) .cx-msg { background: var(--op); color: var(--ink); }
+:is(.theme-calc, .theme-fx) .cx-memrow button { border-color: var(--ln); background: rgba(255, 255, 255, .6); color: var(--ink); } :is(.theme-calc, .theme-fx) .cx-memrow .cx-copy { color: var(--ac-t); border-color: var(--ln2); }
+:is(.theme-calc, .theme-fx) .cx-sci button { border-color: var(--ln); background: rgba(255, 255, 255, .75); color: var(--ink); } :is(.theme-calc, .theme-fx) .cx-sci .cx-degbtn { color: var(--ac-t); }
+:is(.theme-calc, .theme-fx) .cx-keys button { background: linear-gradient(180deg, #fff, var(--scr)); color: var(--ink); box-shadow: 0 2px 0 var(--ln), 0 0 0 1px var(--ln); }
+:is(.theme-calc, .theme-fx) .cx-keys .k-fn { background: var(--fn); color: var(--ink); box-shadow: 0 2px 0 var(--fn-d); }
+:is(.theme-calc, .theme-fx) .cx-keys .k-op { background: var(--op); color: var(--op-t); box-shadow: 0 2px 0 var(--op-d); }
+:is(.theme-calc, .theme-fx) .cx-keys .k-eq { background: linear-gradient(180deg, var(--ac-l), var(--ac)); color: #fff; box-shadow: 0 3px 0 var(--ac-t); }
+/* 환율 */
+:is(.theme-calc, .theme-fx) .tp-conv .uc-title { color: var(--ink); } :is(.theme-calc, .theme-fx) .fx-chips .fx-grp { color: var(--ac-t); }
+:is(.theme-calc, .theme-fx) .uc-chips button { border-color: var(--ln); background: rgba(255, 255, 255, .75); color: var(--ink); } :is(.theme-calc, .theme-fx) .uc-chips button:hover { background: #fff; border-color: var(--ac); }
+:is(.theme-calc, .theme-fx) .uc-chips button.on { background: var(--ac); border-color: var(--ac); color: #fff; }
+:is(.theme-calc, .theme-fx) .tp-conv .uc-in { background: #fff; box-shadow: 0 0 0 1px var(--ln2); } :is(.theme-calc, .theme-fx) .tp-conv .uc-in:focus-within { box-shadow: 0 0 0 3px var(--ln2); } :is(.theme-calc, .theme-fx) .tp-conv .uc-in input { color: var(--ink); } :is(.theme-calc, .theme-fx) .tp-conv .uc-unit { background: var(--fn); color: var(--ink); }
+:is(.theme-calc, .theme-fx) .tp-conv .uc-link { color: var(--ac-t); } :is(.theme-calc, .theme-fx) .tp-conv .uc-link::before, :is(.theme-calc, .theme-fx) .tp-conv .uc-link::after { background: var(--ln2); }
+:is(.theme-calc, .theme-fx) .fx-mid { color: #fff !important; background: var(--ac) !important; border-color: var(--ac) !important; }
+:is(.theme-calc, .theme-fx) .tp-conv .uc-hint { color: var(--ink); } :is(.theme-calc, .theme-fx) .fx-info b { color: var(--ac-t); } :is(.theme-calc, .theme-fx) .tp-note { color: #66707f; }
+:is(.theme-calc, .theme-fx) .tp-panel .tp-btn, :is(.theme-calc, .theme-fx) .tp-conv .tp-btn { border-color: var(--ln2); color: var(--ac-t); background: rgba(255, 255, 255, .7); } :is(.theme-calc, .theme-fx) .tp-conv .tp-btn:hover, :is(.theme-calc, .theme-fx) .tp-panel .tp-btn:hover { background: #fff; }
+:is(.theme-calc, .theme-fx) .fx-all-box tr.on td, :is(.theme-calc, .theme-fx) .fx-all-box tr.fx-pick:hover td { background: var(--p1) !important; }
+:is(.theme-calc, .theme-fx) .cx-quick a, :is(.theme-calc, .theme-fx) .cx-hist li { background: var(--scr); border-color: var(--ln); }
+/* 아래쪽: 흰 카드, 도움말, 다른 도구, 맨 아래 */
+:is(.theme-calc, .theme-fx) .tp-card, :is(.theme-calc, .theme-fx) .tp-article, :is(.theme-calc, .theme-fx) .tp-table-box { border-color: var(--ln); box-shadow: 0 6px 20px var(--sh); }
+:is(.theme-calc, .theme-fx) .uc-table tbody tr:nth-child(even) td { background: var(--scr); }
+:is(.theme-calc, .theme-fx) .tp-tip { background: var(--p2); }
+:is(.theme-calc, .theme-fx) .tp-related { background: linear-gradient(135deg, var(--p1), var(--p2)); border-color: var(--ln); } :is(.theme-calc, .theme-fx) .tp-related-head h2 { color: var(--ink); } :is(.theme-calc, .theme-fx) .tp-related-head a { background: var(--ac); color: #fff; box-shadow: 0 2px 8px var(--sh); }
+:is(.theme-calc, .theme-fx) .tp-card .tp-btn:not(.solid), :is(.theme-calc, .theme-fx) .tp-tabs a:not(.on) { border-top-color: var(--ln); border-right-color: var(--ln); border-bottom-color: var(--ln); }
+:is(.theme-calc, .theme-fx) .cx-h:hover, :is(.theme-calc, .theme-fx) .cx-quick a:hover { background: var(--p1); } :is(.theme-calc, .theme-fx) .cx-h-x { border-color: var(--ln); color: #8b80a8; } :is(.theme-calc, .theme-fx) .cx-h small { color: #8b80a8; }
+:is(.theme-calc, .theme-fx) .bp-foot { border-color: var(--ln); color: #6c6485; } :is(.theme-calc, .theme-fx) .bp-foot a { color: #6c6485; }
