@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, user-scalable=no">
+    <meta name="robots" content="noindex, nofollow"><!-- 맛보기: 주소로만 열기. 공개할 때 이 줄 지우기 -->
+    <title>로드 트립 3D (맛보기) · WowEzBox</title>
+    <meta name="description" content="노을 지는 해안도로를 달리는 3D 자동차 게임 맛보기">
+    <meta name="theme-color" content="#2a1c2c">
+    <link rel="icon" href="favicon.ico">
+    <link rel="stylesheet" href="road3d.css?v=1">
+</head>
+<body>
+    <div id="rd" class="is-load">
+        <canvas id="rdView" tabindex="0" aria-label="3D 자동차 게임 화면"></canvas>
+        <div id="rdFlash"></div>
+
+        <div class="rd-hud" id="rdHud" hidden>
+            <div class="rd-prog" aria-hidden="true"><i id="rdProg"></i></div>
+            <div class="rd-info"><b id="rdLeft">3.6 km</b><span id="rdTime">0:00.0</span><span id="rdPass">추월 0</span></div>
+            <div class="rd-speed"><b id="rdSpd">0</b><small>km/h</small><em id="rdGear">1</em><svg viewBox="0 0 120 70" aria-hidden="true"><path d="M10 62 A52 52 0 0 1 110 62" /><path id="rdArc" d="M10 62 A52 52 0 0 1 110 62" pathLength="100" /></svg></div>
+            <div class="rd-pop" id="rdPop"></div>
+        </div>
+
+        <div class="rd-top">
+            <button type="button" id="rdExit">✕ 종료</button>
+            <span>
+                <button type="button" id="rdCam" title="보는 방향 바꾸기 (C)">🎥 시점</button>
+                <button type="button" id="rdSnd" title="소리 (M)">🔊</button>
+                <button type="button" id="rdFull" title="전체 화면 (F)">⛶</button>
+                <button type="button" id="rdPause" title="멈춤 (P)" hidden>⏸</button>
+            </span>
+        </div>
+
+        <div class="rd-pad" id="rdPad" hidden>
+            <div><button type="button" data-k="l" aria-label="왼쪽">◀</button><button type="button" data-k="r" aria-label="오른쪽">▶</button></div>
+            <div><button type="button" data-k="b" class="rd-b" aria-label="브레이크">브레이크</button><button type="button" data-k="g" class="rd-g" aria-label="가속">가속</button></div>
+        </div>
+
+        <div class="rd-start" id="rdStart" hidden>
+            <p class="rd-tag">맛보기 · 노을 해안도로 3.6km</p>
+            <h1>로드 트립 <i>3D</i></h1>
+            <div class="rd-cols" id="rdCols" role="group" aria-label="차 색 고르기"></div>
+            <button type="button" class="rd-go" id="rdGo">출발 ▶</button>
+            <p class="rd-help" id="rdHelp"></p>
+        </div>
+
+        <div class="rd-card" id="rdCard" hidden>
+            <h2 id="rdCardT"></h2>
+            <div id="rdCardB"></div>
+            <div class="rd-btns"><button type="button" class="rd-go" id="rdAgain"></button><button type="button" id="rdGarage">처음 화면</button></div>
+        </div>
+        <p class="rd-fps" id="rdFps"></p>
+        <div class="rd-load" id="rdLoad"><b>로드 트립 3D</b><span id="rdLoadT">길을 만드는 중…</span><div><i id="rdLoadB"></i></div></div>
+    </div>
+    <noscript>이 게임은 자바스크립트를 켜야 할 수 있어요.</noscript>
+    <script type="module" src="road3d.js?v=1"></script>
+</body>
+</html>
