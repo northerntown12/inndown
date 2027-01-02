@@ -1,7 +1,7 @@
 /* 로드 트립 3D — 자동차 만들기 (2027-01-02)
    사진·외부 모형 없이 숫자로 차체 모양을 만듦. 실제 차를 따라 하지 않은 우리만의 모양.
    buildCar(모양, 색) → { group, wheels, paint, brake } */
-import * as T from "./road3d-lib.js?v=7";
+import * as T from "./road3d-lib.js?v=8";
 
 /* 점들을 부드럽게 잇기 (넘치지 않는 곡선) */
 export function curve(pts) {
@@ -383,7 +383,7 @@ function geos(type, fine) {
     G.body = merge([G.body, ...mir]);
     /* 바닥·바퀴 집 */
     black.push(at(new T.BoxGeometry(W * 1.3, 0.36, S.L * 1.9), 0, S.sill + 0.17, 0));
-    for (const z of [S.axF, S.axR]) for (const s of [-1, 1]) { const c = new T.CylinderGeometry(S.arch + 0.004, S.arch + 0.004, 0.5, 28, 1, true, -0.15, Math.PI + 0.3); black.push(at(c, s * W * 0.68, S.wheelR, z, 0, 0, Math.PI / 2)); }
+    for (const z of [S.axF, S.axR]) for (const s of [-1, 1]) { const c = new T.CylinderGeometry(S.arch + 0.004, S.arch + 0.004, 0.5, 28, 1, true, -0.15, Math.PI + 0.3); black.push(at(c, s * W * 0.68, S.wheelR, z, 0, 0, Math.PI / 2)); black.push(at(new T.CircleGeometry(S.arch + 0.02, 24, -0.15, Math.PI + 0.3), s * (W * 0.68 - 0.25), S.wheelR, z, 0, Math.PI / 2, 0)); }      // 바퀴 집 안쪽 벽(뒤가 비쳐 보이지 않게)
     for (const [k, l] of Object.entries({ tail, black, gloss, line, chrome, head, lens })) if (l.length) G[k] = merge(l);
     G.wheel = wheelGeo(S, fine);
     GEO[key] = G; return G;
@@ -408,6 +408,17 @@ export function buildTraffic(type, color) {
     for (const z of [S.axF, S.axR]) for (const s of [-1, 1]) { const piv = new T.Group(), sp = new T.Group(); piv.applyMatrix4(wheelAt(S, s, z)); sp.add(new T.Mesh(own.wheel, V.wheel)); piv.add(sp); group.add(piv); wheels.push({ piv, sp, s, front: z < 0 }); }
     return { group, body, wheels, shape: S, near(on) { still.visible = !on; for (const w of wheels) w.piv.visible = on; } };
 }
+/* 빨리 돌 때 바퀴살 위에 겹치는 흐릿한 원판(네 바퀴를 한 덩어리로) */
+let blurTex = null;
+function blurMap() {
+    if (blurTex) return blurTex; const c = document.createElement("canvas"); c.width = c.height = 128; const g = c.getContext("2d"), q = g.createRadialGradient(64, 64, 0, 64, 64, 64);
+    for (const [t, v, a] of [[0, 235, 1], [0.15, 225, 1], [0.2, 120, 0.95], [0.3, 200, 0.95], [0.5, 165, 0.92], [0.75, 130, 0.9], [0.88, 110, 0.88], [0.93, 220, 1], [1, 230, 1]]) q.addColorStop(t, "rgba(" + v + "," + v + "," + (v + 4) + "," + a + ")");
+    g.fillStyle = q; g.beginPath(); g.arc(64, 64, 64, 0, 7); g.fill(); blurTex = new T.CanvasTexture(c); blurTex.colorSpace = T.SRGBColorSpace; return blurTex;
+}
+function blurWheels(S) {
+    const l = [], rr = S.wheelR * (S.rr || 0.76); for (const z of [S.axF, S.axR]) for (const s of [-1, 1]) l.push(at(new T.CircleGeometry(rr * 0.97, 32), 0, S.wheelW / 2 * 1.04, 0, -Math.PI / 2).applyMatrix4(wheelAt(S, s, z)));
+    const m = new T.Mesh(T.mergeGeometries(l), new T.MeshStandardMaterial({ map: blurMap(), color: S.dark ? 0x33363c : 0xc2c5cb, metalness: 0.55, roughness: 0.38, transparent: true, opacity: 0, depthWrite: false })); m.visible = false; return m;
+}
 /* 내 차 */
 export function buildCar(type, color) {
     const S = SHAPES[type], G = geos(type, true), M = mats(), V = vmats(), group = new T.Group(), body = new T.Group(), wheels = [], W = G.wheel;
@@ -419,5 +430,6 @@ export function buildCar(type, color) {
     const pl = new T.Mesh(new T.PlaneGeometry(0.42, 0.105), M.plate); pl.position.set(S.plate ? S.plate[0] : 0, S.plate ? S.plate[1] : 0.55, S.L + (S.plate ? 0.03 : 0.012)); body.add(pl); group.add(body);
     const tg = lump([[W.tire, 0x131416], [W.back, 0x0b0c0e], [W.disc, 0x77797d]]);
     for (const z of [S.axF, S.axR]) for (const s of [-1, 1]) { const piv = new T.Group(), sp = new T.Group(); piv.applyMatrix4(wheelAt(S, s, z)); const t = new T.Mesh(tg, V.wheel); t.castShadow = true; sp.add(t, new T.Mesh(W.rim, S.dark ? M.rimDark : M.rim)); piv.add(sp); group.add(piv); wheels.push({ piv, sp, s, front: z < 0 }); }
-    return { group, body, wheels, paint, brake, shape: S };
+    const blur = blurWheels(S); group.add(blur);
+    return { group, body, wheels, paint, brake, blur, shape: S };
 }

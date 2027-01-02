@@ -2,10 +2,10 @@
    road3d-lib.js  = 3D 그리기 도구 three.js (MIT 라이선스, 우리 사이트에 같이 둠)
    road3d-sound.js = 엔진 소리   road3d-car.js = 자동차 모양   road3d-world.js = 길·바다·산·나무   이 파일 = 운전·화면·소리
    기억(이 기기에만): road3dSettings.v1 { car, color, muted, cam, q(그림 단계), bests(차마다 기록) } */
-import * as T from "./road3d-lib.js?v=7";
-import { buildCar, buildTraffic } from "./road3d-car.js?v=7";
-import { ENGINES, prepare, gearbox, makeEngine, makeWind } from "./road3d-sound.js?v=7";
-import { buildWorld, bakeSky, skyMesh, at, SUN, LEN, HALF, LANE } from "./road3d-world.js?v=7";
+import * as T from "./road3d-lib.js?v=8";
+import { buildCar, buildTraffic } from "./road3d-car.js?v=8";
+import { ENGINES, prepare, gearbox, makeEngine, makeWind } from "./road3d-sound.js?v=8";
+import { buildWorld, bakeSky, skyMesh, at, SUN, LEN, HALF, LANE } from "./road3d-world.js?v=8";
 
 const $ = id => document.getElementById(id), root = $("rd"), view = $("rdView");
 const KEY = "road3dSettings.v1";
@@ -96,7 +96,8 @@ const fovFor = f => { const a = W / Hh; return a >= 1.25 ? f : clamp(2 * Math.at
 /* ---------------- 놀이 ---------------- */
 function reset() {
     Object.assign(me, { s: 14, d: LANE * 1.5, v: 0, vl: 0, steer: 0, yaw: 0, roll: 0, pitch: 0, hit: 0, shake: 0, t: 0, pass: 0, close: 0, top: 0, fin: 0, gear: 1 });
-    let a = 95, b = 190; traffic.forEach((c, i) => { if (c.on) { place(c, b); b += 190; } else { place(c, a); a += 95; } });
+    $("rdPop").classList.remove("on"); $("rdPop").textContent = "";      // 지난번 글이 다시 나오지 않게
+    let a = 150, b = 230; traffic.forEach((c, i) => { if (c.on) { place(c, b); b += 190; } else { place(c, a); a += 95; } });
     box = newBox(); cs.a = at(me.s, 0).a; cs.d = me.d; stat.all = []; for (const k in key) key[k] = 0;
 }
 function place(c, s) { c.s = s; c.lane = Math.random() < 0.5 ? 0.5 : 1.5; c.d = (c.on ? -1 : 1) * LANE * c.lane; c.v = c.on ? -(21 + Math.random() * 6) : 17 + Math.random() * 7; c.spin = 0; c.seen = false; c.near = 9; c.push = 0;
@@ -150,7 +151,8 @@ function others(dt) {
 }
 function pose(c, s, d, turn, yaw, roll, dist, steer) {
     const o = at(s, d, O2); c.group.position.set(o.x, o.y + 0.02, o.z); c.group.rotation.order = "YXZ"; c.group.rotation.set(Math.atan(o.slope) * (turn ? -1 : 1), -o.a - yaw + turn, 0); c.body.rotation.z = roll;
-    c.spin = ((c.spin || 0) + dist / c.shape.wheelR) % 6.2831853;
+    /* 한 장면에 바퀴살 한 칸쯤 돌면 멈춘 것처럼 보임 → 0.3칸까지만 돌리고, 빠를 때는 흐릿한 원판을 겹침 */
+    const gap = 6.2831853 / c.shape.spokes, turnBy = Math.min(Math.abs(dist) / c.shape.wheelR, gap * 0.3); c.spin = ((c.spin || 0) + Math.sign(dist) * turnBy) % 6.2831853;
     for (const w of c.wheels) { w.sp.rotation.y = (w.s > 0 ? 1 : -1) * c.spin * (turn ? 1 : 1); if (w.front) { w.piv.rotation.order = "YXZ"; w.piv.rotation.y = -steer; } }
 }
 
@@ -179,6 +181,7 @@ function frame(dt) {
     time += dt;
     if (state !== "pause") { if (state !== "garage") drive(dt); others(state === "garage" ? 0 : dt); }
     pose(car, me.s, me.d, 0, me.yaw, me.roll, me.v * dt, me.steer * 0.3); car.body.rotation.x = me.pitch; car.body.position.y = state === "play" && me.v > 3 ? Math.sin(time * 31) * 0.0025 : 0;
+    const bl = state === "garage" ? 0 : clamp((me.v - 5) / 17, 0, 1); car.blur.visible = bl > 0.02; car.blur.material.opacity = bl * 0.86;
     car.group.visible = !(me.hit > 0 && Math.floor(me.hit * 9) % 2 && state === "play"); const br = state !== "garage" && key.b; car.brake.emissiveIntensity = br ? 4.2 : 1.1; car.tailGlow.forEach(g => { g.material.opacity = br ? 0.85 : 0.2; });
     camera(dt);
     /* 해 그림자는 차 둘레만. 그림자가 떨리지 않게 1m씩 옮김 */
