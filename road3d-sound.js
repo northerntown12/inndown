@@ -6,7 +6,7 @@ const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), mix = (a, b, t) => a + (
 export const ENGINES = {
     v8:   { name: "묵직한 8기통", red: 6900, idle: 820, fire: [0, 90, 180, 270, 360, 450, 540, 630], bank: [0, 1, 1, 0, 1, 0, 0, 1], pipe: [0.0118, 0.0139], ref: 0.58, body: [[72, 1.1, 1.15], [135, 1.3, 0.95], [290, 1.5, 0.55], [620, 1.6, 0.48], [1450, 1.3, 0.34], [2900, 1.1, 0.15]], rasp: 0.36, drive: 1.7, uneven: 0.2 },
     six:  { name: "날카로운 6기통", red: 8200, idle: 950, fire: [0, 120, 240, 360, 480, 600], bank: [0, 1, 0, 1, 0, 1], pipe: [0.0079, 0.0086], ref: 0.5, body: [[110, 1.1, 0.8], [235, 1.3, 1.0], [520, 1.5, 0.75], [1150, 1.5, 0.5], [2500, 1.2, 0.26]], rasp: 0.5, drive: 2.2, uneven: 0.11 },
-    v12:  { name: "고급스러운 12기통", red: 8800, idle: 900, fire: [0, 60, 120, 180, 240, 300, 360, 420, 480, 540, 600, 660], bank: [0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1], pipe: [0.0068, 0.0071], ref: 0.46, body: [[125, 1.2, 0.65], [330, 1.3, 1.0], [760, 1.4, 0.8], [1700, 1.5, 0.45], [3300, 1.2, 0.2]], rasp: 0.26, drive: 1.5, uneven: 0.07 },
+    v12:  { name: "고급스러운 12기통", red: 7000, idle: 800, fire: [0, 60, 120, 180, 240, 300, 360, 420, 480, 540, 600, 660], bank: [0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1], bias: 0.58, pipe: [0.0112, 0.0121], ref: 0.46, body: [[62, 1, 1.3], [122, 1.2, 1.4], [240, 1.3, 1.05], [500, 1.4, 0.6], [1150, 1.5, 0.3], [2700, 1.2, 0.1]], rasp: 0.24, drive: 1.7, uneven: 0.13 },   // bias = 두 배기관 크기 차이(낮고 두툼한 소리)
     big8: { name: "굵은 8기통", red: 5700, idle: 680, fire: [0, 90, 180, 270, 360, 450, 540, 630], bank: [0, 1, 1, 0, 1, 0, 0, 1], pipe: [0.0152, 0.0181], ref: 0.62, body: [[54, 1.1, 1.35], [104, 1.3, 1.1], [215, 1.5, 0.6], [470, 1.6, 0.36], [1050, 1.3, 0.24], [2300, 1.1, 0.09]], rasp: 0.34, drive: 1.9, uneven: 0.26 },
     off6: { name: "힘센 6기통", red: 5900, idle: 740, fire: [0, 120, 240, 360, 480, 600], bank: [0, 0, 0, 1, 1, 1], pipe: [0.0126, 0.0133], ref: 0.55, body: [[82, 1.1, 1.1], [168, 1.4, 1.05], [395, 1.6, 0.7], [860, 1.6, 0.42], [1900, 1.3, 0.24]], rasp: 0.58, drive: 2.1, uneven: 0.17 }
 };
@@ -18,7 +18,7 @@ export function renderLoop(E, rpm, load, sr) {
     const R = rng(rpm * 2 + load * 7 + E.fire.length), cyc = 120 / rpm * sr, K = Math.max(6, Math.round(1.25 * sr / cyc)), n = Math.round(cyc * K), A = [new Float32Array(n), new Float32Array(n)], nc = E.fire.length, own = E.fire.map(() => 1 + (R() - 0.5) * 2 * E.uneven);
     const rise = 0.00022 * sr, fall = (load ? 0.0017 : 0.0026) * sr * Math.pow(3000 / rpm, 0.35), noise = E.rasp * (load ? 1 : 0.55);
     for (let k = 0; k < K; k++) for (let c = 0; c < nc; c++) {
-        const t0 = (k + E.fire[c] / 720) * cyc + (R() - 0.5) * cyc * 0.0035, amp = own[c] * (1 + (R() - 0.5) * (load ? 0.14 : 0.42)), b = A[E.bank[c]], i0 = Math.ceil(t0), len = Math.min(n - 1, Math.ceil(fall * 7)); let w = 0;
+        const t0 = (k + E.fire[c] / 720) * cyc + (R() - 0.5) * cyc * 0.0035, amp = own[c] * (E.bank[c] ? E.bias || 1 : 1) * (1 + (R() - 0.5) * (load ? 0.14 : 0.42)), b = A[E.bank[c]], i0 = Math.ceil(t0), len = Math.min(n - 1, Math.ceil(fall * 7)); let w = 0;
         for (let i = 0; i < len; i++) { const x = i0 + i - t0, p = (1 - Math.exp(-x / rise)) * (Math.exp(-x / fall) - 0.46 * Math.exp(-x / (fall * 2.15))); w += (R() * 2 - 1 - w) * 0.62; b[(i0 + i) % n] += amp * (p * 1.9 + w * noise * Math.exp(-x / (fall * 1.5))); }
     }
     /* 배기관: 끝에서 뒤집혀 되돌아오는 파 */
@@ -30,8 +30,17 @@ export function renderLoop(E, rpm, load, sr) {
     let m = 0; for (let i = 0; i < n; i++) { res[i] += out[i] * 0.07; m += res[i] * res[i]; } m = Math.sqrt(m / n) || 1;
     const dr = E.drive * (load ? 1 : 0.7); let dc = 0, e = 0; for (let i = 0; i < n; i++) { res[i] = Math.tanh(res[i] / m * 0.62 * dr); dc += res[i]; } dc /= n; for (let i = 0; i < n; i++) { res[i] -= dc; e += res[i] * res[i]; } e = 0.24 / Math.sqrt(e / n); for (let i = 0; i < n; i++) res[i] *= e; return res;
 }
-/* 미리 만들기(조금씩 나눠서, 화면이 멈추지 않게) */
-export async function prepare(kind, sr) { const E = ENGINES[kind], L = []; for (const rpm of BASE) for (const load of [1, 0]) { L.push({ rpm, load, data: renderLoop(E, rpm, load, sr) }); await new Promise(r => setTimeout(r, 12)); } return { E, L, sr }; }
+/* 미리 만들기: 따로 도는 일꾼(Worker)에게 맡겨 화면이 안 끊김. 일꾼을 못 쓰는 기기는 조금씩 나눠서 직접 */
+const INSIDE = typeof document === "undefined"; let man = null, no = 0; const waits = {};
+if (INSIDE) onmessage = e => { const q = e.data, d = renderLoop(ENGINES[q.kind], q.rpm, q.load, q.sr); postMessage({ id: q.id, d }, [d.buffer]); };
+const here = (kind, rpm, load, sr) => new Promise(r => setTimeout(() => r(renderLoop(ENGINES[kind], rpm, load, sr)), 12));
+const giveUp = () => { man = 0; for (const k in waits) { waits[k](null); delete waits[k]; } };
+async function one(kind, rpm, load, sr) {
+    if (man === null) { try { man = new Worker(import.meta.url, { type: "module" }); man.onmessage = e => { const f = waits[e.data.id]; delete waits[e.data.id]; if (f) f(e.data.d); }; man.onerror = giveUp; } catch (e) { man = 0; } }
+    if (man) { const d = await new Promise(r => { const id = ++no; waits[id] = r; man.postMessage({ id, kind, rpm, load, sr }); setTimeout(() => { if (waits[id]) giveUp(); }, 6000); }); if (d) return d; }
+    return here(kind, rpm, load, sr);
+}
+export async function prepare(kind, sr) { const E = ENGINES[kind], L = []; for (const rpm of BASE) for (const load of [1, 0]) L.push({ rpm, load, data: await one(kind, rpm, load, sr) }); return { E, L, sr }; }
 
 /* 변속기: 살살 달리면 일찍, 밟으면 높은 회전까지 */
 export const HI = [0, 52, 88, 128, 172, 216, 262];

@@ -2,10 +2,10 @@
    road3d-lib.js  = 3D 그리기 도구 three.js (MIT 라이선스, 우리 사이트에 같이 둠)
    road3d-sound.js = 엔진 소리   road3d-car.js = 자동차 모양   road3d-world.js = 길·바다·산·나무   이 파일 = 운전·화면·소리
    기억(이 기기에만): road3dSettings.v1 { car, color, muted, cam, q(그림 단계), bests(차마다 기록) } */
-import * as T from "./road3d-lib.js?v=5";
-import { buildCar, buildTraffic } from "./road3d-car.js?v=5";
-import { ENGINES, prepare, gearbox, makeEngine } from "./road3d-sound.js?v=5";
-import { buildWorld, bakeSky, skyMesh, at, SUN, LEN, HALF, LANE } from "./road3d-world.js?v=5";
+import * as T from "./road3d-lib.js?v=6";
+import { buildCar, buildTraffic } from "./road3d-car.js?v=6";
+import { ENGINES, prepare, gearbox, makeEngine } from "./road3d-sound.js?v=6";
+import { buildWorld, bakeSky, skyMesh, at, SUN, LEN, HALF, LANE } from "./road3d-world.js?v=6";
 
 const $ = id => document.getElementById(id), root = $("rd"), view = $("rdView");
 const KEY = "road3dSettings.v1";
@@ -18,6 +18,7 @@ const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), mix = (a, b, t) => a + (
 /* 그림 단계: 위쪽이 좋은 그림. pr = 화면 점 배율, sh = 그림자(0 = 없음), v = 자세히 보는 거리, lite = 땅·나무를 가벼운 재질로 */
 const STEPS = [{ pr: 2, sh: 2048, v: 1 }, { pr: 1.5, sh: 2048, v: 1 }, { pr: 1.25, sh: 1024, v: 1 }, { pr: 1, sh: 1024, v: 0.85 }, { pr: 1, sh: 1024, v: 0.7, lite: 1 }, { pr: 1, sh: 0, v: 0.6, lite: 1 }, { pr: 0.85, sh: 0, v: 0.5, lite: 1 }, { pr: 0.7, sh: 0, v: 0.42, lite: 1 }];
 if (set.qv !== 3) { set.qv = 3; set.q = set.q >= 4 ? 5 : set.q; set.cap = 0; }      // 2027-01-02: 단계 표가 바뀜
+if (set.aa === undefined && set.q >= 3) { set.aa = 0; set.q = 2; }      // 느린 기기: 계단 줄이기를 끄고 대신 좋은 그림(그림자·질감)으로
 const CRUISE = 31;                                 // 그냥 두면 약 110km/h
 /* 차 4종. top 최고 속도(초속 m), acc 가속 [출발, 고속], brake 브레이크, grip 옆으로 움직이는 힘, roll 기우는 정도, soft 부딪혔을 때 남는 속도, push 앞차를 미는 힘, star 화면 표시 [속도, 조종, 튼튼함] */
 const CARS = {
@@ -56,7 +57,7 @@ function pickCar(id) {
 /* 시작 준비 */
 async function boot() {
     await load("그래픽을 켜는 중…", 8);
-    try { R = new T.WebGLRenderer({ canvas: view, antialias: !/[?&]aa=0/.test(location.search), powerPreference: "high-performance" }); } catch (e) { fail("이 기기에서는 3D 그림을 켤 수 없어요.<br>다른 브라우저(크롬)에서 열어 보세요."); return; }
+    try { R = new T.WebGLRenderer({ canvas: view, antialias: set.aa !== 0 && !/[?&]aa=0/.test(location.search), powerPreference: "high-performance" }); } catch (e) { fail("이 기기에서는 3D 그림을 켤 수 없어요.<br>다른 브라우저(크롬)에서 열어 보세요."); return; }
     R.toneMapping = T.ACESFilmicToneMapping; R.toneMappingExposure = 0.98; R.shadowMap.enabled = true; R.shadowMap.type = T.PCFSoftShadowMap;
     view.addEventListener("webglcontextlost", e => { e.preventDefault(); cancelAnimationFrame(raf); state = "lost"; engineOff(); fail("그래픽이 잠시 끊겼어요.<br>새로고침하면 다시 할 수 있어요."); });
     scene = new T.Scene(); cam = new T.PerspectiveCamera(60, 1, 0.25, 7000);
@@ -74,7 +75,8 @@ async function boot() {
     pickCar(set.car);
     step = Number.isInteger(set.q) ? clamp(set.q, 0, STEPS.length - 1) : touch ? 1 : 2;   // 폰은 그래픽이 좋아서 높은 단계부터
     applyStep(); size(); ui(); reset();
-    await load("엔진 소리를 다듬는 중…", 84); await bankFor(C.engine).job;
+    await load("엔진 소리를 다듬는 중…", 84); await bankFor(C.engine).job; (async () => { for (const k of IDS) await bankFor(CARS[k].engine).job; })();      // 나머지 차 엔진은 뒤에서 천천히
+   
     await load("거의 다 됐어요…", 94);
     garage(); frame(0); if (R.compileAsync) { try { await Promise.race([R.compileAsync(scene, cam), new Promise(r => setTimeout(r, 6000))]); } catch (e) {} }
     frame(0); $("rdLoadB").style.width = "100%"; $("rdLoad").classList.add("off"); root.classList.remove("is-load");
@@ -196,20 +198,22 @@ function tick(now) {
 /* ---------------- 속도에 맞춰 그림 낮추기·올리기 ----------------
    60장마다 가운데 값으로 봄(한두 번 끊기는 것에 속지 않게).
    - 느리면 한 단계 낮춤. 두 번 낮춰도 안 빨라지면 그림 탓이 아니므로 되돌리고 그만
-   - 3번 이어서 여유 있으면 한 단계 올려 봄. 느려지면 바로 되돌리고 그 위로는 다시 안 올림(cap, 7일 기억) */
+   - 3번 이어서 여유 있으면 한 단계 올려 봄. 느려지면 바로 되돌리고 그 위는 45초 뒤에 다시 해 봄(실패할 때마다 두 배씩 오래 쉼)
+   - 계단 줄이기(antialias)를 켠 채 5/8 아래로 끝나면, 다음에 열 때부터 계단 줄이기를 끔 */
 const SLOW = 23.5, FINE = 18.6, OKUP = 20.5;
-const stat = { buf: [], skip: 30, before: 0, bad: 0, stop: false, fps: 0, all: [], from: 0, good: 0, up: false, reset() { this.buf = []; this.skip = 20; this.good = 0; } };
-if (!Number.isInteger(set.cap) || !(Date.now() - set.capAt < 7 * 864e5)) set.cap = 0;
+const stat = { buf: [], skip: 30, before: 0, bad: 0, stop: false, fps: 0, all: [], from: 0, good: 0, up: false, slow: 0, stopEnd: 0, reset() { this.buf = []; this.skip = 20; this.good = 0; } };
+set.cap = 0; delete set.capAt; let capWait = 45e3, capEnd = 0;
 function goStep(n) { step = clamp(n, 0, STEPS.length - 1); set.q = step; keep(); applyStep(); size(); stat.skip = 40; stat.good = 0; }
-const capAt = n => { set.cap = n; set.capAt = Date.now(); };
+const capAt = n => { set.cap = n; capEnd = time + capWait / 1000; capWait = Math.min(capWait * 2, 12e5); };
 function judge(ms) {
     if (stat.skip > 0) { stat.skip--; return; }
     stat.buf.push(ms); if (stat.buf.length < 60) return;
     const s = stat.buf.slice().sort((a, b) => a - b), m = s[30]; stat.buf = []; stat.fps = Math.round(1000 / m); if (state === "play") stat.all.push(stat.fps);
     $("rdFps").textContent = "그림 " + (STEPS.length - step) + "/" + STEPS.length + " · 초당 " + stat.fps + "장";
     if (stat.up) { stat.up = false; if (m > OKUP) { capAt(step + 1); goStep(step + 1); return; } }
-    if (stat.stop) return;
-    if (stat.before) { stat.bad = m > stat.before * 0.93 ? stat.bad + 1 : 0; if (stat.bad >= 2) { stat.stop = true; stat.before = 0; goStep(stat.from); return; } }
+    if (set.cap && time > capEnd) { set.cap = 0; stat.good = 0; } if (stat.stop) { if (time < stat.stopEnd) return; stat.stop = false; stat.bad = 0; }
+    if (stat.before) { stat.bad = m > stat.before * 0.93 ? stat.bad + 1 : 0; if (stat.bad >= 2) { stat.stop = true; stat.stopEnd = time + 300; stat.before = 0; goStep(stat.from); return; } }
+    stat.slow = m > SLOW ? stat.slow + 1 : 0; if (stat.slow === 1 && m < 34 && !stat.before) { stat.good = 0; return; }      // 잠깐 느려진 것에는 안 속음
     if (m > SLOW && step < STEPS.length - 1) { if (!stat.before || !stat.bad) stat.from = step; stat.before = m; goStep(step + 1); return; }
     if (stat.before && m <= SLOW) capAt(step);                 // 낮춰서 부드러워짐 → 이 위로는 안 올림
     stat.before = 0; stat.bad = 0;
@@ -290,5 +294,5 @@ function ui() {
     addEventListener("resize", size); if (window.ResizeObserver) new ResizeObserver(size).observe(root);
     document.addEventListener("visibilitychange", () => { if (document.hidden) { pause(true); engineOff(); } last = 0; stat.reset(); }); addEventListener("blur", () => { for (const k in key) key[k] = 0; if (state === "play") pause(true); });
 }
-window.__road3d = { me, key, set, stat, traffic, CARS, pickCar, get eng() { return eng; }, get car() { return car; }, get state() { return state; }, get step() { return step; }, get R() { return R; }, get cam() { return cam; }, goStep, go, garage, pause, frame, jump(s) { me.s = s; }, finish, judge, STEPS };   // 시험용
+window.__road3d = { me, key, set, stat, traffic, CARS, pickCar, get eng() { return eng; }, get car() { return car; }, get state() { return state; }, get step() { return step; }, get R() { return R; }, get cam() { return cam; }, goStep, go, garage, pause, frame, jump(s) { me.s = s; }, skip(t) { time += t; }, get aa() { return R.getContext().getContextAttributes().antialias; }, finish, judge, STEPS };   // 시험용
 boot().catch(e => { console.error(e); fail("불러오지 못했어요. 새로고침해 보세요."); });
