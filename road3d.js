@@ -6,8 +6,8 @@ import * as T from "./road3d-lib.js?v=12";
 import { buildCar, buildTraffic } from "./road3d-car.js?v=12";
 import { ENGINES, prepare, gearbox, makeEngine } from "./road3d-sound.js?v=12";
 import { bakeNight } from "./road3d-night.js?v=12";
-import { bakeWild } from "./road3d-wild.js?v=12";
-import { buildWorld, bakeSky, skyMesh, at, SUN, SUN2, SUN3, LEN, CE, DT, T0, T1, HALF, LANE } from "./road3d-world.js?v=12";
+import { bakeWild } from "./road3d-wild.js?v=13";
+import { buildWorld, bakeSky, skyMesh, at, SUN, SUN2, SUN3, LEN, CE, DT, T0, T1, HALF, LANE } from "./road3d-world.js?v=13";
 
 const say = (ko, en) => document.documentElement.lang === "en" ? en : ko;      // 영어 페이지면 영어 글
 const DEV = /[?&]dev/.test(location.search);      // 주소 끝에 ?dev 를 붙이면 그림 단계·초당 장수가 보임(시험용)
@@ -45,7 +45,7 @@ const me = { s: 14, d: LANE * 1.5, v: 0, vl: 0, steer: 0, yaw: 0, roll: 0, pitch
 const key = { l: 0, r: 0, g: 0, b: 0, last: 0 }, orbit = { a: 2.45, e: 0.13, auto: true, drag: null }, cs = { a: 0, d: 0, x: 0, f: 62 };
 const MOOD = {}, O = {}, O2 = {}, v3 = new T.Vector3(), look = new T.Vector3();
 
-const ENGINE_VOL = 0.34, WIND = 0.24;      // 엔진 크기, 바람 크기(0.24 = 사용자가 가장 좋아한 맨 처음 소리)
+const ENGINE_VOL = 0.34, WIND = 0.192;      // 엔진 크기, 바람 크기(사용자가 고른 맨 처음 소리 0.24에서 20% 줄임. 소리 종류는 그대로 둘 것)
 const banks = {}, newBox = () => gearbox(ENGINES[C.engine], TOP / 66); let box = newBox();
 const bankFor = k => banks[k] || (banks[k] = { data: null, job: prepare(k, 44100).then(b => { banks[k].data = b; }).catch(() => {}) });
 /* ---------------- 차 고르기 ---------------- */
@@ -279,7 +279,7 @@ function revUp(dt) {
     if (!rev || state !== "garage" || !eng) return; fitEngine(); if (!eng.car || eng.kind !== C.engine) return; rev += dt; const E = ENGINES[C.engine], q = rev - 0.01, k = q < 0.35 ? 0 : q < 1 ? (q - 0.35) / 0.65 : Math.max(0, 1 - (q - 1) / 0.9);
     box.rpm = mix(E.idle, E.red * 0.62, k * k * (3 - 2 * k)); box.load = q > 0.35 && q < 1 ? 1 : 0.12; box.pop = 0; eng.car.update(box, ac.currentTime, ENGINE_VOL * 0.8, false); if (q > 2.6) { rev = 0; eng.car.off(ac.currentTime); }
 }
-function engine() { if (!eng || state !== "play") return; fitEngine(); const t = ac.currentTime; if (eng.car && eng.kind === C.engine) eng.car.update(box, t, ENGINE_VOL, set.cam === 1); eng.wg.gain.setTargetAtTime(Math.pow(me.v / 66, 2) * WIND + 0.015, t, 0.2); eng.wf.frequency.setTargetAtTime(380 + me.v * 15, t, 0.2); eng.wet.gain.setTargetAtTime(me.s > T0 && me.s < T1 ? 0.62 : 0, t, 0.15); }
+function engine() { if (!eng || state !== "play") return; fitEngine(); const t = ac.currentTime; if (eng.car && eng.kind === C.engine) eng.car.update(box, t, ENGINE_VOL, set.cam === 1); eng.wg.gain.setTargetAtTime(Math.pow(me.v / 66, 2) * WIND + 0.012, t, 0.2); eng.wf.frequency.setTargetAtTime(380 + me.v * 15, t, 0.2); eng.wet.gain.setTargetAtTime(me.s > T0 && me.s < T1 ? 0.62 : 0, t, 0.15); }
 function engineOff() { if (eng) { const t = ac.currentTime; if (eng.car) eng.car.off(t); eng.wg.gain.setTargetAtTime(0, t, 0.25); } }
 function sndHit(p) { if (!ac) return; const s = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain(), t = ac.currentTime; s.buffer = eng.n; f.type = "lowpass"; f.frequency.value = 260 + 900 * (1 - p); g.gain.setValueAtTime(0.9 * p, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.35); s.connect(f); f.connect(g); g.connect(mg); s.start(t); s.stop(t + 0.4); }
 function sndWin() { if (!ac) return; [523, 659, 784, 1047].forEach((q, i) => { const o = ac.createOscillator(), g = ac.createGain(), t = ac.currentTime + 0.1 + i * 0.13; o.type = "triangle"; o.frequency.value = q; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(0.35, t + 0.02); g.gain.exponentialRampToValueAtTime(0.001, t + (i === 3 ? 0.9 : 0.25)); o.connect(g); g.connect(mg); o.start(t); o.stop(t + 1); }); }
