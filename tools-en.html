@@ -49,6 +49,9 @@
         .tp-postal .pst-msg { padding-top: 6px; min-height: 1.3em; font-size: 0.8rem; text-align: center; color: rgba(255,255,255,0.85); }
     </style>
     <style>
+        /* 2027-01-02: 작은 창일 때 양옆 여백 넓게. 전체 화면·폰은 그대로 */
+        @media (min-width: 800px) { .tool-page.theme-hub .bp-top-in, .theme-hub .tp-main { max-width: min(920px, calc(100% - 130px)); } }
+        @media (min-width: 800px) and (max-width: 1099px) { .theme-hub .th-card { padding-left: 11px; padding-right: 10px; gap: 9px; } .theme-hub .th-ic { width: 44px; height: 44px; } .theme-hub .th-text b { font-size: .92rem; letter-spacing: -.045em; word-break: keep-all; } html[lang] .theme-hub .tp-tabs a { padding-left: 2px; padding-right: 2px; letter-spacing: -.03em; } }
         /* 2026-12-13: 도구·게임 아이콘을 홈 화면 아이콘(SVG)과 같게 */
         .th-ic.th-ic-svg { background: none; box-shadow: none; padding: 0; overflow: hidden; }
         .th-ic.th-ic-svg .th-svg { width: 100%; height: 100%; display: block; }

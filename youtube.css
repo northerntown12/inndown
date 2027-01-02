@@ -376,3 +376,9 @@ html[lang="en"] .yt-item .yt-m, html[lang="en"] .yt-item .yt-note { padding-righ
 .yt-jump svg { width: 20px; height: 20px; }
 @media (hover: none) { .yt-jump button:hover { background: none; color: #b8480c; } .yt-jump button:active { background: #b8480c; color: #fff; } }
 @media (max-width: 600px) { .yt-jump { right: 8px; bottom: calc(14px + env(safe-area-inset-bottom)); } .yt-jump button { width: 44px; height: 44px; } }
+/* 2027-01-02 작은 창(2칸)일 때 양옆 여백 넓게. 전체 화면(3칸)·폰은 그대로. 758px = 그림 높이 200px을 지키는 가장 좁은 폭(유튜브 규칙) */
+@media (min-width: 800px) and (max-width: 1229px) {
+    .yt-top-in, .yt-main, .yt-tabs, html[lang] .yt-tabs { max-width: max(760px, calc(100% - 130px)); }
+}
+@media (min-width: 860px) and (max-width: 1019px) { html[lang] .yt-tab { padding-left: 3px; padding-right: 3px; letter-spacing: -.045em; } }
+@media (min-width: 601px) and (max-width: 979px) { html[lang="en"] .yt-title small { display: none; } }
