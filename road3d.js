@@ -1,11 +1,12 @@
-/* 로드 트립 3D — 맛보기 (2027-01-02): 차 4종 + 노을 해안도로 3.6km
+/* 로드 트립 3D — 맛보기 (2027-01-02): 차 4종 + 노을 해안도로 → 터널 → 밤 도시 6.4km
    road3d-lib.js  = 3D 그리기 도구 three.js (MIT 라이선스, 우리 사이트에 같이 둠)
-   road3d-sound.js = 엔진 소리   road3d-car.js = 자동차 모양   road3d-world.js = 길·바다·산·나무   이 파일 = 운전·화면·소리
+   road3d-sound.js = 엔진 소리   road3d-car.js = 자동차 모양   road3d-world.js = 길·바다·산·나무   road3d-night.js = 터널·밤 도시   이 파일 = 운전·화면·소리
    기억(이 기기에만): road3dSettings.v1 { car, color, muted, cam, q(그림 단계), bests(차마다 기록) } */
-import * as T from "./road3d-lib.js?v=8";
-import { buildCar, buildTraffic } from "./road3d-car.js?v=8";
-import { ENGINES, prepare, gearbox, makeEngine, makeWind } from "./road3d-sound.js?v=8";
-import { buildWorld, bakeSky, skyMesh, at, SUN, LEN, HALF, LANE } from "./road3d-world.js?v=8";
+import * as T from "./road3d-lib.js?v=9";
+import { buildCar, buildTraffic } from "./road3d-car.js?v=9";
+import { ENGINES, prepare, gearbox, makeEngine } from "./road3d-sound.js?v=9";
+import { bakeNight } from "./road3d-night.js?v=9";
+import { buildWorld, bakeSky, skyMesh, at, SUN, LEN, T0, T1, HALF, LANE } from "./road3d-world.js?v=9";
 
 const $ = id => document.getElementById(id), root = $("rd"), view = $("rdView");
 const KEY = "road3dSettings.v1";
@@ -28,7 +29,7 @@ const CARS = {
     truck: { name: "픽업트럭", engine: "big8", text: "묵직하게 밀고 나가요 · 굵은 8기통", top: 55, acc: [12.5, 2.8], brake: 28, grip: 8.3, roll: 1.6, soft: 0.45, push: 5.5, star: [3, 2, 5] }
 }, IDS = Object.keys(CARS);
 if (!Object.hasOwn(CARS, set.car)) set.car = "sport";
-if (!set.bests || typeof set.bests !== "object") set.bests = set.best ? { sport: set.best } : {};      // 전에 스포츠카로 세운 기록은 그대로
+if (!set.bests || typeof set.bests !== "object" || set.road !== 2) set.bests = {}; set.road = 2;      // 길이 3.6 → 6.4km로 바뀌어 기록은 새로 시작
 let C = CARS[set.car], TOP = C.top;
 const COLORS = [["빨강", 0xb80a1c], ["주황", 0xe8560a], ["파랑", 0x0d3f9c], ["흰색", 0xe9e9ee], ["검정", 0x0e0f13], ["초록", 0x0b4a38]];
 if (!(set.color >= 0 && set.color < COLORS.length)) set.color = 0;
@@ -37,11 +38,11 @@ function fail(html) { $("rdLoad").innerHTML = "<b>로드 트립 3D</b><span>" + 
 const load = (t, p) => { $("rdLoadT").textContent = t; $("rdLoadB").style.width = p + "%"; return new Promise(r => setTimeout(r, 30)); };
 
 let R, scene, cam, world, car, sun, blob, traffic = [], lights = [], state = "load", step = 1, raf = 0, last = 0, time = 0;
-const me = { s: 14, d: LANE * 1.5, v: 0, vl: 0, steer: 0, yaw: 0, roll: 0, pitch: 0, hit: 0, shake: 0, t: 0, pass: 0, close: 0, top: 0, fin: 0, gear: 1 };
+const me = { s: 14, d: LANE * 1.5, v: 0, vl: 0, steer: 0, yaw: 0, roll: 0, pitch: 0, hit: 0, shake: 0, t: 0, pass: 0, close: 0, top: 0, fin: 0, gear: 1, zone: 0 };
 const key = { l: 0, r: 0, g: 0, b: 0 }, orbit = { a: 2.45, e: 0.13, auto: true, drag: null }, cs = { a: 0, d: 0, x: 0, f: 62 };
-const O = {}, O2 = {}, v3 = new T.Vector3(), look = new T.Vector3();
+const MOOD = {}, O = {}, O2 = {}, v3 = new T.Vector3(), look = new T.Vector3();
 
-const ENGINE_VOL = 0.34, WIND = 0.4;      // 엔진 크기, 바람 크기(0.4 = 전과 비슷하게 들리는 크기)
+const ENGINE_VOL = 0.34, WIND = 0.24;      // 엔진 크기, 바람 크기(0.24 = 사용자가 가장 좋아한 맨 처음 소리)
 const banks = {}, newBox = () => gearbox(ENGINES[C.engine], TOP / 66); let box = newBox();
 const bankFor = k => banks[k] || (banks[k] = { data: null, job: prepare(k, 44100).then(b => { banks[k].data = b; }).catch(() => {}) });
 /* ---------------- 차 고르기 ---------------- */
@@ -63,15 +64,16 @@ async function boot() {
     scene = new T.Scene(); cam = new T.PerspectiveCamera(60, 1, 0.25, 7000);
     await load("하늘에 노을을 그리는 중…", 20);
     const sky = bakeSky(R, Math.min(R.capabilities.maxTextureSize, set.q >= 3 ? 2048 : touch ? 3072 : 4096));
-    scene.add(skyMesh(sky)); const pm = new T.PMREMGenerator(R); scene.environment = pm.fromEquirectangular(sky).texture; scene.environmentIntensity = 0.9; pm.dispose();
+    const night = bakeNight(R, set.q >= 3 ? 1024 : 2048), shine = bakeNight(R, sky.image.width, true);      // 노을 하늘과 크기가 같아야 터널에서 재질을 다시 안 만듦(멈칫 방지)
+    MOOD.sky = { k: { value: 0 } }; scene.add(skyMesh(sky, night, MOOD.sky.k)); const pm = new T.PMREMGenerator(R); MOOD.envs = [pm.fromEquirectangular(sky).texture, pm.fromEquirectangular(shine).texture]; scene.environment = MOOD.envs[0]; scene.environmentIntensity = 0.9; pm.dispose(); shine.dispose();
     sun = new T.DirectionalLight(0xffa860, 4.6); sun.castShadow = true; const c = sun.shadow.camera; c.left = -34; c.right = 34; c.top = 26; c.bottom = -20; c.near = 1; c.far = 190; sun.shadow.bias = -0.0006; sun.shadow.normalBias = 0.05; scene.add(sun, sun.target);
-    scene.add(new T.HemisphereLight(0x8a8fc4, 0x6a4436, 0.5));
+    MOOD.hemi = new T.HemisphereLight(0x8a8fc4, 0x6a4436, 0.5); scene.add(MOOD.hemi); MOOD.sun = sun; MOOD.R = R;
     await load("바다와 산을 만드는 중…", 38);
     world = buildWorld(scene, R, Math.min(8, R.capabilities.getMaxAnisotropy()));
     await load("자동차를 조립하는 중…", 70);
     const bt = blobTex(); blob = new T.Mesh(new T.PlaneGeometry(2.7, 5.6).rotateX(-Math.PI / 2), new T.MeshBasicMaterial({ map: bt, transparent: true, depthWrite: false, opacity: 0.85, polygonOffset: true, polygonOffsetFactor: -2, color: 0 })); blob.position.y = 0.03;
     const KIND = [["sedan", 0x8f9499], ["van", 0xe6e2d8], ["sedan", 0x1d3c6b], ["sedan", 0xd9d4c8], ["van", 0x3e6b70], ["sedan", 0x6b1620], ["sedan", 0x22252b], ["van", 0xd0a24a]];
-    KIND.forEach((k, i) => { const q = buildTraffic(k[0], k[1]), b = blob.clone(); q.group.add(b); scene.add(q.group); const on = i >= 5; traffic.push({ car: q, on, s: 0, d: 0, v: 0, spin: 0, seen: false, lane: 0 }); if (on) { const g = [-1, 1].map(s => { const m = new T.Sprite(new T.SpriteMaterial({ map: world.dot, color: 0xfff0d0, blending: T.AdditiveBlending, transparent: true, depthWrite: false, fog: false, opacity: 0.85 })); m.scale.setScalar(1.5); m.position.set(s * 0.66, 0.66, -q.shape.L - 0.1); q.group.add(m); return m; }); lights.push(...g); } });
+    KIND.forEach((k, i) => { const q = buildTraffic(k[0], k[1]), b = blob.clone(); q.group.add(b); scene.add(q.group); const on = i >= 5; let red = null; if (!on) { red = new T.Sprite(new T.SpriteMaterial({ map: world.dot, color: 0xff2818, blending: T.AdditiveBlending, transparent: true, depthWrite: false, fog: false, opacity: 0.7 })); red.scale.set(2.6, 0.9, 1); red.position.set(0, 0.8, q.shape.L + 0.15); red.visible = false; q.group.add(red); } traffic.push({ car: q, red, on, s: 0, d: 0, v: 0, spin: 0, seen: false, lane: 0 }); if (on) { const g = [-1, 1].map(s => { const m = new T.Sprite(new T.SpriteMaterial({ map: world.dot, color: 0xfff0d0, blending: T.AdditiveBlending, transparent: true, depthWrite: false, fog: false, opacity: 0.85 })); m.scale.setScalar(1.5); m.position.set(s * 0.66, 0.66, -q.shape.L - 0.1); q.group.add(m); return m; }); lights.push(...g); } });
     pickCar(set.car);
     step = Number.isInteger(set.q) ? clamp(set.q, 0, STEPS.length - 1) : touch ? 1 : 2;   // 폰은 그래픽이 좋아서 높은 단계부터
     applyStep(); size(); ui(); reset();
@@ -79,13 +81,17 @@ async function boot() {
    
     await load("거의 다 됐어요…", 94);
     garage(); frame(0); if (R.compileAsync) { try { await Promise.race([R.compileAsync(scene, cam), new Promise(r => setTimeout(r, 6000))]); } catch (e) {} }
+    scene.traverse(o => { const t = o.material && o.material.map; if (t && R.initTexture) R.initTexture(t); });      // 밤 그림도 미리 올려 둠
     frame(0); $("rdLoadB").style.width = "100%"; $("rdLoad").classList.add("off"); root.classList.remove("is-load");
     last = 0; raf = requestAnimationFrame(tick);
 }
 function blobTex() { const c = document.createElement("canvas"); c.width = 128; c.height = 256; const g = c.getContext("2d"), m = g.createImageData(128, 256); for (let y = 0; y < 256; y++) for (let x = 0; x < 128; x++) { const a = Math.max(0, Math.abs(x - 63.5) / 63.5 - 0.55) / 0.45, b = Math.max(0, Math.abs(y - 127.5) / 127.5 - 0.68) / 0.32, q = clamp(1 - Math.hypot(a, b), 0, 1); m.data[(y * 128 + x) * 4 + 3] = 255 * q * q * (3 - 2 * q); } g.putImageData(m, 0, 0); return new T.CanvasTexture(c); }
 
+/* 화면 점 배율. 보통 노트북(배율 1)은 단계마다 조금씩만 줄여서 그림자·질감을 오래 지킴 */
+const LOW1 = [1, 1, 0.92, 0.86, 0.84];
+function ratio(q) { const d = window.devicePixelRatio || 1, i = STEPS.indexOf(q); return d < 1.2 && i < 5 ? LOW1[i] : q.pr < 1 ? q.pr : Math.min(d, q.pr); }
 function applyStep() {
-    const q = STEPS[step]; R.setPixelRatio(q.pr < 1 ? q.pr : Math.min(window.devicePixelRatio || 1, q.pr)); world.lite(!!q.lite);
+    const q = STEPS[step]; R.setPixelRatio(ratio(q)); world.lite(!!q.lite);
     const on = q.sh > 0; if (sun.castShadow !== on) sun.castShadow = on;
     if (on && sun.shadow.mapSize.x !== q.sh) { sun.shadow.mapSize.set(q.sh, q.sh); if (sun.shadow.map) { sun.shadow.map.dispose(); sun.shadow.map = null; } }
 }
@@ -95,7 +101,7 @@ const fovFor = f => { const a = W / Hh; return a >= 1.25 ? f : clamp(2 * Math.at
 
 /* ---------------- 놀이 ---------------- */
 function reset() {
-    Object.assign(me, { s: 14, d: LANE * 1.5, v: 0, vl: 0, steer: 0, yaw: 0, roll: 0, pitch: 0, hit: 0, shake: 0, t: 0, pass: 0, close: 0, top: 0, fin: 0, gear: 1 });
+    Object.assign(me, { s: 14, d: LANE * 1.5, v: 0, vl: 0, steer: 0, yaw: 0, roll: 0, pitch: 0, hit: 0, shake: 0, t: 0, pass: 0, close: 0, top: 0, fin: 0, gear: 1, zone: 0 });
     $("rdPop").classList.remove("on"); $("rdPop").textContent = "";      // 지난번 글이 다시 나오지 않게
     let a = 150, b = 230; traffic.forEach((c, i) => { if (c.on) { place(c, b); b += 190; } else { place(c, a); a += 95; } });
     box = newBox(); cs.a = at(me.s, 0).a; cs.d = me.d; stat.all = []; for (const k in key) key[k] = 0;
@@ -105,6 +111,8 @@ function place(c, s) { c.s = s; c.lane = Math.random() < 0.5 ? 0.5 : 1.5; c.d = 
 function garage() { state = "garage"; reset(); me.d = LANE * 0.5; orbit.a = 2.45; orbit.e = 0.13; orbit.auto = true; show(); }
 function go() { if (state === "garage" || state === "done") { const d = state === "garage" ? me.d : LANE * 1.5; reset(); me.d = cs.d = d; } audio(); rev = 0; state = "play"; cs.in = 0; show(); try { view.focus({ preventScroll: true }); } catch (e) {} stat.reset(); }
 function pause(on) { if (on && state === "play") { state = "pause"; } else if (!on && state === "pause") { state = "play"; stat.reset(); } else return; for (const k in key) key[k] = 0; show(); last = 0; }
+/* 새 구간에 들어가면 이름을 한 번 띄움 */
+function place2() { const z = me.s < T0 ? 0 : me.s < T1 ? 1 : 2; if (z > me.zone) pop(["", "노을 터널", "밤 도시 🌃"][z]); me.zone = z; }
 function pop(t) { const e = $("rdPop"); e.textContent = t; e.classList.remove("on"); void e.offsetWidth; e.classList.add("on"); }
 
 function drive(dt) {
@@ -188,6 +196,9 @@ function frame(dt) {
     const a = at(me.s, 0, O2).a, fw = state === "garage" ? 0 : 13; snap.set(Math.round(car.group.position.x + Math.sin(a) * fw), Math.round(car.group.position.y), Math.round(car.group.position.z - Math.cos(a) * fw)); sun.target.position.copy(snap); sun.position.copy(snap).addScaledVector(SUN, 95);
     world.sea.position.x = cam.position.x; world.sea.position.z = cam.position.z; world.far.position.set(cam.position.x, 0, cam.position.z);
     world.sunGlow.forEach(g => g.position.copy(cam.position).addScaledVector(SUN, 3000)); world.update.forEach(f => f(time));
+    /* 자리마다 하늘·빛 바꾸기 + 내 전조등이 길을 비추는 자리 */
+    const nt = world.mood(me.s, MOOD); { const p = car.group.position, h = a + me.yaw; world.beam.hp.value.set(p.x + Math.sin(a) * car.shape.L, p.y, p.z - Math.cos(a) * car.shape.L); world.beam.hd.value.set(Math.sin(h), 0, -Math.cos(h)); }
+    for (const c of traffic) if (c.red) c.red.visible = nt > 0.3; if (state === "play") place2();
     world.cull(me.s, STEPS[step].v); R.render(scene, cam);
 }
 function tick(now) {
@@ -224,7 +235,7 @@ function judge(ms) {
     if (stat.good >= 3 && step > (set.cap || 0) && better(step - 1)) { stat.up = true; goStep(step - 1); }
 }
 /* 한 단계 위가 이 화면에서 정말 달라지는지 (점 배율이 화면보다 커 봐야 소용없음) */
-function better(n) { const a = STEPS[n], b = STEPS[n + 1], d = window.devicePixelRatio || 1, f = p => p < 1 ? p : Math.min(d, p); return f(a.pr) !== f(b.pr) || a.sh !== b.sh || a.v !== b.v || !!a.lite !== !!b.lite; }
+function better(n) { const a = STEPS[n], b = STEPS[n + 1]; return ratio(a) !== ratio(b) || a.sh !== b.sh || a.v !== b.v || !!a.lite !== !!b.lite; }
 
 /* ---------------- 화면 글씨 ---------------- */
 const fmt = t => Math.floor(t / 60) + ":" + (t % 60 < 10 ? "0" : "") + (t % 60).toFixed(1); let hudT = 0;
@@ -250,7 +261,10 @@ let ac = null, eng = null, mg = null;
 function audio() {
     if (!ac) { const C = window.AudioContext || window.webkitAudioContext; if (!C) return; try { ac = new C(); } catch (e) { return; } mg = ac.createGain(); mg.gain.value = set.muted ? 0 : 0.5; mg.connect(ac.destination);
         const n = ac.createBuffer(1, ac.sampleRate * 2, ac.sampleRate), d = n.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
-        eng = { wind: makeWind(ac, mg), n, car: null, kind: "" }; }
+        const w = ac.createBufferSource(), wf = ac.createBiquadFilter(), wg = ac.createGain(); wg.gain.value = 0; w.buffer = n; w.loop = true; wf.type = "bandpass"; wf.frequency.value = 600; wf.Q.value = 0.5; w.connect(wf); wf.connect(wg); wg.connect(mg); w.start();
+        /* 터널 안 울림: 소리를 조금 늦게 다시 들려줌 */
+        const d1 = ac.createDelay(1), d2 = ac.createDelay(1), lp = ac.createBiquadFilter(), fb = ac.createGain(), wet = ac.createGain(); d1.delayTime.value = 0.067; d2.delayTime.value = 0.113; lp.type = "lowpass"; lp.frequency.value = 1500; fb.gain.value = 0.46; wet.gain.value = 0; mg.connect(d1); d1.connect(d2); d2.connect(lp); lp.connect(fb); fb.connect(d1); d1.connect(wet); lp.connect(wet); wet.connect(ac.destination);
+        eng = { wg, wf, wet, n, car: null, kind: "" }; }
     if (ac.state === "suspended") ac.resume().catch(() => {});
 }
 /* 고른 차의 엔진으로 바꿔 끼우기(소리가 다 만들어졌을 때) */
@@ -261,8 +275,8 @@ function revUp(dt) {
     if (!rev || state !== "garage" || !eng) return; fitEngine(); if (!eng.car || eng.kind !== C.engine) return; rev += dt; const E = ENGINES[C.engine], q = rev - 0.01, k = q < 0.35 ? 0 : q < 1 ? (q - 0.35) / 0.65 : Math.max(0, 1 - (q - 1) / 0.9);
     box.rpm = mix(E.idle, E.red * 0.62, k * k * (3 - 2 * k)); box.load = q > 0.35 && q < 1 ? 1 : 0.12; box.pop = 0; eng.car.update(box, ac.currentTime, ENGINE_VOL * 0.8, false); if (q > 2.6) { rev = 0; eng.car.off(ac.currentTime); }
 }
-function engine() { if (!eng || state !== "play") return; fitEngine(); const t = ac.currentTime; if (eng.car && eng.kind === C.engine) eng.car.update(box, t, ENGINE_VOL, set.cam === 1); eng.wind.update(Math.min(1, me.v / 66), WIND, t); }
-function engineOff() { if (eng) { const t = ac.currentTime; if (eng.car) eng.car.off(t); eng.wind.off(t); } }
+function engine() { if (!eng || state !== "play") return; fitEngine(); const t = ac.currentTime; if (eng.car && eng.kind === C.engine) eng.car.update(box, t, ENGINE_VOL, set.cam === 1); eng.wg.gain.setTargetAtTime(Math.pow(me.v / 66, 2) * WIND + 0.015, t, 0.2); eng.wf.frequency.setTargetAtTime(380 + me.v * 15, t, 0.2); eng.wet.gain.setTargetAtTime(me.s > T0 && me.s < T1 ? 0.62 : 0, t, 0.15); }
+function engineOff() { if (eng) { const t = ac.currentTime; if (eng.car) eng.car.off(t); eng.wg.gain.setTargetAtTime(0, t, 0.25); } }
 function sndHit(p) { if (!ac) return; const s = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain(), t = ac.currentTime; s.buffer = eng.n; f.type = "lowpass"; f.frequency.value = 260 + 900 * (1 - p); g.gain.setValueAtTime(0.9 * p, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.35); s.connect(f); f.connect(g); g.connect(mg); s.start(t); s.stop(t + 0.4); }
 function sndWin() { if (!ac) return; [523, 659, 784, 1047].forEach((q, i) => { const o = ac.createOscillator(), g = ac.createGain(), t = ac.currentTime + 0.1 + i * 0.13; o.type = "triangle"; o.frequency.value = q; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(0.35, t + 0.02); g.gain.exponentialRampToValueAtTime(0.001, t + (i === 3 ? 0.9 : 0.25)); o.connect(g); g.connect(mg); o.start(t); o.stop(t + 1); }); }
 

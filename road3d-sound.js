@@ -72,18 +72,3 @@ export function makeEngine(ac, dest, bank) {
     };
 }
 
-/* 바람: 빗소리처럼 들리는 높은 "쏴아"를 없애고, 낮은 "우웅" + 천천히 출렁이는 "휘이" 두 겹으로 */
-export function makeWind(ac, dest) {
-    const sr = ac.sampleRate, n = Math.round(sr * 7), fade = Math.round(sr * 0.5), b = ac.createBuffer(1, n, sr), d = b.getChannelData(0), raw = new Float32Array(n + fade);
-    let p = 0, q = 0, m = 0; for (let i = 0; i < raw.length; i++) { p += (Math.random() * 2 - 1 - p) * 0.06; q += (p - q) * 0.25; raw[i] = q; }      // 낮은 쪽이 많은 잡음
-    for (let i = 0; i < n; i++) { const k = i < fade ? i / fade : 1; d[i] = raw[i] * Math.sqrt(k) + (i < fade ? raw[n + i] * Math.sqrt(1 - k) : 0); m += d[i] * d[i]; } m = 0.2 / Math.sqrt(m / n); for (let i = 0; i < n; i++) d[i] *= m;
-    const out = ac.createGain(), cut = ac.createBiquadFilter(), node = (type, f, Q) => { const x = ac.createBiquadFilter(); x.type = type; x.frequency.value = f; x.Q.value = Q; return x; }; out.gain.value = 0; cut.type = "lowpass"; cut.frequency.value = 900; cut.Q.value = 0.3; cut.connect(out); out.connect(dest);
-    const src = (rate, at) => { const s = ac.createBufferSource(); s.buffer = b; s.loop = true; s.playbackRate.value = rate; s.start(0, at); return s; }, low = node("lowpass", 180, 0.4), hi = node("bandpass", 340, 1.3), gl = ac.createGain(), gh = ac.createGain(); gl.gain.value = 0.7; gh.gain.value = 0;
-    src(1, 0).connect(low); low.connect(gl); gl.connect(cut); src(1.13, 3).connect(hi); hi.connect(gh); gh.connect(cut);
-    return {
-        update(k, vol, t) {      // k = 속도(0~1)
-            const gust = 0.5 + 0.24 * Math.sin(t * 0.83) + 0.16 * Math.sin(t * 1.91 + 1.3) + 0.1 * Math.sin(t * 3.37 + 0.6);      // 0~1 사이로 출렁임
-            out.gain.setTargetAtTime(vol * (Math.pow(k, 1.5) + 0.03), t, 0.2); low.frequency.setTargetAtTime(130 + 170 * k, t, 0.2); hi.frequency.setTargetAtTime(230 + 260 * k + 130 * k * gust, t, 0.25); gh.gain.setTargetAtTime((0.7 + 1.5 * gust) * k, t, 0.25);
-        }, off(t) { out.gain.setTargetAtTime(0, t, 0.25); }
-    };
-}
