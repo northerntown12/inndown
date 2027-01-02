@@ -1,8 +1,8 @@
 /* 로드 트립 3D — 해안도로 세상 (2027-01-02)
    길·바다·산·나무·집·하늘을 모두 코드로 만듦. 그림 파일 없음 */
-import * as T from "./road3d-lib.js?v=11";
-import { buildNight, setTree } from "./road3d-night.js?v=11";
-import { buildWild } from "./road3d-wild.js?v=11";
+import * as T from "./road3d-lib.js?v=12";
+import { buildNight, setTree } from "./road3d-night.js?v=12";
+import { buildWild } from "./road3d-wild.js?v=12";
 
 /* ---------- 작은 도구 ---------- */
 const say = (ko, en) => document.documentElement.lang === "en" ? en : ko;      // 영어 페이지면 영어 글
@@ -200,15 +200,16 @@ function boat() { const l = []; const h = new T.SphereGeometry(1, 14, 8, 0, 6.28
 /* 가벼운 재질일 때 하늘빛(위·아래) */
 const AMB = [["mGround", ".30,.24,.31", ".20,.13,.13"], ["mVC", ".32,.26,.33", ".20,.13,.13"], ["mVC2", ".34,.27,.33", ".22,.15,.14"], ["mLeaf", ".36,.29,.34", ".22,.15,.14"], ["mWall", ".32,.26,.33", ".20,.13,.13"]];
 /* 같은 모양 여러 개 + 자리표 → 한 덩어리 (그리기 명령을 줄임. 오래된 컴퓨터는 이 횟수가 가장 느림) */
-function bake(list) {      // [[모양, [자리표…]], …]
+function bake(list, uv) {      // [[모양, [자리표…]], …]
     let nv = 0, ni = 0; list = list.map(q => [q[0].index ? q[0] : (q[0] = T.mergeVertices(q[0])), q[1]]); for (const [g, L] of list) { nv += g.attributes.position.count * L.length; ni += g.index.count * L.length; }
     if (!nv) return null;
-    const P = new Float32Array(nv * 3), N = new Float32Array(nv * 3), C = new Float32Array(nv * 3), U = new Float32Array(nv * 2), I = nv > 65535 ? new Uint32Array(ni) : new Uint16Array(ni); let v = 0, k = 0;
+    /* 방향과 색은 작은 숫자(1바이트)로 담아 그래픽카드에 올리는 양을 절반으로 줄임 */
+    const P = new Float32Array(nv * 3), N = new Int8Array(nv * 4), C = new Uint8Array(nv * 4).fill(255), U = uv ? new Float32Array(nv * 2) : null, I = nv > 65535 ? new Uint32Array(ni) : new Uint16Array(ni); let v = 0, k = 0;
     for (const [g, L] of list) { const p = g.attributes.position.array, n = g.attributes.normal.array, c = g.attributes.color.array, u = g.attributes.uv && g.attributes.uv.array, x = g.index.array, m = p.length / 3;
         for (const M of L) { const e = M.elements, q = 1 / Math.hypot(e[0], e[1], e[2]);
-            for (let i = 0; i < m; i++) { const a = i * 3, b = (v + i) * 3; for (let j = 0; j < 3; j++) { P[b + j] = e[j] * p[a] + e[4 + j] * p[a + 1] + e[8 + j] * p[a + 2] + e[12 + j]; N[b + j] = (e[j] * n[a] + e[4 + j] * n[a + 1] + e[8 + j] * n[a + 2]) * q; C[b + j] = c[a + j]; } if (u) { U[(v + i) * 2] = u[i * 2]; U[(v + i) * 2 + 1] = u[i * 2 + 1]; } }
+            for (let i = 0; i < m; i++) { const a = i * 3, b = (v + i) * 3, h = (v + i) * 4; for (let j = 0; j < 3; j++) { P[b + j] = e[j] * p[a] + e[4 + j] * p[a + 1] + e[8 + j] * p[a + 2] + e[12 + j]; N[h + j] = Math.max(-127, Math.min(127, (e[j] * n[a] + e[4 + j] * n[a + 1] + e[8 + j] * n[a + 2]) * q * 127)); C[h + j] = Math.max(0, Math.min(255, c[a + j] * 255 + 0.5)); } if (u && U) { U[(v + i) * 2] = u[i * 2]; U[(v + i) * 2 + 1] = u[i * 2 + 1]; } }
             for (let i = 0; i < x.length; i++) I[k++] = x[i] + v; v += m; } }
-    const g = new T.BufferGeometry(); g.setAttribute("position", new T.BufferAttribute(P, 3)); g.setAttribute("normal", new T.BufferAttribute(N, 3)); g.setAttribute("color", new T.BufferAttribute(C, 3)); g.setAttribute("uv", new T.BufferAttribute(U, 2)); g.setIndex(new T.BufferAttribute(I, 1)); g.computeBoundingSphere(); return g;
+    const g = new T.BufferGeometry(); g.setAttribute("position", new T.BufferAttribute(P, 3)); g.setAttribute("normal", new T.BufferAttribute(N, 4, true)); g.setAttribute("color", new T.BufferAttribute(C, 4, true)); if (U) g.setAttribute("uv", new T.BufferAttribute(U, 2)); g.setIndex(new T.BufferAttribute(I, 1)); g.computeBoundingSphere(); return g;
 }
 /* ---------- 모두 놓기 ---------- */
 export function buildWorld(scene, r, aniso) {
@@ -272,7 +273,7 @@ export function buildWorld(scene, r, aniso) {
     const mv = g => T.mergeVertices(g), pl = palm(4), pL = palm(4, true), HI = { pine: mv(pine()), cyp: mv(cypress()), palm: mv(pl.trunk) }, LOW = { pine: mv(pine(true)), cyp: mv(cypress(true)), palm: mv(pL.trunk) }, SM = { post: mv(post()), bush: mv(bush()), rock: mv(rock()), lamp: mv(lamp()) }, leafs = [mv(pl.leaf), mv(pL.leaf)];
     const nb = Math.max(...Object.values(bag).flatMap(o => Object.keys(o).map(Number)));
     for (let b = 0; b <= nb; b++) {
-        const s0 = b * 120 - 120, pick = S => Object.keys(S).filter(k => bag[k] && bag[k][b]).map(k => [S[k], bag[k][b]]), putM = (list, mat, max, min, cast) => { const g = bake(list); if (!g) return; const m = new T.Mesh(g, mat); m.matrixAutoUpdate = false; scene.add(m); part(m, s0, s0 + 124, max, min, cast); };
+        const s0 = b * 120 - 120, pick = S => Object.keys(S).filter(k => bag[k] && bag[k][b]).map(k => [S[k], bag[k][b]]), putM = (list, mat, max, min, cast) => { const g = bake(list, mat === mLeaf); if (!g) return; const m = new T.Mesh(g, mat); m.matrixAutoUpdate = false; scene.add(m); part(m, s0, s0 + 124, max, min, cast); };
         putM(pick(HI), mVC, 190, 0, true); putM(pick(LOW), mVC, 1400, 190, false); putM(pick(SM), mVC, 330, 0, false);
         if (bag.palm && bag.palm[b]) { putM([[leafs[0], bag.palm[b]]], mLeaf, 210, 0, true); putM([[leafs[1], bag.palm[b]]], mLeaf, 1300, 210, false); }
     }

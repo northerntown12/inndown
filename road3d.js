@@ -2,12 +2,12 @@
    road3d-lib.js  = 3D 그리기 도구 three.js (MIT 라이선스, 우리 사이트에 같이 둠)
    road3d-sound.js = 엔진 소리   road3d-car.js = 자동차 모양   road3d-world.js = 길·바다·산·나무   road3d-night.js = 터널·밤 도시   road3d-wild.js = 숲길·사막   이 파일 = 운전·화면·소리
    기억(이 기기에만): road3dSettings.v1 { car, color, muted, cam, q(그림 단계), bests(차마다 기록) } */
-import * as T from "./road3d-lib.js?v=11";
-import { buildCar, buildTraffic } from "./road3d-car.js?v=11";
-import { ENGINES, prepare, gearbox, makeEngine } from "./road3d-sound.js?v=11";
-import { bakeNight } from "./road3d-night.js?v=11";
-import { bakeWild } from "./road3d-wild.js?v=11";
-import { buildWorld, bakeSky, skyMesh, at, SUN, SUN2, SUN3, LEN, CE, DT, T0, T1, HALF, LANE } from "./road3d-world.js?v=11";
+import * as T from "./road3d-lib.js?v=12";
+import { buildCar, buildTraffic } from "./road3d-car.js?v=12";
+import { ENGINES, prepare, gearbox, makeEngine } from "./road3d-sound.js?v=12";
+import { bakeNight } from "./road3d-night.js?v=12";
+import { bakeWild } from "./road3d-wild.js?v=12";
+import { buildWorld, bakeSky, skyMesh, at, SUN, SUN2, SUN3, LEN, CE, DT, T0, T1, HALF, LANE } from "./road3d-world.js?v=12";
 
 const say = (ko, en) => document.documentElement.lang === "en" ? en : ko;      // 영어 페이지면 영어 글
 const $ = id => document.getElementById(id), root = $("rd"), view = $("rdView");
@@ -41,7 +41,7 @@ const load = (t, p) => { $("rdLoadT").textContent = t; $("rdLoadB").style.width 
 
 let R, scene, cam, world, car, sun, blob, traffic = [], lights = [], state = "load", step = 1, raf = 0, last = 0, time = 0;
 const me = { s: 14, d: LANE * 1.5, v: 0, vl: 0, steer: 0, yaw: 0, roll: 0, pitch: 0, hit: 0, shake: 0, t: 0, pass: 0, close: 0, top: 0, fin: 0, gear: 1, zone: 0 };
-const key = { l: 0, r: 0, g: 0, b: 0 }, orbit = { a: 2.45, e: 0.13, auto: true, drag: null }, cs = { a: 0, d: 0, x: 0, f: 62 };
+const key = { l: 0, r: 0, g: 0, b: 0, last: 0 }, orbit = { a: 2.45, e: 0.13, auto: true, drag: null }, cs = { a: 0, d: 0, x: 0, f: 62 };
 const MOOD = {}, O = {}, O2 = {}, v3 = new T.Vector3(), look = new T.Vector3();
 
 const ENGINE_VOL = 0.34, WIND = 0.24;      // 엔진 크기, 바람 크기(0.24 = 사용자가 가장 좋아한 맨 처음 소리)
@@ -106,7 +106,7 @@ function reset() {
     Object.assign(me, { s: 14, d: LANE * 1.5, v: 0, vl: 0, steer: 0, yaw: 0, roll: 0, pitch: 0, hit: 0, shake: 0, t: 0, pass: 0, close: 0, top: 0, fin: 0, gear: 1, zone: 0 });
     $("rdPop").classList.remove("on"); $("rdPop").textContent = "";      // 지난번 글이 다시 나오지 않게
     let a = 150, b = 230; traffic.forEach((c, i) => { if (c.on) { place(c, b); b += 190; } else { place(c, a); a += 95; } });
-    box = newBox(); cs.a = at(me.s, 0).a; cs.d = me.d; stat.all = []; for (const k in key) key[k] = 0;
+    me.fps = [0, 1, 2, 3, 4].map(() => [0, 0]); me.keys = [0, 0, 0, 0, 0]; box = newBox(); cs.a = at(me.s, 0).a; cs.d = me.d; stat.all = []; for (const k in key) key[k] = 0;
 }
 function place(c, s) { c.s = s; c.lane = Math.random() < 0.5 ? 0.5 : 1.5; c.d = (c.on ? -1 : 1) * LANE * c.lane; c.v = c.on ? -(21 + Math.random() * 6) : 17 + Math.random() * 7; c.spin = 0; c.seen = false; c.near = 9; c.push = 0;
     if (!c.on) for (const o of traffic) if (o !== c && !o.on && Math.abs(o.s - s) < 26 && o.lane === c.lane) { c.lane = 2 - c.lane; c.d = LANE * c.lane; } }
@@ -114,7 +114,7 @@ function garage() { state = "garage"; reset(); me.d = LANE * 0.5; orbit.a = 2.45
 function go() { if (state === "garage" || state === "done") { const d = state === "garage" ? me.d : LANE * 1.5; reset(); me.d = cs.d = d; } audio(); rev = 0; state = "play"; cs.in = 0; show(); try { view.focus({ preventScroll: true }); } catch (e) {} stat.reset(); }
 function pause(on) { if (on && state === "play") { state = "pause"; } else if (!on && state === "pause") { state = "play"; stat.reset(); } else return; for (const k in key) key[k] = 0; show(); last = 0; }
 /* 새 구간에 들어가면 이름을 한 번 띄움 */
-function place2() { const z = me.s < T0 ? 0 : me.s < T1 ? 1 : me.s < CE ? 2 : me.s < DT ? 3 : 4; if (z > me.zone) pop(["", say("노을 터널", "Sunset Tunnel"), say("밤 도시 🌃", "Night City 🌃"), say("새벽 숲길 🌲", "Dawn Forest 🌲"), say("아침 사막 🌵", "Desert Morning 🌵")][z]); me.zone = z; }
+function place2() { const z = me.s < T0 ? 0 : me.s < T1 ? 1 : me.s < CE ? 2 : me.s < DT ? 3 : 4; if (z > me.zone) pop(["", say("노을 터널", "Sunset Tunnel"), say("밤 도시 🌃", "Night City 🌃"), say("숲길 🌲", "Forest Road 🌲"), say("아침 사막 🌵", "Desert Morning 🌵")][z]); me.zone = z; }
 function pop(t) { const e = $("rdPop"); e.textContent = t; e.classList.remove("on"); void e.offsetWidth; e.classList.add("on"); }
 
 function drive(dt) {
@@ -123,7 +123,8 @@ function drive(dt) {
     let want = run ? (key.g ? TOP : CRUISE) : state === "done" ? 13 : 0;
     if (key.b && run) { me.v = Math.max(0, me.v - C.brake * dt); } else if (me.v < want) me.v = Math.min(want, me.v + (key.g ? mix(C.acc[0], C.acc[1], me.v / TOP) : 9) * dt); else me.v = Math.max(want, me.v - (state === "done" ? 14 : 5.5) * dt);
     me.v = Math.max(0, me.v - o.slope * 3 * dt);
-    const st = run ? key.r - key.l : 0; me.steer += (st - me.steer) * ease(st ? 5.5 : 8, dt);
+    const st = !run ? 0 : key.l && key.r ? key.last : key.r - key.l;      // 둘 다 눌려 있으면 나중에 누른 쪽(한쪽 글쇠가 걸려도 서로 지우지 않게)
+    me.steer += (st - me.steer) * ease(st ? 5.5 : 8, dt);
     const grip = Math.min(me.v * 0.3, C.grip), tl = state === "done" ? (LANE * 1.5 - me.d) * 0.8 : me.steer * grip;
     const old = me.vl; me.vl += (tl - me.vl) * ease(7, dt);
     me.d += (me.vl - o.k * me.v * me.v * 0.11) * dt; me.s += me.v * dt;
@@ -188,8 +189,8 @@ function camera(dt) {
 }
 const UP = new T.Vector3(0, 1, 0), snap = new T.Vector3();
 function frame(dt) {
-    time += dt;
-    if (state !== "pause") { if (state !== "garage") drive(dt); others(state === "garage" ? 0 : dt); }
+    /* 화면이 밀려도 차와 글쇠는 제 속도로: 긴 시간은 잘게 나눠 계산 */
+    for (let left = dt, h; left > 1e-6 || h === undefined; left -= h) { h = Math.min(left, 1 / 30); time += h; if (state !== "pause") { if (state !== "garage") drive(h); others(state === "garage" ? 0 : h); } }
     pose(car, me.s, me.d, 0, me.yaw, me.roll, me.v * dt, me.steer * 0.3); car.body.rotation.x = me.pitch; car.body.position.y = state === "play" && me.v > 3 ? Math.sin(time * 31) * 0.0025 : 0;
     const bl = state === "garage" ? 0 : clamp((me.v - 5) / 17, 0, 1); car.blur.visible = bl > 0.02; car.blur.material.opacity = bl * 0.86;
     car.group.visible = !(me.hit > 0 && Math.floor(me.hit * 9) % 2 && state === "play"); const br = state !== "garage" && key.b; car.brake.emissiveIntensity = br ? 4.2 : 1.1; car.tailGlow.forEach(g => { g.material.opacity = br ? 0.85 : 0.2; });
@@ -206,9 +207,9 @@ function frame(dt) {
 function tick(now) {
     raf = requestAnimationFrame(tick);
     if (!last) { last = now; return; }
-    const raw = now - last; last = now; const dt = Math.min(0.05, raw / 1000);
+    const raw = now - last; last = now; const dt = Math.min(0.25, raw / 1000);
     if (state === "pause") return;
-    frame(dt); hud(); engine(); revUp(dt); if (raw < 400) judge(raw);
+    frame(dt); hud(); engine(); revUp(dt); judge(Math.min(raw, 400));
 }
 
 /* ---------------- 속도에 맞춰 그림 낮추기·올리기 ----------------
@@ -224,7 +225,7 @@ const capAt = n => { set.cap = n; capEnd = time + capWait / 1000; capWait = Math
 function judge(ms) {
     if (stat.skip > 0) { stat.skip--; return; }
     stat.buf.push(ms); if (stat.buf.length < 60) return;
-    const s = stat.buf.slice().sort((a, b) => a - b), m = s[30]; stat.buf = []; stat.fps = Math.round(1000 / m); if (state === "play") stat.all.push(stat.fps);
+    const s = stat.buf.slice().sort((a, b) => a - b), m = s[30]; stat.buf = []; stat.fps = Math.round(1000 / m); if (state === "play") { stat.all.push(stat.fps); const z = me.fps[me.zone]; z[0] += stat.fps; z[1]++; }
     $("rdFps").textContent = say("그림 ", "Picture ") + (STEPS.length - step) + "/" + STEPS.length + say(" · 초당 " + stat.fps + "장", " · " + stat.fps + " fps");
     if (stat.up) { stat.up = false; if (m > OKUP) { capAt(step + 1); goStep(step + 1); return; } }
     if (set.cap && time > capEnd) { set.cap = 0; stat.good = 0; } if (stat.stop) { if (time < stat.stopEnd) return; stat.stop = false; stat.bad = 0; }
@@ -248,7 +249,7 @@ function hud() {
 function finish() {
     state = "done"; me.fin = 0.001; const old = set.bests[set.car], nb = !old || me.t < old; if (nb) { set.bests[set.car] = Math.round(me.t * 10) / 10; keep(); } sndWin();
     const av = stat.all.length ? Math.round(stat.all.reduce((a, b) => a + b, 0) / stat.all.length) : stat.fps;
-    $("rdCardT").textContent = say("도착했어요! 🏁", "You made it! 🏁"); $("rdCardB").innerHTML = "<dl><dt>" + say("걸린 시간", "Time") + "</dt><dd>" + fmt(me.t) + (nb ? " 🏆" : "") + "</dd><dt>" + C.name + say(" 최고 기록", " best") + "</dt><dd>" + fmt(set.bests[set.car]) + "</dd><dt>" + say("최고 속도", "Top speed") + "</dt><dd>" + Math.round(me.top * 3.6) + " km/h</dd><dt>" + say("추월", "Cars passed") + "</dt><dd>" + me.pass + say("대", "") + "</dd><dt>" + say("아슬아슬", "Close calls") + "</dt><dd>" + me.close + say("번", "") + "</dd><dt>" + say("화면 부드러움", "Smoothness") + "</dt><dd>" + say("초당 " + (av || "–") + "장", (av || "–") + " fps") + "</dd><dt>" + say("그림 단계", "Picture level") + "</dt><dd>" + (STEPS.length - step) + " / " + STEPS.length + "</dd></dl>";
+    $("rdCardT").textContent = say("도착했어요! 🏁", "You made it! 🏁"); $("rdCardB").innerHTML = "<dl><dt>" + say("걸린 시간", "Time") + "</dt><dd>" + fmt(me.t) + (nb ? " 🏆" : "") + "</dd><dt>" + C.name + say(" 최고 기록", " best") + "</dt><dd>" + fmt(set.bests[set.car]) + "</dd><dt>" + say("최고 속도", "Top speed") + "</dt><dd>" + Math.round(me.top * 3.6) + " km/h</dd><dt>" + say("추월", "Cars passed") + "</dt><dd>" + me.pass + say("대", "") + "</dd><dt>" + say("아슬아슬", "Close calls") + "</dt><dd>" + me.close + say("번", "") + "</dd><dt>" + say("화면 부드러움", "Smoothness") + "</dt><dd>" + say("초당 " + (av || "–") + "장", (av || "–") + " fps") + "</dd><dt>" + say("그림 단계", "Picture level") + "</dt><dd>" + (STEPS.length - step) + " / " + STEPS.length + "</dd></dl><p class=\"rd-zone\">" + [say("해안", "Coast"), say("터널", "Tunnel"), say("도시", "City"), say("숲길", "Forest"), say("사막", "Desert")].map((n, i) => "<span>" + n + " <b>" + (me.fps[i][1] ? Math.round(me.fps[i][0] / me.fps[i][1]) : "–") + "</b><br>" + say("좌우 " + me.keys[i] + "번", "steer " + me.keys[i]) + "</span>").join("") + "</p>";
     $("rdAgain").textContent = say("다시 달리기", "Drive again"); setTimeout(() => { if (state === "done") show(); }, 900); show(true);
 }
 function show(hold) {
@@ -299,13 +300,15 @@ function ui() {
     const MAP = { ArrowLeft: "l", KeyA: "l", ArrowRight: "r", KeyD: "r", ArrowUp: "g", KeyW: "g", Space: "g", ArrowDown: "b", KeyS: "b" };
     addEventListener("keydown", e => {
         if (e.ctrlKey || e.metaKey || e.altKey) return; const k = MAP[e.code];
-        if (state === "play" && k) { key[k] = 1; e.preventDefault(); return; }
+        if (state === "play" && k) { if (!key[k] && (k === "l" || k === "r")) { key.last = k === "l" ? -1 : 1; me.keys[me.zone]++; } key[k] = 1; e.preventDefault(); return; }
         if (state === "garage" && (k === "l" || k === "r") && !e.repeat) { choose(IDS[(IDS.indexOf(set.car) + (k === "r" ? 1 : IDS.length - 1)) % IDS.length]); e.preventDefault(); return; }
         if (e.repeat) return; if (e.code === "KeyM") mute(); else if (e.code === "KeyF") fs(); else if (e.code === "KeyC" && state === "play") nextCam(); else if (e.code === "KeyP" || e.code === "Escape") pause(state === "play");
         else if ((e.code === "Enter" || e.code === "Space") && !(document.activeElement && document.activeElement.tagName === "BUTTON")) { if (state === "garage") go(); else if (!$("rdCard").hidden) $("rdAgain").click(); e.preventDefault(); }
     });
-    addEventListener("keyup", e => { const k = MAP[e.code]; if (k) key[k] = 0; });
-    root.querySelectorAll(".rd-pad button").forEach(b => { const k = b.dataset.k, on = e => { e.preventDefault(); key[k] = 1; b.classList.add("on"); try { b.setPointerCapture(e.pointerId); } catch (x) {} }, off = () => { key[k] = 0; b.classList.remove("on"); }; b.addEventListener("pointerdown", on); ["pointerup", "pointercancel", "lostpointercapture"].forEach(n => b.addEventListener(n, off)); b.addEventListener("contextmenu", e => e.preventDefault()); });
+    /* 글쇠를 뗌. 반대쪽이 2.5초 넘게 눌린 채로 남아 있으면 걸린 것으로 보고 같이 풂 */
+    const downAt = { l: 0, r: 0 }; addEventListener("keyup", e => { const k = MAP[e.code]; if (!k) return; key[k] = 0; const o = k === "l" ? "r" : k === "r" ? "l" : ""; if (o && key[o] && performance.now() - downAt[o] > 2500) key[o] = 0; });
+    addEventListener("keydown", e => { const k = MAP[e.code]; if (k === "l" || k === "r") downAt[k] = performance.now(); });
+    root.querySelectorAll(".rd-pad button").forEach(b => { const k = b.dataset.k, on = e => { e.preventDefault(); if (k === "l" || k === "r") { key.last = k === "l" ? -1 : 1; me.keys[me.zone]++; } key[k] = 1; b.classList.add("on"); try { b.setPointerCapture(e.pointerId); } catch (x) {} }, off = () => { key[k] = 0; b.classList.remove("on"); }; b.addEventListener("pointerdown", on); ["pointerup", "pointercancel", "lostpointercapture"].forEach(n => b.addEventListener(n, off)); b.addEventListener("contextmenu", e => e.preventDefault()); });
     view.addEventListener("pointerdown", e => { if (state !== "garage") return; orbit.drag = { x: e.clientX, y: e.clientY, id: e.pointerId }; try { view.setPointerCapture(e.pointerId); } catch (x) {} });
     view.addEventListener("pointermove", e => { const d = orbit.drag; if (!d || d.id !== e.pointerId) return; orbit.a -= (e.clientX - d.x) * 0.008; orbit.e = clamp(orbit.e + (e.clientY - d.y) * 0.005, 0.02, 0.75); d.x = e.clientX; d.y = e.clientY; orbit.auto = false; });
     ["pointerup", "pointercancel"].forEach(n => view.addEventListener(n, () => { orbit.drag = null; }));

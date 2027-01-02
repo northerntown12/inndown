@@ -1,7 +1,7 @@
 /* 로드 트립 3D — 터널과 밤 도시 (2027-01-02)
    해안도로(0~3.6km) 다음: 터널(3.6~4.06km) → 밤 도시(4.06~6.4km). 빛은 모두 그림에 미리 칠해서 아주 가벼움
    mood(s) = 자리에 따라 노을 → 터널 → 밤으로 하늘·안개·빛 바꾸기 */
-import * as T from "./road3d-lib.js?v=11";
+import * as T from "./road3d-lib.js?v=12";
 
 const say = (ko, en) => document.documentElement.lang === "en" ? en : ko;      // 영어 페이지면 영어 글
 /* 밤 하늘 한 장. 배경용(별·달)과 차에 비치는 용(간판 불빛) 두 가지 */
@@ -149,7 +149,7 @@ export function buildNight(scene, W, k) {
     pts(lights, 0xffdca8, 3.4, 0.95); pts(warm, 0xffc46a, 0.62, 1); const rd = pts(red, 0xff3020, 5, 0.9); W.update.push(t => { rd.material.opacity = 0.35 + 0.65 * Math.pow(Math.max(0, Math.sin(t * 2)), 2); });
     /* 도시 표지판 */
     const gantry = (s, a, b) => { const g = sign(s, (c, w, h) => { c.fillStyle = "#123f8a"; c.fillRect(0, 0, w, h); c.strokeStyle = "#fff"; c.lineWidth = 6; c.strokeRect(9, 9, w - 18, h - 18); c.fillStyle = "#fff"; c.textAlign = "center"; c.textBaseline = "middle"; c.font = "800 64px " + FONT; c.fillText(a, w / 2, h * 0.34); c.font = "700 46px " + FONT; c.fillText(b, w / 2, h * 0.73); }, 7.6, 3, 7.4, 0.75); g.children[0].position.x = 4.2; for (const x of [HALF + 0.6]) { const q = new T.Mesh(new T.CylinderGeometry(0.16, 0.2, 9, 8), mPole); q.position.set(x, 4.3, -0.2); g.add(q); const z = new T.Mesh(new T.BoxGeometry(9.2, 0.2, 0.2), mPole); z.position.set(4.3, 8.5, -0.15); g.add(z); } };
-    gantry(T1 + 150, say("밤 도시", "Night City"), say("도착까지 ", "Finish ") + ((LEN - T1 - 150) / 1000).toFixed(1) + " km"); gantry(CE - 600, say("새벽 숲길", "Dawn Forest"), "0.6 km");
+    gantry(T1 + 150, say("밤 도시", "Night City"), say("도착까지 ", "Finish ") + ((LEN - T1 - 150) / 1000).toFixed(1) + " km"); gantry(CE - 600, say("숲길", "Forest Road"), "0.6 km");
     k.zone(0);
 }
 

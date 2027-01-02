@@ -1,6 +1,6 @@
 /* 로드 트립 3D — 새벽 숲길과 아침 사막 (2027-01-02)
    밤 도시(CE) 다음: 숲길(CE~DT) → 사막(DT~LEN). 모두 가벼운 재질(Lambert)이고 하늘빛은 amb 숫자로 넣음 */
-import * as T from "./road3d-lib.js?v=11";
+import * as T from "./road3d-lib.js?v=12";
 const say = (ko, en) => document.documentElement.lang === "en" ? en : ko;      // 영어 페이지면 영어 글
 
 /* 하늘 그림: kind 0 = 안개 낀 새벽, 1 = 맑은 아침 사막 */
@@ -119,6 +119,6 @@ export function buildWild(scene, W, k) {
       const g = sign(s - 26, (c, W2, H) => { c.fillStyle = "#b3201a"; c.fillRect(0, 0, W2, H); c.strokeStyle = "#ffe2a0"; c.lineWidth = 12; c.strokeRect(14, 14, W2 - 28, H - 28); c.fillStyle = "#fff3d0"; c.textAlign = "center"; c.textBaseline = "middle"; c.font = "800 " + say(104, 88) + "px 'Noto Sans KR', sans-serif"; c.fillText(say("사막 휴게소", "Desert Stop"), W2 / 2, H * 0.37); c.font = "700 58px 'Noto Sans KR', sans-serif"; c.fillText(say("시원한 음료 · 파이", "Cold drinks · Pie"), W2 / 2, H * 0.72); }, 5.4, 2.7, 7.6, 0.3); const p0 = at(s - 26, -HALF - 5); g.position.set(p0.x, p0.y, p0.z); const mp = new T.Mesh(new T.CylinderGeometry(0.16, 0.2, 9, 8), new T.MeshLambertMaterial({ color: 0x8a8580 })); mp.position.set(0, 4.3, -0.2); g.add(mp); }
     /* 표지판 */
     const board = (s, a, b, bg) => { const g = sign(s, (c, w, h) => { c.fillStyle = bg; c.fillRect(0, 0, w, h); c.strokeStyle = "#f6ead0"; c.lineWidth = 9; c.strokeRect(14, 14, w - 28, h - 28); c.fillStyle = "#fff6e2"; c.textAlign = "center"; c.textBaseline = "middle"; c.font = "800 84px 'Noto Sans KR', sans-serif"; c.fillText(a, w / 2, h * 0.37); c.font = "700 62px 'Noto Sans KR', sans-serif"; c.fillText(b, w / 2, h * 0.72); }, 3.5, 2, 3.5, 0.25); const o = at(s, HALF + 2.9); g.position.set(o.x, surf(s, HALF + 2.9) + 0.1, o.z); for (const x of [-1.1, 1.1]) { const q = new T.Mesh(new T.CylinderGeometry(0.08, 0.09, 4.6, 7), new T.MeshLambertMaterial({ color: 0x5a3d26 })); q.position.set(x, 2, -0.09); g.add(q); } };
-    const km = s => ((LEN - s) / 1000).toFixed(1) + " km"; k.zone(3); board(CE + 130, say("새벽 숲길", "Dawn Forest"), say("도착까지 ", "Finish ") + km(CE + 130), "#4a3220"); k.zone(4); board(DT + 120, say("아침 사막", "Desert Morning"), say("도착까지 ", "Finish ") + km(DT + 120), "#7a3a1c"); board(LEN - 1000, say("도착", "FINISH"), "1.0 km", "#7a3a1c"); arch(LEN, say("도착", "FINISH"));
+    const km = s => ((LEN - s) / 1000).toFixed(1) + " km"; k.zone(3); board(CE + 130, say("숲길", "Forest Road"), say("도착까지 ", "Finish ") + km(CE + 130), "#4a3220"); k.zone(4); board(DT + 120, say("아침 사막", "Desert Morning"), say("도착까지 ", "Finish ") + km(DT + 120), "#7a3a1c"); board(LEN - 1000, say("도착", "FINISH"), "1.0 km", "#7a3a1c"); arch(LEN, say("도착", "FINISH"));
     k.zone(0);
 }
