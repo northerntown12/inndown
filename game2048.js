@@ -633,7 +633,7 @@ window.T = window.T || function (ko) { return ko; };   /* lang.js가 없어도 �
 
     $("gNew").addEventListener("click", function () { sndClick(); newGame(true); });
     $("gAgain").addEventListener("click", function () { sndClick(); newGame(false); hideResult(); });
-    btnKeep.addEventListener("click", function () { sndClick(); keepGoing = true; persist(); hideResult(); });
+    btnKeep.addEventListener("click", function () { sndClick(); keepGoing = true; persist(); hideResult(); afterMove(0); });   // 2027-01-02: 2048을 만든 순간 판이 꽉 막혔으면 바로 "더 움직일 수 없어요" 창
     btnUndo.addEventListener("click", function () { sndClick(); undo(); });
     btnPeek.addEventListener("click", function () { sndClick(); peekBoard(); });
     btnReshow.addEventListener("click", function () { sndClick(); reshowResult(); });
