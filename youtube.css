@@ -337,3 +337,14 @@ html[lang="en"] .yt-item .yt-m, html[lang="en"] .yt-item .yt-note { padding-righ
 .yt-item.gone .yt-thumb img { opacity: .25; filter: grayscale(1); }
 .yt-list .yt-item.gone .yt-t { color: #8a6d55; }
 @media (max-width: 600px) { .yt-now-c { max-width: 24vw; overflow: hidden; text-overflow: ellipsis; } }
+
+/* 2027-01-02 사용자: 모든 순위에 유튜브 주소, 큰 화면 아래에 채널 · 조회수 · 주소 */
+.yt-url { display: table; max-width: 100%; margin: 3px 0 0; color: #1a56db; font-size: .82rem; line-height: 1.5; text-decoration: none; overflow-wrap: anywhere; }
+.yt-url:hover { text-decoration: underline; }
+.yt-url:focus-visible { outline: 2px solid #f5891f; outline-offset: 2px; }
+.yt-now-c:empty { display: none; }
+.yt-now-m { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 12px; padding: 0 10px 9px; background: #2b2118; color: #e9dccd; font-size: .82rem; line-height: 1.5; }
+.yt-now-m b { font-weight: 700; color: #fff; }
+.yt-now-m .yt-url { display: inline; margin: 0; color: #9cc2ff; }
+@media (max-width: 600px) { .yt-url { padding: 2px 0; font-size: .86rem; } }
+@media (min-width: 1000px) { .yt-stage { width: min(100%, calc((100vh - 238px) * 16 / 9)); } }   /* 아래 한 줄(채널·조회수·주소)이 늘어난 만큼 */

@@ -224,8 +224,9 @@
             var items = (d.items || []).slice(0, cat === "picks" || SHOW50.indexOf(cat) >= 0 ? 50 : SHOW);
             if (!items.length) { listEl.appendChild(el("li", "yt-msg", cat === "picks" ? T("영상을 고르고 있어요. 곧 채워질 거예요!", "Our picks are on the way — check back soon!") : T("지금은 보여 드릴 영상이 없어요.", "Nothing to show right now."))); return; }
             var lead = 0; while (lead < items.length - 1 && items[lead].ext) lead++;   /* 미리보기는 여기서 재생되는 첫 영상 (보통은 1위) */
-            items.forEach(function (v, i) { listEl.appendChild(row(v, i, i === lead)); });
-            firstSoon();
+            var auto = cat !== "picks";   /* 2027-01-02 사용자: 운영자 Picks는 저절로 재생하지 않음 */
+            items.forEach(function (v, i) { listEl.appendChild(row(v, i, auto && i === lead)); });
+            if (auto) firstSoon(); else clearTimeout(firstT);
         }, function () {
             if (cur !== cat) return;
             listEl.innerHTML = "";
@@ -239,6 +240,15 @@
     function ytLink(v) {
         var a = el("a", "yt-out", T("유튜브에서 보기 ↗", "Watch on YouTube ↗"));
         a.href = ytUrl(v); a.target = "_blank"; a.rel = "noopener"; a.title = T("이 영상은 유튜브에서만 볼 수 있어요 (새 창)", "This video plays on YouTube only (new tab)");
+        a.addEventListener("click", function (e) { e.stopPropagation(); endPreview(); if (!stage.hidden) stop(); });
+        return a;
+    }
+
+    /* 2027-01-02 사용자: 모든 순위에 채널 이름 · 조회수 · 유튜브 주소. 주소를 누르면 유튜브가 새 창으로 */
+    function viewsText(v) { return v.views == null ? "" : EN ? views(v.views) : "조회수\u00a0" + views(v.views); }
+    function addr(v) {
+        var a = el("a", "yt-url", "youtu.be/" + v.id);
+        a.href = "https://youtu.be/" + encodeURIComponent(v.id); a.target = "_blank"; a.rel = "noopener"; a.title = T("유튜브에서 열기 (새 창)", "Open on YouTube (new tab)");
         a.addEventListener("click", function (e) { e.stopPropagation(); endPreview(); if (!stage.hidden) stop(); });
         return a;
     }
@@ -263,8 +273,9 @@
         var m = el("div", "yt-m");
         m.appendChild(el("b", "", v.channel || ""));
         if (v.channel) m.appendChild(el("i", "yt-dot", " · "));
-        if (v.views != null) m.appendChild(document.createTextNode(views(v.views) + (v.published ? " · " + ago(v.published) : "")));
+        if (v.views != null) m.appendChild(document.createTextNode(viewsText(v) + (v.published ? " · " + ago(v.published) : "")));
         info.appendChild(m);
+        if (!v.gone) info.appendChild(addr(v));
         if (v.note) info.appendChild(el("p", "yt-note", "💬 " + v.note));   /* 운영자 한마디 */
         info.appendChild(saveBtn(v));
         if (v.ext) info.appendChild(ytLink(v));
@@ -399,7 +410,12 @@
         f.referrerPolicy = "strict-origin-when-cross-origin";
         fr.appendChild(f);
         $("ytNowT").textContent = v.title;
-        $("ytNowC").textContent = v.channel || "";
+        $("ytNowC").textContent = "";
+        var nm = stage.querySelector(".yt-now-m") || stage.appendChild(el("div", "yt-now-m"));   /* 큰 화면 아래: 채널 · 조회수 · 주소 */
+        nm.innerHTML = "";
+        if (v.channel) nm.appendChild(el("b", "", v.channel));
+        if (v.views != null) nm.appendChild(el("span", "", viewsText(v)));
+        nm.appendChild(addr(v));
         var old = stage.querySelector(".yt-save"); if (old) old.remove();
         $("ytClose").parentNode.insertBefore(saveBtn(v), $("ytClose"));
         stage.hidden = false;
