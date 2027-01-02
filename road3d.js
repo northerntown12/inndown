@@ -1,12 +1,13 @@
-/* 로드 트립 3D — 맛보기 (2027-01-02): 차 4종 + 노을 해안도로 → 터널 → 밤 도시 6.4km
+/* 로드 트립 3D — 맛보기 (2027-01-02): 차 4종 + 노을 해안도로 → 터널 → 밤 도시 → 숲길 → 사막 11km
    road3d-lib.js  = 3D 그리기 도구 three.js (MIT 라이선스, 우리 사이트에 같이 둠)
-   road3d-sound.js = 엔진 소리   road3d-car.js = 자동차 모양   road3d-world.js = 길·바다·산·나무   road3d-night.js = 터널·밤 도시   이 파일 = 운전·화면·소리
+   road3d-sound.js = 엔진 소리   road3d-car.js = 자동차 모양   road3d-world.js = 길·바다·산·나무   road3d-night.js = 터널·밤 도시   road3d-wild.js = 숲길·사막   이 파일 = 운전·화면·소리
    기억(이 기기에만): road3dSettings.v1 { car, color, muted, cam, q(그림 단계), bests(차마다 기록) } */
-import * as T from "./road3d-lib.js?v=10";
-import { buildCar, buildTraffic } from "./road3d-car.js?v=10";
-import { ENGINES, prepare, gearbox, makeEngine } from "./road3d-sound.js?v=10";
-import { bakeNight } from "./road3d-night.js?v=10";
-import { buildWorld, bakeSky, skyMesh, at, SUN, LEN, T0, T1, HALF, LANE } from "./road3d-world.js?v=10";
+import * as T from "./road3d-lib.js?v=11";
+import { buildCar, buildTraffic } from "./road3d-car.js?v=11";
+import { ENGINES, prepare, gearbox, makeEngine } from "./road3d-sound.js?v=11";
+import { bakeNight } from "./road3d-night.js?v=11";
+import { bakeWild } from "./road3d-wild.js?v=11";
+import { buildWorld, bakeSky, skyMesh, at, SUN, SUN2, SUN3, LEN, CE, DT, T0, T1, HALF, LANE } from "./road3d-world.js?v=11";
 
 const say = (ko, en) => document.documentElement.lang === "en" ? en : ko;      // 영어 페이지면 영어 글
 const $ = id => document.getElementById(id), root = $("rd"), view = $("rdView");
@@ -30,7 +31,7 @@ const CARS = {
     truck: { name: say("픽업트럭", "Pickup"), engine: "big8", text: say("묵직하게 밀고 나가요 · 굵은 8기통", "Heavy and hard to stop · big V8"), top: 55, acc: [12.5, 2.8], brake: 28, grip: 8.3, roll: 1.6, soft: 0.45, push: 5.5, star: [3, 2, 5] }
 }, IDS = Object.keys(CARS);
 if (!Object.hasOwn(CARS, set.car)) set.car = "sport";
-if (!set.bests || typeof set.bests !== "object" || set.road !== 2) set.bests = {}; set.road = 2;      // 길이 3.6 → 6.4km로 바뀌어 기록은 새로 시작
+if (!set.bests || typeof set.bests !== "object" || set.road !== 3) set.bests = {}; set.road = 3;      // 길이 11km로 바뀌어 기록은 새로 시작
 let C = CARS[set.car], TOP = C.top;
 const COLORS = [[say("빨강", "Red"), 0xb80a1c], [say("주황", "Orange"), 0xe8560a], [say("파랑", "Blue"), 0x0d3f9c], [say("흰색", "White"), 0xe9e9ee], [say("검정", "Black"), 0x0e0f13], [say("초록", "Green"), 0x0b4a38]];
 if (!(set.color >= 0 && set.color < COLORS.length)) set.color = 0;
@@ -65,8 +66,8 @@ async function boot() {
     scene = new T.Scene(); cam = new T.PerspectiveCamera(60, 1, 0.25, 7000);
     await load(say("하늘에 노을을 그리는 중…", "Painting the sunset…"), 20);
     const sky = bakeSky(R, Math.min(R.capabilities.maxTextureSize, set.q >= 3 ? 2048 : touch ? 3072 : 4096));
-    const night = bakeNight(R, set.q >= 3 ? 1024 : 2048), shine = bakeNight(R, sky.image.width, true);      // 노을 하늘과 크기가 같아야 터널에서 재질을 다시 안 만듦(멈칫 방지)
-    MOOD.sky = { k: { value: 0 } }; scene.add(skyMesh(sky, night, MOOD.sky.k)); const pm = new T.PMREMGenerator(R); MOOD.envs = [pm.fromEquirectangular(sky).texture, pm.fromEquirectangular(shine).texture]; scene.environment = MOOD.envs[0]; scene.environmentIntensity = 0.9; pm.dispose(); shine.dispose();
+    const night = bakeNight(R, set.q >= 3 ? 1024 : 2048), shine = bakeNight(R, 2048, true), low = bakeSky(R, 2048), dawn = bakeWild(R, 2048, 0, SUN2), morn = bakeWild(R, 2048, 1, SUN3);      // 차에 비치는 그림은 모두 2048로 같아야 재질을 다시 안 만듦(멈칫 방지). 더 크면 그래픽 기억 장치를 너무 씀
+    MOOD.sky = { k: { value: 0 }, t: { value: sky }, t2: { value: night } }; scene.add(skyMesh(MOOD.sky)); const pm = new T.PMREMGenerator(R); MOOD.envs = [low, shine, dawn.texture, morn.texture].map(q => pm.fromEquirectangular(q).texture); MOOD.skies = [sky, night, dawn.texture, morn.texture]; MOOD.dir = new T.Vector3().copy(SUN); scene.environment = MOOD.envs[0]; scene.environmentIntensity = 0.9; pm.dispose(); shine.dispose(); low.dispose();
     sun = new T.DirectionalLight(0xffa860, 4.6); sun.castShadow = true; const c = sun.shadow.camera; c.left = -34; c.right = 34; c.top = 26; c.bottom = -20; c.near = 1; c.far = 190; sun.shadow.bias = -0.0006; sun.shadow.normalBias = 0.05; scene.add(sun, sun.target);
     MOOD.hemi = new T.HemisphereLight(0x8a8fc4, 0x6a4436, 0.5); scene.add(MOOD.hemi); MOOD.sun = sun; MOOD.R = R;
     await load(say("바다와 산을 만드는 중…", "Building the sea and hills…"), 38);
@@ -113,7 +114,7 @@ function garage() { state = "garage"; reset(); me.d = LANE * 0.5; orbit.a = 2.45
 function go() { if (state === "garage" || state === "done") { const d = state === "garage" ? me.d : LANE * 1.5; reset(); me.d = cs.d = d; } audio(); rev = 0; state = "play"; cs.in = 0; show(); try { view.focus({ preventScroll: true }); } catch (e) {} stat.reset(); }
 function pause(on) { if (on && state === "play") { state = "pause"; } else if (!on && state === "pause") { state = "play"; stat.reset(); } else return; for (const k in key) key[k] = 0; show(); last = 0; }
 /* 새 구간에 들어가면 이름을 한 번 띄움 */
-function place2() { const z = me.s < T0 ? 0 : me.s < T1 ? 1 : 2; if (z > me.zone) pop(["", say("노을 터널", "Sunset Tunnel"), say("밤 도시 🌃", "Night City 🌃")][z]); me.zone = z; }
+function place2() { const z = me.s < T0 ? 0 : me.s < T1 ? 1 : me.s < CE ? 2 : me.s < DT ? 3 : 4; if (z > me.zone) pop(["", say("노을 터널", "Sunset Tunnel"), say("밤 도시 🌃", "Night City 🌃"), say("새벽 숲길 🌲", "Dawn Forest 🌲"), say("아침 사막 🌵", "Desert Morning 🌵")][z]); me.zone = z; }
 function pop(t) { const e = $("rdPop"); e.textContent = t; e.classList.remove("on"); void e.offsetWidth; e.classList.add("on"); }
 
 function drive(dt) {
@@ -194,9 +195,9 @@ function frame(dt) {
     car.group.visible = !(me.hit > 0 && Math.floor(me.hit * 9) % 2 && state === "play"); const br = state !== "garage" && key.b; car.brake.emissiveIntensity = br ? 4.2 : 1.1; car.tailGlow.forEach(g => { g.material.opacity = br ? 0.85 : 0.2; });
     camera(dt);
     /* 해 그림자는 차 둘레만. 그림자가 떨리지 않게 1m씩 옮김 */
-    const a = at(me.s, 0, O2).a, fw = state === "garage" ? 0 : 13; snap.set(Math.round(car.group.position.x + Math.sin(a) * fw), Math.round(car.group.position.y), Math.round(car.group.position.z - Math.cos(a) * fw)); sun.target.position.copy(snap); sun.position.copy(snap).addScaledVector(SUN, 95);
-    world.sea.position.x = cam.position.x; world.sea.position.z = cam.position.z; world.far.position.set(cam.position.x, 0, cam.position.z);
-    world.sunGlow.forEach(g => g.position.copy(cam.position).addScaledVector(SUN, 3000)); world.update.forEach(f => f(time));
+    const a = at(me.s, 0, O2).a, fw = state === "garage" ? 0 : 13; snap.set(Math.round(car.group.position.x + Math.sin(a) * fw), Math.round(car.group.position.y), Math.round(car.group.position.z - Math.cos(a) * fw)); sun.target.position.copy(snap); sun.position.copy(snap).addScaledVector(MOOD.dir, 95);
+    world.sea.position.x = cam.position.x; world.sea.position.z = cam.position.z; world.far.position.set(cam.position.x, 0, cam.position.z); world.wildFar.position.set(cam.position.x, at(me.s, 0, O2).y - 4, cam.position.z);
+    world.sunGlow.forEach(g => g.position.copy(cam.position).addScaledVector(MOOD.dir, 3000)); world.update.forEach(f => f(time));
     /* 자리마다 하늘·빛 바꾸기 + 내 전조등이 길을 비추는 자리 */
     const nt = world.mood(me.s, MOOD); { const p = car.group.position, h = a + me.yaw; world.beam.hp.value.set(p.x + Math.sin(a) * car.shape.L, p.y, p.z - Math.cos(a) * car.shape.L); world.beam.hd.value.set(Math.sin(h), 0, -Math.cos(h)); }
     for (const c of traffic) if (c.red) c.red.visible = nt > 0.3; if (state === "play") place2();

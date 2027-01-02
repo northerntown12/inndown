@@ -1,7 +1,8 @@
 /* 로드 트립 3D — 해안도로 세상 (2027-01-02)
    길·바다·산·나무·집·하늘을 모두 코드로 만듦. 그림 파일 없음 */
-import * as T from "./road3d-lib.js?v=10";
-import { buildNight, setTree } from "./road3d-night.js?v=10";
+import * as T from "./road3d-lib.js?v=11";
+import { buildNight, setTree } from "./road3d-night.js?v=11";
+import { buildWild } from "./road3d-wild.js?v=11";
 
 /* ---------- 작은 도구 ---------- */
 const say = (ko, en) => document.documentElement.lang === "en" ? en : ko;      // 영어 페이지면 영어 글
@@ -12,8 +13,10 @@ function noise(x, y) { const a = Math.floor(x), b = Math.floor(y), u = x - a, v 
 const fbm = (x, y, o) => { let f = 0, a = 0.5; for (let i = 0; i < (o || 4); i++) { f += a * noise(x, y); x = x * 2.03 + 17.1; y = y * 2.03 + 9.7; a *= 0.5; } return f; };
 
 /* ---------- 길 ---------- */
-/* 해안도로 0~T0, 터널 T0~T1, 밤 도시 T1~LEN */
-export const LEN = 6400, T0 = 3600, T1 = 4060, CO = T0 - 440, STEP = 2, HALF = 8.2, LANE = 3.6;
+/* 해안도로 0~T0, 터널 T0~T1, 밤 도시 T1~CE, 새벽 숲길 CE~DT, 아침 사막 DT~LEN */
+export const LEN = 11000, CE = 6400, DT = 8600, T0 = 3600, T1 = 4060, CO = T0 - 440, STEP = 2, HALF = 8.2, LANE = 3.6;
+const dirOf = (el, az) => new T.Vector3(Math.sin(az) * Math.cos(el), Math.sin(el), -Math.cos(az) * Math.cos(el));
+export const SUN2 = dirOf(0.2, 0.62), SUN3 = dirOf(0.66, 1.05);      // 새벽 해, 아침 해
 export const SUN = (() => { const el = 0.125, az = 0.62; return new T.Vector3(Math.sin(az) * Math.cos(el), Math.sin(el), -Math.cos(az) * Math.cos(el)); })();
 const N0 = -120 / STEP, N1 = (LEN + 700) / STEP, X = [], Y = [], Z = [], A = [], K = [];
 (function () {
@@ -23,7 +26,7 @@ const N0 = -120 / STEP, N1 = (LEN + 700) / STEP, X = [], Y = [], Z = [], A = [],
     for (let i = 0; i <= N1; i++) { const s = i * STEP, a = head(s); pts.push([x, z, a]); x += Math.sin(a) * STEP; z -= Math.cos(a) * STEP; }
     for (let i = N0; i < 0; i++) { X.push(0); Z.push(-i * STEP); A.push(0); }
     pts.forEach(p => { X.push(p[0]); Z.push(p[1]); A.push(p[2]); });
-    for (let i = 0; i < X.length; i++) { const s = (i + N0) * STEP; const fl = 1 - 0.72 * sm(T0 + 40, T1 + 60, s); Y.push(15 + (5.5 * Math.sin(s / 210 + 0.6) + 2.2 * Math.sin(s / 97)) * fl); K.push(i ? (A[i] - A[i - 1]) / STEP : 0); }
+    for (let i = 0; i < X.length; i++) { const s = (i + N0) * STEP; const fl = 1 - 0.72 * sm(T0 + 40, T1 + 60, s) + 0.62 * sm(CE - 60, CE + 300, s); Y.push(15 + (5.5 * Math.sin(s / 210 + 0.6) + 2.2 * Math.sin(s / 97)) * fl); K.push(i ? (A[i] - A[i - 1]) / STEP : 0); }
 })();
 export function at(s, d, out) {       // 길 위 s미터, 가운데에서 오른쪽으로 d미터
     const f = clamp(s / STEP - N0, 0, X.length - 1.001), i = Math.floor(f), t = f - i, a = mix(A[i], A[i + 1], t);
@@ -108,8 +111,8 @@ void main(){float ph=(v.x-.5)*6.2831853,th=(v.y-.5)*3.1415927;vec3 d=vec3(cos(th
 }
 
 /* 하늘은 다른 것을 다 그린 뒤 빈 곳에만 그림 (가려질 곳을 그리지 않아서 빠름) */
-export function skyMesh(t, t2, k) {
-    const m = new T.ShaderMaterial({ uniforms: { t: { value: t }, t2: { value: t2 }, k, ip: { value: new T.Matrix4() }, iv: { value: new T.Matrix4() } }, depthWrite: false,
+export function skyMesh(u) {
+    const m = new T.ShaderMaterial({ uniforms: { t: u.t, t2: u.t2, k: u.k, ip: { value: new T.Matrix4() }, iv: { value: new T.Matrix4() } }, depthWrite: false,
         vertexShader: "varying vec3 d;uniform mat4 ip,iv;void main(){vec4 q=ip*vec4(position.xy,1.,1.);d=(iv*vec4(q.xyz/q.w,0.)).xyz;gl_Position=vec4(position.xy,1.,1.);}",
         fragmentShader: "varying vec3 d;uniform sampler2D t,t2;uniform float k;void main(){vec3 n=normalize(d);vec2 q=vec2(atan(n.z,n.x)*.15915494+.5,asin(clamp(n.y,-1.,1.))*.31830989+.5);vec3 c;if(k<=0.)c=texture2D(t,q).rgb;else if(k>=1.)c=texture2D(t2,q).rgb;else c=mix(texture2D(t,q).rgb,texture2D(t2,q).rgb,k);gl_FragColor=vec4(c,1.);\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n}" });
     const o = new T.Mesh(new T.PlaneGeometry(2, 2), m); o.frustumCulled = false; o.renderOrder = 50; o.matrixAutoUpdate = false;
@@ -209,7 +212,7 @@ function bake(list) {      // [[모양, [자리표…]], …]
 }
 /* ---------- 모두 놓기 ---------- */
 export function buildWorld(scene, r, aniso) {
-    const fogCol = new T.Color(0.66, 0.34, 0.29), fogD = 0.00115, W = { update: [], parts: [], coast: [] }; let zn = 0; const part = (m, s0, s1, max, min, cast) => { W.parts.push({ m, s0, s1, max, min: min || 0, cast: !!cast, z: zn }); return m; };
+    const fogCol = new T.Color(0.66, 0.34, 0.29), fogD = 0.00115, W = { update: [], parts: [], coast: [], fewHide: [] }; let zn = 0; const part = (m, s0, s1, max, min, cast) => { W.parts.push({ m, s0, s1, max, min: min || 0, cast: !!cast, z: zn }); return m; };
     scene.fog = new T.FogExp2(fogCol.clone(), fogD);
     const R = rng(2027), CH = 120, chunks = []; for (let s = -120; s < T0 + 110; s += CH) chunks.push(s);
     const rT = roadTex(aniso), gT = groundTex(Math.min(4, aniso));
@@ -305,7 +308,7 @@ export function buildWorld(scene, r, aniso) {
     const mPole = new T.MeshStandardMaterial({ color: 0x5d6068, metalness: 0.7, roughness: 0.4 });
     for (let k = 1; k <= 3; k++) { const g = sign(k * 1000, (c, w, h) => { c.fillStyle = "#14623f"; c.fillRect(0, 0, w, h); c.strokeStyle = "#fff"; c.lineWidth = 9; c.strokeRect(14, 14, w - 28, h - 28); c.fillStyle = "#fff"; c.textAlign = "center"; c.font = "700 74px 'Noto Sans KR', sans-serif"; c.fillText(say("노을 해안도로", "Sunset Coast"), w / 2, h * 0.42); c.font = "800 66px 'Noto Sans KR', sans-serif"; c.fillText(say("터널까지 ", "Tunnel ") + (3.6 - k).toFixed(1) + " km", w / 2, h * 0.82); }, 3.4, 2.1, 4.1); g.children[0].position.x = 0; const o = at(k * 1000, HALF + 2.3); g.position.set(o.x, o.y, o.z); for (const x of [-1, 1]) { const q = new T.Mesh(new T.CylinderGeometry(0.06, 0.06, 5.4, 8), mPole); q.position.set(x, 2.4, -0.08); g.add(q); } }
     const arch = (s, txt) => { const g = sign(s, (c, w, h) => { c.fillStyle = "#1b1f33"; c.fillRect(0, 0, w, h); c.fillStyle = "#f5891f"; c.fillRect(0, h - 7, w, 7); c.textBaseline = "middle"; c.font = "800 40px Arial, 'Noto Sans KR', sans-serif"; if (txt) { c.textAlign = "center"; c.fillStyle = "#fff"; c.fillText(txt, w / 2, h / 2 - 3); } else { const a = "wowezbox", b = ".com", wa = c.measureText(a).width, wb = c.measureText(b).width, x = (w - wa - wb) / 2; c.textAlign = "left"; c.fillStyle = "#fff"; c.fillText(a, x, h / 2 - 3); c.fillStyle = "#f5891f"; c.fillText(b, x + wa, h / 2 - 3); } }, HALF * 2 + 1.6, 1.9, 6.6); for (const x of [-1, 1]) { const q = new T.Mesh(new T.BoxGeometry(0.5, 7.9, 0.5), mPole); q.position.set(x * (HALF + 0.9), 3.6, -0.3); q.castShadow = true; g.add(q); } const q = new T.Mesh(new T.BoxGeometry(HALF * 2 + 2.3, 2.1, 0.4), mPole); q.position.set(0, 6.6, -0.26); q.castShadow = true; g.add(q); };
-    arch(38); zn = 2; arch(LEN, say("도착", "FINISH")); zn = 0;
+    arch(38); 
 
     /* 빛 번짐 그림(가벼운 방식): 해, 가로등, 등대 */
     const dot = softDot("rgba(255,255,255,1)", "rgba(255,190,110,.55)"), spr = (c, s, op, far2) => { const m = new T.Sprite(new T.SpriteMaterial({ map: dot, color: c, blending: T.AdditiveBlending, transparent: true, depthWrite: false, fog: false, opacity: op, sizeAttenuation: true })); m.scale.setScalar(s); scene.add(m); return m; };
@@ -314,9 +317,10 @@ export function buildWorld(scene, r, aniso) {
     W.lhGlow = spr(0xfff0c0, 30, 0.9); W.lhGlow.position.copy(W.light); W.update.push(t => { const q = Math.pow(Math.max(0, Math.sin(t * 1.1)), 12); W.lhGlow.material.opacity = 0.25 + 0.75 * q; W.lhGlow.scale.setScalar(14 + 34 * q); });
     W.dot = dot;
     /* 해안에서만 보이는 것(터널에 들어가면 숨김) */
-    W.coast.push(...extra, ...boats, w, far, ...W.sunGlow, W.lhGlow, W.lampPts, W.lhouse);
+    W.coast.push(...extra, ...boats, w, far, W.lhGlow, W.lampPts, W.lhouse);
     setTree(T.mergeVertices(join([paint(put(new T.CylinderGeometry(0.09, 0.13, 2.6, 6, 1), 0, 1.3, 0), [0.05, 0.035, 0.03]), ...[[0, 3.9, 0, 1.35], [0.7, 3.4, 0.3, 0.9], [-0.6, 3.5, -0.4, 0.95]].map((b, i) => { const g = rough(new T.IcosahedronGeometry(1, 1), 0.5, 2, i * 5 + 2); g.scale(b[3], b[3] * 0.95, b[3]); g.computeVertexNormals(); return paint(put(g, b[0], b[1], b[2]), green(2.6, 5, [0.012, 0.016, 0.014], [0.05, 0.062, 0.03])); })])));
-    buildNight(scene, W, { at, strip, part, canvas, tex, rng, mix, sm, clamp, fbm, noise, ground, paint, join, put, bake, sign, dot, mGround, mPole, lampGeo: SM.lamp, bushGeo: SM.bush, pineGeo: HI.pine, mVC, rT, aniso, HALF, LEN, T0, T1, zone: z => { zn = z; } });
+    buildNight(scene, W, { at, strip, part, canvas, tex, rng, mix, sm, clamp, fbm, noise, ground, paint, join, put, bake, sign, dot, mGround, mPole, lampGeo: SM.lamp, bushGeo: SM.bush, pineGeo: HI.pine, mVC, rT, aniso, HALF, LEN, CE, T0, T1, zone: z => { zn = z; } });
+    buildWild(scene, W, { at, strip, part, canvas, tex, rng, mix, sm, clamp, fbm, noise, paint, join, put, rough, bake, sign, arch, bushGeo: SM.bush, rockGeo: SM.rock, rT, gT, aniso, HALF, LEN, CE, DT, zone: z => { zn = z; } });
     /* 오래된 그래픽용: 땅·나무·집·담을 가벼운 재질로 바꿔 그림(색은 거의 같음). 화면을 흐리게 하는 것보다 낫다 */
     const light = new Map(), mk = (m, up, dn) => {
         const q = new T.MeshLambertMaterial({ color: m.color, map: m.map, vertexColors: m.vertexColors, side: m.side, alphaTest: m.alphaTest });
@@ -337,10 +341,24 @@ export function buildWorld(scene, r, aniso) {
     W.mood = (s, L) => {      // L = { sun, hemi, sky, envs:[노을, 밤], R }
         const a = sm(T0 - 6, T0 + 34, s), b = sm(T1 - 50, T1 + 14, s), n = sm(T0 + 60, T1 - 110, s), f = scene.fog;
         f.color.copy(FC[0]).lerp(FC[1], a).lerp(FC[2], b); f.density = mix(mix(fogD, 0.0034, a), 0.0017, b);
-        L.sun.intensity = 4.6 * (1 - a); L.hemi.intensity = mix(mix(0.5, 0.5, a), 0.9, b); L.hemi.color.copy(HC[0]).lerp(HC[1], a).lerp(HC[2], b); L.sky.k.value = n;
+        L.sun.intensity = 4.6 * (1 - a); L.hemi.intensity = mix(mix(0.5, 0.5, a), 0.9, b); L.hemi.color.copy(HC[0]).lerp(HC[1], a).lerp(HC[2], b); L.sky.k.value = n; L.sky.t.value = L.skies[0]; L.sky.t2.value = L.skies[1]; L.dir.copy(SUN); L.sun.color.setHex(0xffa860);
         const night = s > T0 + 22, e = L.envs[night ? 1 : 0]; if (scene.environment !== e) scene.environment = e; scene.environmentIntensity = night ? mix(0.85, 1.7, b) : mix(0.9, 0.45, a); scene.environmentRotation.y = night ? s * 0.021 : 0;
-        W.beam.hk.value = mix(0.35, 1, b); L.R.shadowMap.autoUpdate = s < T0 + 60; return b;
+        W.beam.hk.value = mix(0.35, 1, b); L.R.shadowMap.autoUpdate = s < T0 + 60; W.sunGlow[0].material.opacity = 0.2; W.sunGlow[1].material.opacity = 0.55;
+        if (s > CE - 300) wild(s, L); return b * (1 - sm(CE, CE + 420, s));
     };
-    W.cull = (s, view) => { const z0 = s < T0 + 26, z1 = s > T0 - 900 && s < T1 + 60, z2 = s > T0 + 60; for (const q of W.coast) q.visible = z0; if (z0 && W.few) for (const q of extra) q.visible = false; for (const p of W.parts) { if (!(p.z === 0 ? z0 : p.z === 1 ? z1 : z2)) { p.m.visible = false; continue; } const d = s < p.s0 ? p.s0 - s : s > p.s1 ? s - p.s1 : 0, back = s > p.s1 + 90; p.m.visible = !back && d <= p.max * view && (!p.min || d > p.min * view); if (p.cast) p.m.castShadow = d < 45; } };
+    /* 밤 → 새벽 숲 → 아침 사막 */
+    const W2 = { fog: [new T.Color(0.66, 0.47, 0.32), new T.Color(0.80, 0.60, 0.46)], sun: [new T.Color(0xffc48a), new T.Color(0xfff0da)], hemi: [new T.Color(0xa8b8d8), new T.Color(0xbfd4ff)], up: [0x2a3058, 0x9aa0b0, 0x8796b8].map(h => new T.Color(h)), dn: [0x15172c, 0x5c5040, 0x7c5c42].map(h => new T.Color(h)), gc: [new T.Color(0.1, 0.1, 0.2), new T.Color(0.95, 0.66, 0.38), new T.Color(0.5, 0.46, 0.42)] };
+    function wild(s, L) {
+        const p = sm(CE - 250, CE + 420, s), q = sm(DT - 150, DT + 190, s), f = scene.fog, up = sm(CE - 40, CE + 480, s);
+        f.color.copy(FC[2]).lerp(W2.fog[0], p).lerp(W2.fog[1], q); f.density = mix(mix(0.0017, 0.0054, p), 0.00052, q);
+        L.sky.k.value = q > 0 ? q : p; L.sky.t.value = L.skies[q > 0 ? 2 : 1]; L.sky.t2.value = L.skies[q > 0 ? 3 : 2];
+        L.sun.intensity = mix(4.8 * up, 4.9, q); L.sun.color.copy(W2.sun[0]).lerp(W2.sun[1], q); L.dir.copy(SUN2).lerp(SUN3, q).normalize();
+        L.hemi.intensity = mix(mix(0.9, 0.35, p), 0.4, q); L.hemi.color.copy(HC[2]).lerp(W2.hemi[0], p).lerp(W2.hemi[1], q);
+        const sw = [CE + 90, DT + 20], e = s < sw[0] ? 1 : s < sw[1] ? 2 : 3, near = Math.min(Math.abs(s - sw[0]), Math.abs(s - sw[1])); if (scene.environment !== L.envs[e]) scene.environment = L.envs[e]; scene.environmentIntensity = [0, 1.7, 0.95, 0.9][e] * mix(0.4, 1, sm(0, 50, near)); scene.environmentRotation.y = e === 1 ? s * 0.021 : 0;
+        W.beam.hk.value = 1 - sm(CE + 60, CE + 420, s); L.R.shadowMap.autoUpdate = s > CE - 120;
+        const A = W.amb; A.aU.value.copy(W2.up[0]).lerp(W2.up[1], p).lerp(W2.up[2], q); A.aD.value.copy(W2.dn[0]).lerp(W2.dn[1], p).lerp(W2.dn[2], q); A.gc.value.copy(W2.gc[0]).lerp(W2.gc[1], p).lerp(W2.gc[2], q);
+        W.shaft.opacity = 0.11 * sm(CE + 250, CE + 500, s); W.sunGlow[0].material.opacity = mix(0.24 * p, 0.04, q); W.sunGlow[1].material.opacity = mix(0.45 * p, 0.3, q);
+    }
+    W.cull = (s, view) => { const z0 = s < T0 + 26, z1 = s > T0 - 900 && s < T1 + 60, z2 = s > T0 + 60 && s < CE + 40, z3 = s > CE - 1000 && s < DT + 60, z4 = s > DT - 420, z5 = s > DT - 1200; for (const g of W.sunGlow) g.visible = z0 || s > CE - 100; W.wood.visible = s > CE - 100 && s < DT + 30; W.sands.visible = s > DT - 60; for (const q of W.coast) q.visible = z0; if (z0 && W.few) for (const q of extra) q.visible = false; for (const p of W.parts) { if (!(p.z === 0 ? z0 : p.z === 1 ? z1 : p.z === 2 ? z2 : p.z === 3 ? z3 : p.z === 4 ? z4 : z5)) { p.m.visible = false; continue; } const d = s < p.s0 ? p.s0 - s : s > p.s1 ? s - p.s1 : 0, back = s > p.s1 + 90; p.m.visible = !back && d <= p.max * view && (!p.min || d > p.min * view); if (p.cast) p.m.castShadow = d < 45; } if (W.few) for (const q of W.fewHide) q.visible = false; };
     return W;
 }
