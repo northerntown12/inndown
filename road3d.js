@@ -1,10 +1,11 @@
 /* 로드 트립 3D — 맛보기 (2027-01-02): 스포츠카 + 노을 해안도로 3.6km
    road3d-lib.js  = 3D 그리기 도구 three.js (MIT 라이선스, 우리 사이트에 같이 둠)
-   road3d-car.js  = 자동차 모양   road3d-world.js = 길·바다·산·나무   이 파일 = 운전·화면·소리
+   road3d-sound.js = 엔진 소리   road3d-car.js = 자동차 모양   road3d-world.js = 길·바다·산·나무   이 파일 = 운전·화면·소리
    기억(이 기기에만): road3dSettings.v1 { color, muted, cam, q(그림 단계), best } */
-import * as T from "./road3d-lib.js?v=3";
-import { buildCar, buildTraffic } from "./road3d-car.js?v=3";
-import { buildWorld, bakeSky, skyMesh, at, SUN, LEN, HALF, LANE } from "./road3d-world.js?v=3";
+import * as T from "./road3d-lib.js?v=4";
+import { buildCar, buildTraffic } from "./road3d-car.js?v=4";
+import { ENGINES, prepare, gearbox, makeEngine } from "./road3d-sound.js?v=4";
+import { buildWorld, bakeSky, skyMesh, at, SUN, LEN, HALF, LANE } from "./road3d-world.js?v=4";
 
 const $ = id => document.getElementById(id), root = $("rd"), view = $("rdView");
 const KEY = "road3dSettings.v1";
@@ -29,6 +30,8 @@ const me = { s: 14, d: LANE * 1.5, v: 0, vl: 0, steer: 0, yaw: 0, roll: 0, pitch
 const key = { l: 0, r: 0, g: 0, b: 0 }, orbit = { a: 2.45, e: 0.13, auto: true, drag: null }, cs = { a: 0, d: 0, x: 0, f: 62 };
 const O = {}, O2 = {}, v3 = new T.Vector3(), look = new T.Vector3();
 
+const ENGINE = "v8", ENGINE_VOL = 0.34, WIND = 0.17;      // 엔진 종류(v8·six·v12), 엔진 크기, 바람 크기(처음 0.24 → 사용자가 조금 줄임)
+let bank = null, box = gearbox(ENGINES[ENGINE]);
 /* ---------------- 시작 준비 ---------------- */
 async function boot() {
     await load("그래픽을 켜는 중…", 8);
@@ -51,7 +54,8 @@ async function boot() {
     car.tailGlow = [-1, 1].map(s => { const m = new T.Sprite(new T.SpriteMaterial({ map: world.dot, color: 0xff2010, blending: T.AdditiveBlending, transparent: true, depthWrite: false, fog: false, opacity: 0.3 })); m.position.set(s * 0.68, 0.73, 2.42); m.scale.set(1.1, 0.6, 1); car.group.add(m); return m; });
     step = Number.isInteger(set.q) ? clamp(set.q, 0, STEPS.length - 1) : touch ? 1 : 2;   // 폰은 그래픽이 좋아서 높은 단계부터
     applyStep(); size(); ui(); reset();
-    await load("거의 다 됐어요…", 90);
+    await load("엔진 소리를 다듬는 중…", 84); try { bank = await prepare(ENGINE, 44100); } catch (e) { bank = null; }
+    await load("거의 다 됐어요…", 94);
     garage(); frame(0); if (R.compileAsync) { try { await Promise.race([R.compileAsync(scene, cam), new Promise(r => setTimeout(r, 6000))]); } catch (e) {} }
     frame(0); $("rdLoadB").style.width = "100%"; $("rdLoad").classList.add("off"); root.classList.remove("is-load");
     last = 0; raf = requestAnimationFrame(tick);
@@ -71,7 +75,7 @@ const fovFor = f => { const a = W / Hh; return a >= 1.25 ? f : clamp(2 * Math.at
 function reset() {
     Object.assign(me, { s: 14, d: LANE * 1.5, v: 0, vl: 0, steer: 0, yaw: 0, roll: 0, pitch: 0, hit: 0, shake: 0, t: 0, pass: 0, close: 0, top: 0, fin: 0, gear: 1 });
     let a = 95, b = 190; traffic.forEach((c, i) => { if (c.on) { place(c, b); b += 190; } else { place(c, a); a += 95; } });
-    cs.a = at(me.s, 0).a; cs.d = me.d; stat.all = []; for (const k in key) key[k] = 0;
+    box = gearbox(ENGINES[ENGINE]); cs.a = at(me.s, 0).a; cs.d = me.d; stat.all = []; for (const k in key) key[k] = 0;
 }
 function place(c, s) { c.s = s; c.lane = Math.random() < 0.5 ? 0.5 : 1.5; c.d = (c.on ? -1 : 1) * LANE * c.lane; c.v = c.on ? -(21 + Math.random() * 6) : 17 + Math.random() * 7; c.spin = 0; c.seen = false; c.near = 9; c.push = 0;
     if (!c.on) for (const o of traffic) if (o !== c && !o.on && Math.abs(o.s - s) < 26 && o.lane === c.lane) { c.lane = 2 - c.lane; c.d = LANE * c.lane; } }
@@ -96,6 +100,7 @@ function drive(dt) {
     me.roll += (clamp((me.vl - old) / Math.max(dt, 0.001) * 0.0028 + o.k * me.v * me.v * 0.004, -0.06, 0.06) - me.roll) * ease(5, dt);
     me.pitch += ((key.b && me.v > 2 ? 0.028 : key.g && me.v < TOP - 4 ? -0.016 : 0) - me.pitch) * ease(5, dt);
     me.top = Math.max(me.top, me.v); me.hit = Math.max(0, me.hit - dt); me.shake = Math.max(0, me.shake - dt * 1.9);
+    if (run) box.step(me.v * 3.6, key.g, key.b, dt);
     if (run && me.s >= LEN) finish();
 }
 function bump(p) { me.shake = Math.max(me.shake, p); sndHit(p); const f = $("rdFlash"); f.style.transition = "none"; f.style.opacity = p; void f.offsetWidth; f.style.transition = "opacity .6s"; f.style.opacity = 0; if (navigator.vibrate && touch) try { navigator.vibrate(40 * p + 20); } catch (e) {} }
@@ -197,7 +202,7 @@ function better(n) { const a = STEPS[n], b = STEPS[n + 1], d = window.devicePixe
 /* ---------------- 화면 글씨 ---------------- */
 const fmt = t => Math.floor(t / 60) + ":" + (t % 60 < 10 ? "0" : "") + (t % 60).toFixed(1); let hudT = 0;
 function hud() {
-    if (state !== "play" || ++hudT % 3) return; const k = me.v * 3.6, g = k < 45 ? 1 : k < 82 ? 2 : k < 122 ? 3 : k < 166 ? 4 : k < 208 ? 5 : 6; me.gear = g;
+    if (state !== "play" || ++hudT % 3) return; const k = me.v * 3.6, g = me.gear = box.gear;
     $("rdSpd").textContent = Math.round(k); $("rdGear").textContent = g; $("rdArc").style.strokeDasharray = clamp(me.v / TOP * 100, 0, 100) + " 200"; $("rdProg").style.width = clamp(me.s / LEN * 100, 0, 100) + "%"; $("rdLeft").textContent = Math.max(0, (LEN - me.s) / 1000).toFixed(1) + " km"; $("rdTime").textContent = fmt(me.t); $("rdPass").textContent = "추월 " + me.pass;
 }
 function finish() {
@@ -218,11 +223,12 @@ let ac = null, eng = null, mg = null;
 function audio() {
     if (!ac) { const C = window.AudioContext || window.webkitAudioContext; if (!C) return; try { ac = new C(); } catch (e) { return; } mg = ac.createGain(); mg.gain.value = set.muted ? 0 : 0.5; mg.connect(ac.destination);
         const n = ac.createBuffer(1, ac.sampleRate * 2, ac.sampleRate), d = n.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
-        const g = ac.createGain(), lp = ac.createBiquadFilter(), o1 = ac.createOscillator(), o2 = ac.createOscillator(), o3 = ac.createOscillator(), w = ac.createBufferSource(), wf = ac.createBiquadFilter(), wg = ac.createGain(), g3 = ac.createGain(); g.gain.value = 0; wg.gain.value = 0; lp.type = "lowpass"; lp.frequency.value = 500; lp.Q.value = 1.2; o1.type = "sawtooth"; o2.type = "sawtooth"; o3.type = "triangle"; g3.gain.value = 1.4; o1.connect(lp); o2.connect(lp); o3.connect(g3); g3.connect(lp); lp.connect(g); g.connect(mg); w.buffer = n; w.loop = true; wf.type = "bandpass"; wf.frequency.value = 600; wf.Q.value = 0.5; w.connect(wf); wf.connect(wg); wg.connect(mg); o1.start(); o2.start(); o3.start(); w.start(); eng = { g, lp, o1, o2, o3, wg, wf, n }; }
+        const w = ac.createBufferSource(), wf = ac.createBiquadFilter(), wg = ac.createGain(); wg.gain.value = 0; w.buffer = n; w.loop = true; wf.type = "bandpass"; wf.frequency.value = 600; wf.Q.value = 0.5; w.connect(wf); wf.connect(wg); wg.connect(mg); w.start();
+        eng = { wg, wf, n, car: bank ? makeEngine(ac, mg, bank) : null }; }
     if (ac.state === "suspended") ac.resume().catch(() => {});
 }
-function engine() { if (!eng || state !== "play") return; const k = me.v * 3.6, lo = [0, 0, 45, 82, 122, 166, 208][me.gear], hi = [0, 45, 82, 122, 166, 208, 245][me.gear], r = clamp((k - lo) / (hi - lo), 0, 1), f = mix(me.gear === 1 ? 38 : 62, 118, r), t = ac.currentTime; eng.o1.frequency.setTargetAtTime(f, t, 0.05); eng.o2.frequency.setTargetAtTime(f * 1.506, t, 0.05); eng.o3.frequency.setTargetAtTime(f * 0.5, t, 0.05); eng.lp.frequency.setTargetAtTime((key.g ? 900 : 420) + r * 700, t, 0.08); eng.g.gain.setTargetAtTime(key.g ? 0.17 : 0.1, t, 0.1); eng.wg.gain.setTargetAtTime(Math.pow(me.v / TOP, 2) * 0.24 + 0.015, t, 0.2); eng.wf.frequency.setTargetAtTime(380 + me.v * 15, t, 0.2); }
-function engineOff() { if (eng) { const t = ac.currentTime; eng.g.gain.setTargetAtTime(0, t, 0.15); eng.wg.gain.setTargetAtTime(0, t, 0.25); } }
+function engine() { if (!eng || state !== "play") return; const t = ac.currentTime; if (eng.car) eng.car.update(box, t, ENGINE_VOL, set.cam === 1); eng.wg.gain.setTargetAtTime(Math.pow(me.v / TOP, 2) * WIND + 0.011, t, 0.2); eng.wf.frequency.setTargetAtTime(380 + me.v * 15, t, 0.2); }
+function engineOff() { if (eng) { const t = ac.currentTime; if (eng.car) eng.car.off(t); eng.wg.gain.setTargetAtTime(0, t, 0.25); } }
 function sndHit(p) { if (!ac) return; const s = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain(), t = ac.currentTime; s.buffer = eng.n; f.type = "lowpass"; f.frequency.value = 260 + 900 * (1 - p); g.gain.setValueAtTime(0.9 * p, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.35); s.connect(f); f.connect(g); g.connect(mg); s.start(t); s.stop(t + 0.4); }
 function sndWin() { if (!ac) return; [523, 659, 784, 1047].forEach((q, i) => { const o = ac.createOscillator(), g = ac.createGain(), t = ac.currentTime + 0.1 + i * 0.13; o.type = "triangle"; o.frequency.value = q; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(0.35, t + 0.02); g.gain.exponentialRampToValueAtTime(0.001, t + (i === 3 ? 0.9 : 0.25)); o.connect(g); g.connect(mg); o.start(t); o.stop(t + 1); }); }
 
