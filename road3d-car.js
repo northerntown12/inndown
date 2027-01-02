@@ -1,7 +1,7 @@
 /* 로드 트립 3D — 자동차 만들기 (2027-01-02)
    사진·외부 모형 없이 숫자로 차체 모양을 만듦. 실제 차를 따라 하지 않은 우리만의 모양.
    buildCar(모양, 색) → { group, wheels, paint, brake } */
-import * as T from "./road3d-lib.js?v=6";
+import * as T from "./road3d-lib.js?v=7";
 
 /* 점들을 부드럽게 잇기 (넘치지 않는 곡선) */
 export function curve(pts) {
