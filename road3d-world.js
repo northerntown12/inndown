@@ -1,6 +1,6 @@
 /* 로드 트립 3D — 해안도로 세상 (2027-01-02)
    길·바다·산·나무·집·하늘을 모두 코드로 만듦. 그림 파일 없음 */
-import * as T from "./road3d-lib.js?v=1";
+import * as T from "./road3d-lib.js?v=2";
 
 /* ---------- 작은 도구 ---------- */
 export function rng(seed) { let a = seed >>> 0; return function () { a = (a + 0x6D2B79F5) >>> 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
@@ -182,6 +182,8 @@ function house(r, k) {
 }
 function boat() { const l = []; const h = new T.SphereGeometry(1, 14, 8, 0, 6.2832, Math.PI / 2, Math.PI / 2); h.scale(1.1, 0.9, 3.4); l.push(paint(h, [0.85, 0.85, 0.86])); l.push(paint(put(new T.CylinderGeometry(0.05, 0.06, 9, 6), 0, 4.5, -0.3), [0.5, 0.4, 0.3])); const s = (a, c) => { const g = new T.BufferGeometry(); g.setAttribute("position", new T.Float32BufferAttribute(a, 3)); g.setAttribute("uv", new T.Float32BufferAttribute([0, 0, 0, 0, 0, 0], 2)); g.computeVertexNormals(); l.push(paint(g, c)); }; s([0, 0.9, -0.1, 0, 8.8, -0.25, 0.5, 0.9, 3], [1, 0.86, 0.72]); s([0, 0.7, -0.5, 0, 7.6, -0.4, 0.35, 0.7, -3.1], [1, 0.8, 0.66]); return join(l); }
 
+/* 가벼운 재질일 때 하늘빛(위·아래) */
+const AMB = [["mGround", ".30,.24,.31", ".20,.13,.13"], ["mVC", ".32,.26,.33", ".20,.13,.13"], ["mVC2", ".34,.27,.33", ".22,.15,.14"], ["mLeaf", ".36,.29,.34", ".22,.15,.14"], ["mWall", ".32,.26,.33", ".20,.13,.13"]];
 /* ---------- 모두 놓기 ---------- */
 export function buildWorld(scene, r, aniso) {
     const fogCol = new T.Color(0.66, 0.34, 0.29), fogD = 0.00115, W = { update: [], parts: [] }, part = (m, s0, s1, max, min, cast) => { W.parts.push({ m, s0, s1, max, min: min || 0, cast: !!cast }); return m; };
@@ -285,6 +287,15 @@ export function buildWorld(scene, r, aniso) {
     W.lampGlow = lampAt.map((o, i) => { const q = spr(0xffc980, 2.6, 0.8); q.position.set(o.x, o.y + 7.45, o.z); return part(q, 10 + i * 64, 11 + i * 64, 900); });
     W.lhGlow = spr(0xfff0c0, 30, 0.9); W.lhGlow.position.copy(W.light); W.update.push(t => { const q = Math.pow(Math.max(0, Math.sin(t * 1.1)), 12); W.lhGlow.material.opacity = 0.25 + 0.75 * q; W.lhGlow.scale.setScalar(14 + 34 * q); });
     W.dot = dot;
+    /* 오래된 그래픽용: 땅·나무·집·담을 가벼운 재질로 바꿔 그림(색은 거의 같음). 화면을 흐리게 하는 것보다 낫다 */
+    const light = new Map(), mk = (m, up, dn) => {
+        const q = new T.MeshLambertMaterial({ color: m.color, map: m.map, vertexColors: m.vertexColors, side: m.side, alphaTest: m.alphaTest });
+        q.onBeforeCompile = s => { s.fragmentShader = s.fragmentShader.replace("#include <lights_fragment_end>", "#include <lights_fragment_end>\n reflectedLight.indirectDiffuse += mix(vec3(" + dn + "), vec3(" + up + "), normalize(vNormal).y * .5 + .5) * diffuseColor.rgb;"); };
+        q.customProgramCacheKey = () => "lite" + up; light.set(m, q);
+    };
+    AMB.forEach(a => mk({ mGround, mVC, mVC2, mLeaf, mWall }[a[0]], a[1], a[2]));
+    const swap = []; scene.traverse(o => { if (o.isMesh && light.has(o.material)) swap.push([o, o.material, light.get(o.material)]); });
+    W.lite = on => { for (const s of swap) s[0].material = on ? s[2] : s[1]; };
     /* 차 자리에서 먼 것은 숨기기. view = 보는 거리 배율(느린 기기는 작게) */
     W.cull = (s, view) => { for (const p of W.parts) { const d = s < p.s0 ? p.s0 - s : s > p.s1 ? s - p.s1 : 0, back = s > p.s1 + 90; p.m.visible = !back && d <= p.max * view && (!p.min || d > p.min * view); if (p.cast) p.m.castShadow = d < 45; } };
     return W;

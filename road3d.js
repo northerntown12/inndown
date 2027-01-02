@@ -2,9 +2,9 @@
    road3d-lib.js  = 3D 그리기 도구 three.js (MIT 라이선스, 우리 사이트에 같이 둠)
    road3d-car.js  = 자동차 모양   road3d-world.js = 길·바다·산·나무   이 파일 = 운전·화면·소리
    기억(이 기기에만): road3dSettings.v1 { color, muted, cam, q(그림 단계), best } */
-import * as T from "./road3d-lib.js?v=1";
-import { buildCar } from "./road3d-car.js?v=1";
-import { buildWorld, bakeSky, at, SUN, LEN, HALF, LANE } from "./road3d-world.js?v=1";
+import * as T from "./road3d-lib.js?v=2";
+import { buildCar } from "./road3d-car.js?v=2";
+import { buildWorld, bakeSky, at, SUN, LEN, HALF, LANE } from "./road3d-world.js?v=2";
 
 const $ = id => document.getElementById(id), root = $("rd"), view = $("rdView");
 const KEY = "road3dSettings.v1";
@@ -14,8 +14,9 @@ const keep = () => { try { localStorage.setItem(KEY, JSON.stringify(set)); } cat
 const touch = matchMedia("(pointer: coarse)").matches || (navigator.maxTouchPoints > 0 && !matchMedia("(pointer: fine)").matches);
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), mix = (a, b, t) => a + (b - a) * t, ease = (k, dt) => 1 - Math.exp(-k * dt);
 
-/* 그림 단계: 느리면 아래로. pr = 화면 점 배율, sh = 그림자 그림 크기(0 = 없음), v = 자세히 보는 거리 */
-const STEPS = [{ pr: 2, sh: 2048, v: 1 }, { pr: 1.5, sh: 2048, v: 1 }, { pr: 1.25, sh: 1024, v: 1 }, { pr: 1, sh: 1024, v: 0.85 }, { pr: 0.85, sh: 1024, v: 0.65 }, { pr: 0.8, sh: 0, v: 0.55 }, { pr: 0.64, sh: 0, v: 0.42 }];
+/* 그림 단계: 위쪽이 좋은 그림. pr = 화면 점 배율, sh = 그림자(0 = 없음), v = 자세히 보는 거리, lite = 땅·나무를 가벼운 재질로 */
+const STEPS = [{ pr: 2, sh: 2048, v: 1 }, { pr: 1.5, sh: 2048, v: 1 }, { pr: 1.25, sh: 1024, v: 1 }, { pr: 1, sh: 1024, v: 0.85 }, { pr: 1, sh: 1024, v: 0.7, lite: 1 }, { pr: 1, sh: 0, v: 0.6, lite: 1 }, { pr: 0.85, sh: 0, v: 0.5, lite: 1 }, { pr: 0.7, sh: 0, v: 0.42, lite: 1 }];
+if (set.qv !== 2) { set.qv = 2; set.q = set.q >= 4 ? 5 : set.q; set.cap = 0; }      // 2027-01-02: 단계 표가 바뀜
 const CRUISE = 31, TOP = 66;                       // 그냥 두면 약 110km/h, 가속하면 약 240km/h
 const COLORS = [["빨강", 0xb80a1c], ["주황", 0xe8560a], ["파랑", 0x0d3f9c], ["흰색", 0xe9e9ee], ["검정", 0x0e0f13], ["초록", 0x0b4a38]];
 if (!(set.color >= 0 && set.color < COLORS.length)) set.color = 0;
@@ -48,7 +49,7 @@ async function boot() {
     const KIND = [["sedan", 0x8f9499], ["van", 0xe6e2d8], ["sedan", 0x1d3c6b], ["sedan", 0xd9d4c8], ["van", 0x3e6b70], ["sedan", 0x6b1620], ["sedan", 0x22252b], ["van", 0xd0a24a]];
     KIND.forEach((k, i) => { const q = buildCar(k[0], k[1], false), b = blob.clone(); q.group.add(b); scene.add(q.group); const on = i >= 5; traffic.push({ car: q, on, s: 0, d: 0, v: 0, spin: 0, seen: false, lane: 0 }); if (on) { const g = [-1, 1].map(s => { const m = new T.Sprite(new T.SpriteMaterial({ map: world.dot, color: 0xfff0d0, blending: T.AdditiveBlending, transparent: true, depthWrite: false, fog: false, opacity: 0.85 })); m.scale.setScalar(1.5); m.position.set(s * 0.66, 0.66, -q.shape.L - 0.1); q.group.add(m); return m; }); lights.push(...g); } });
     car.tailGlow = [-1, 1].map(s => { const m = new T.Sprite(new T.SpriteMaterial({ map: world.dot, color: 0xff2010, blending: T.AdditiveBlending, transparent: true, depthWrite: false, fog: false, opacity: 0.3 })); m.position.set(s * 0.68, 0.73, 2.42); m.scale.set(1.1, 0.6, 1); car.group.add(m); return m; });
-    step = Number.isInteger(set.q) ? clamp(set.q - 1, 0, STEPS.length - 1) : 1;
+    step = Number.isInteger(set.q) ? clamp(set.q, 0, STEPS.length - 1) : 2;
     applyStep(); size(); ui(); reset();
     await load("거의 다 됐어요…", 90);
     garage(); frame(0); if (R.compileAsync) { try { await Promise.race([R.compileAsync(scene, cam), new Promise(r => setTimeout(r, 6000))]); } catch (e) {} }
@@ -58,7 +59,7 @@ async function boot() {
 function blobTex() { const c = document.createElement("canvas"); c.width = 128; c.height = 256; const g = c.getContext("2d"), m = g.createImageData(128, 256); for (let y = 0; y < 256; y++) for (let x = 0; x < 128; x++) { const a = Math.max(0, Math.abs(x - 63.5) / 63.5 - 0.55) / 0.45, b = Math.max(0, Math.abs(y - 127.5) / 127.5 - 0.68) / 0.32, q = clamp(1 - Math.hypot(a, b), 0, 1); m.data[(y * 128 + x) * 4 + 3] = 255 * q * q * (3 - 2 * q); } g.putImageData(m, 0, 0); return new T.CanvasTexture(c); }
 
 function applyStep() {
-    const q = STEPS[step]; R.setPixelRatio(Math.min(window.devicePixelRatio || 1, q.pr) * (q.pr < 1 ? 1 : 1)); if (q.pr < 1) R.setPixelRatio(q.pr);
+    const q = STEPS[step]; R.setPixelRatio(q.pr < 1 ? q.pr : Math.min(window.devicePixelRatio || 1, q.pr)); world.lite(!!q.lite);
     const on = q.sh > 0; if (sun.castShadow !== on) sun.castShadow = on;
     if (on && sun.shadow.mapSize.x !== q.sh) { sun.shadow.mapSize.set(q.sh, q.sh); if (sun.shadow.map) { sun.shadow.map.dispose(); sun.shadow.map = null; } }
 }
@@ -167,18 +168,31 @@ function tick(now) {
     frame(dt); hud(); engine(); if (raw < 400) judge(raw);
 }
 
-/* ---------------- 속도에 맞춰 그림 낮추기 ----------------
-   60장마다 가운데 값으로 봄(한두 번 끊기는 것에 속지 않게). 두 번 낮춰도 안 빨라지면 그림 탓이 아니므로 되돌리고 그만 */
-const stat = { buf: [], skip: 30, before: 0, bad: 0, stop: false, fps: 0, all: [], from: 0, reset() { this.buf = []; this.skip = 20; } };
+/* ---------------- 속도에 맞춰 그림 낮추기·올리기 ----------------
+   60장마다 가운데 값으로 봄(한두 번 끊기는 것에 속지 않게).
+   - 느리면 한 단계 낮춤. 두 번 낮춰도 안 빨라지면 그림 탓이 아니므로 되돌리고 그만
+   - 3번 이어서 여유 있으면 한 단계 올려 봄. 느려지면 바로 되돌리고 그 위로는 다시 안 올림(cap, 7일 기억) */
+const SLOW = 23.5, FINE = 18.6, OKUP = 20.5;
+const stat = { buf: [], skip: 30, before: 0, bad: 0, stop: false, fps: 0, all: [], from: 0, good: 0, up: false, reset() { this.buf = []; this.skip = 20; this.good = 0; } };
+if (!Number.isInteger(set.cap) || !(Date.now() - set.capAt < 7 * 864e5)) set.cap = 0;
+function goStep(n) { step = clamp(n, 0, STEPS.length - 1); set.q = step; keep(); applyStep(); size(); stat.skip = 40; stat.good = 0; }
+const capAt = n => { set.cap = n; set.capAt = Date.now(); };
 function judge(ms) {
     if (stat.skip > 0) { stat.skip--; return; }
     stat.buf.push(ms); if (stat.buf.length < 60) return;
     const s = stat.buf.slice().sort((a, b) => a - b), m = s[30]; stat.buf = []; stat.fps = Math.round(1000 / m); if (state === "play") stat.all.push(stat.fps);
     $("rdFps").textContent = "그림 " + (STEPS.length - step) + "/" + STEPS.length + " · 초당 " + stat.fps + "장";
+    if (stat.up) { stat.up = false; if (m > OKUP) { capAt(step + 1); goStep(step + 1); return; } }
     if (stat.stop) return;
-    if (stat.before) { stat.bad = m > stat.before * 0.93 ? stat.bad + 1 : 0; if (stat.bad >= 2) { step = stat.from; stat.stop = true; stat.before = 0; set.q = step; keep(); applyStep(); size(); stat.skip = 30; return; } }
-    if (m > 23.5 && step < STEPS.length - 1) { if (!stat.before || !stat.bad) stat.from = step; stat.before = m; step++; set.q = step; keep(); applyStep(); size(); stat.skip = 30; } else { stat.before = 0; stat.bad = 0; if (set.q !== step) { set.q = step; keep(); } }
+    if (stat.before) { stat.bad = m > stat.before * 0.93 ? stat.bad + 1 : 0; if (stat.bad >= 2) { stat.stop = true; stat.before = 0; goStep(stat.from); return; } }
+    if (m > SLOW && step < STEPS.length - 1) { if (!stat.before || !stat.bad) stat.from = step; stat.before = m; goStep(step + 1); return; }
+    if (stat.before && m <= SLOW) capAt(step);                 // 낮춰서 부드러워짐 → 이 위로는 안 올림
+    stat.before = 0; stat.bad = 0;
+    stat.good = m < FINE ? stat.good + 1 : 0;
+    if (stat.good >= 3 && step > (set.cap || 0) && better(step - 1)) { stat.up = true; goStep(step - 1); }
 }
+/* 한 단계 위가 이 화면에서 정말 달라지는지 (점 배율이 화면보다 커 봐야 소용없음) */
+function better(n) { const a = STEPS[n], b = STEPS[n + 1], d = window.devicePixelRatio || 1, f = p => p < 1 ? p : Math.min(d, p); return f(a.pr) !== f(b.pr) || a.sh !== b.sh || a.v !== b.v || !!a.lite !== !!b.lite; }
 
 /* ---------------- 화면 글씨 ---------------- */
 const fmt = t => Math.floor(t / 60) + ":" + (t % 60 < 10 ? "0" : "") + (t % 60).toFixed(1); let hudT = 0;
@@ -238,5 +252,5 @@ function ui() {
     addEventListener("resize", size); if (window.ResizeObserver) new ResizeObserver(size).observe(root);
     document.addEventListener("visibilitychange", () => { if (document.hidden) { pause(true); engineOff(); } last = 0; stat.reset(); }); addEventListener("blur", () => { for (const k in key) key[k] = 0; if (state === "play") pause(true); });
 }
-window.__road3d = { me, key, set, stat, traffic, get state() { return state; }, get step() { return step; }, get R() { return R; }, get cam() { return cam; }, go, garage, pause, frame, jump(s) { me.s = s; }, finish, judge, STEPS };   // 시험용
+window.__road3d = { me, key, set, stat, traffic, get state() { return state; }, get step() { return step; }, get R() { return R; }, get cam() { return cam; }, goStep, go, garage, pause, frame, jump(s) { me.s = s; }, finish, judge, STEPS };   // 시험용
 boot().catch(e => { console.error(e); fail("불러오지 못했어요. 새로고침해 보세요."); });
