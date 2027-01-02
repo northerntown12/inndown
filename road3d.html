@@ -3,12 +3,27 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, user-scalable=no">
-    <meta name="robots" content="noindex, nofollow"><!-- 맛보기: 주소로만 열기. 공개할 때 이 줄 지우기 -->
-    <title>로드 트립 3D (맛보기) · WowEzBox</title>
-    <meta name="description" content="노을 지는 해안도로를 달리는 3D 자동차 게임 맛보기">
+    <title>로드 트립 3D · WowEzBox</title>
+    <meta name="description" content="노을 해안도로에서 출발해 터널, 밤 도시, 숲길, 사막까지 11km를 달리는 무료 3D 자동차 게임. 차 4종을 골라 설치나 회원가입 없이 PC와 폰에서 바로 달릴 수 있어요.">
+    <!-- 2027-01-02: 검색·공유용 정보 -->
+    <link rel="canonical" href="https://wowezbox.com/road3d.html">
+    <link rel="alternate" hreflang="ko" href="https://wowezbox.com/road3d.html">
+    <link rel="alternate" hreflang="en" href="https://wowezbox.com/road3d-en.html">
+    <link rel="alternate" hreflang="x-default" href="https://wowezbox.com/road3d.html">
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="WowEzBox">
+    <meta property="og:locale" content="ko_KR">
+    <meta property="og:title" content="로드 트립 3D · WowEzBox">
+    <meta property="og:description" content="노을 해안도로에서 출발해 터널, 밤 도시, 숲길, 사막까지 11km를 달리는 무료 3D 자동차 게임. 차 4종을 골라 설치나 회원가입 없이 PC와 폰에서 바로 달릴 수 있어요.">
+    <meta property="og:url" content="https://wowezbox.com/road3d.html">
+    <meta property="og:image" content="https://wowezbox.com/og-image.jpg">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta name="twitter:card" content="summary_large_image">
+    <script type="application/ld+json">{"@context": "https://schema.org", "@type": "WebApplication", "name": "로드 트립 3D", "url": "https://wowezbox.com/road3d.html", "description": "노을 해안도로에서 출발해 터널, 밤 도시, 숲길, 사막까지 11km를 달리는 무료 3D 자동차 게임. 차 4종을 골라 설치나 회원가입 없이 PC와 폰에서 바로 달릴 수 있어요.", "applicationCategory": "GameApplication", "operatingSystem": "Any", "inLanguage": "ko", "browserRequirements": "Requires JavaScript and WebGL", "offers": {"@type": "Offer", "price": "0", "priceCurrency": "KRW"}}</script>
     <meta name="theme-color" content="#2a1c2c">
     <link rel="icon" href="favicon.ico">
-    <link rel="stylesheet" href="road3d.css?v=4">
+    <link rel="stylesheet" href="road3d.css?v=5">
 </head>
 <body>
     <div id="rd" class="is-load">
@@ -25,6 +40,7 @@
         <div class="rd-top">
             <button type="button" id="rdExit">✕ 종료</button>
             <span>
+                <a id="rdLang" href="road3d-en.html" lang="en" hreflang="en">English</a>
                 <button type="button" id="rdCam" title="보는 방향 바꾸기 (C)">🎥 시점</button>
                 <button type="button" id="rdSnd" title="소리 (M)">🔊</button>
                 <button type="button" id="rdFull" title="전체 화면 (F)">⛶</button>
@@ -57,6 +73,6 @@
         <div class="rd-load" id="rdLoad"><b>로드 트립 3D</b><span id="rdLoadT">길을 만드는 중…</span><div><i id="rdLoadB"></i></div></div>
     </div>
     <noscript>이 게임은 자바스크립트를 켜야 할 수 있어요.</noscript>
-    <script type="module" src="road3d.js?v=12"></script>
+    <script type="module" src="road3d.js?v=13"></script>
 </body>
 </html>
