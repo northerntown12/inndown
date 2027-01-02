@@ -1374,3 +1374,13 @@ html[lang^="en"] .ln-unit { flex-basis: 104px; width: 104px !important; }   /* "
     .tool-page .bp-brand { font-size: 0.92rem; letter-spacing: 0; }         /* 위 막대 "WowEz…" 잘림 */
 }
 @media (max-width: 380px) { .tool-page .bp-brand { font-size: 0.82rem; } }
+
+/* ===== 2027-01-02 작은 창일 때 모든 도구 페이지의 양옆 여백 넓게 =====
+   배치(줄·칸 수)는 그대로 두고 안의 내용만 조금 작게(zoom). 창이 넓어져 여백이 저절로 생기면 원래 크기로.
+   폰(799 이하)·전체 화면은 그대로. 타이머 '화면 가득' 때는 줄이지 않음 */
+@media screen and (min-width: 800px) and (max-width: 1039px) {
+    .tool-page .bp-top-in { max-width: calc(100% - 130px); }
+    .tool-page:not(.tm-max) .tp-main { zoom: .88; max-width: min(920px, calc(100% - 148px)); }
+}
+@media screen and (min-width: 940px) and (max-width: 1039px) { .tool-page .bp-top-in { max-width: min(920px, calc(100% - 130px)); } .tool-page:not(.tm-max) .tp-main { zoom: .93; max-width: min(920px, calc(100% - 140px)); } }
+@media screen and (min-width: 990px) and (max-width: 1039px) { .tool-page:not(.tm-max) .tp-main { zoom: .97; max-width: min(920px, calc(100% - 134px)); } }
