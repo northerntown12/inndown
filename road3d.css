@@ -1,4 +1,4 @@
-/* 로드 트립 3D 맛보기 (2027-01-02) */
+/* 로드 트립 3D (2027-01-02) */
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
 html, body { margin: 0; height: 100%; background: #1c1420; overflow: hidden; overscroll-behavior: none; }
@@ -10,7 +10,7 @@ button { font-weight: 700; color: #fff; background: rgba(20, 14, 28, .46); borde
 button:hover { background: rgba(60, 42, 70, .7); }
 button:focus-visible { outline: 3px solid #ffd08a; outline-offset: 2px; }
 .rd-top { position: absolute; top: calc(12px + env(safe-area-inset-top)); left: calc(12px + env(safe-area-inset-left)); right: calc(12px + env(safe-area-inset-right)); display: flex; justify-content: space-between; pointer-events: none; z-index: 5; }
-.rd-top button { pointer-events: auto; } .rd-top span { display: flex; gap: 7px; }
+.rd-top button, .rd-top a { pointer-events: auto; } .rd-top a { display: inline-flex; align-items: center; padding: 0 13px; border-radius: 12px; font-size: .88rem; font-weight: 700; color: #fff; text-decoration: none; background: rgba(20, 14, 28, .46); border: 1px solid rgba(255, 255, 255, .24); } .rd-top a:hover { background: rgba(60, 42, 70, .7); } .rd-top a:focus-visible { outline: 3px solid #ffd08a; outline-offset: 2px; } .rd-top span { display: flex; gap: 7px; }
 /* 달리는 중 */
 .rd-prog { position: absolute; top: calc(66px + env(safe-area-inset-top)); left: 50%; width: min(420px, 62vw); height: 4px; margin-left: calc(min(420px, 62vw) / -2); border-radius: 9px; background: rgba(255, 255, 255, .24); }
 .rd-prog i { display: block; height: 100%; width: 0; border-radius: 9px; background: linear-gradient(90deg, #ff8a4c, #ffd08a); }

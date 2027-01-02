@@ -1,4 +1,4 @@
-/* 로드 트립 3D — 맛보기 (2027-01-02): 차 4종 + 노을 해안도로 → 터널 → 밤 도시 → 숲길 → 사막 11km
+/* 로드 트립 3D — 2027-01-02: 차 4종 + 노을 해안도로 → 터널 → 밤 도시 → 숲길 → 사막 11km
    road3d-lib.js  = 3D 그리기 도구 three.js (MIT 라이선스, 우리 사이트에 같이 둠)
    road3d-sound.js = 엔진 소리   road3d-car.js = 자동차 모양   road3d-world.js = 길·바다·산·나무   road3d-night.js = 터널·밤 도시   road3d-wild.js = 숲길·사막   이 파일 = 운전·화면·소리
    기억(이 기기에만): road3dSettings.v1 { car, color, muted, cam, q(그림 단계), bests(차마다 기록) } */
@@ -10,6 +10,7 @@ import { bakeWild } from "./road3d-wild.js?v=12";
 import { buildWorld, bakeSky, skyMesh, at, SUN, SUN2, SUN3, LEN, CE, DT, T0, T1, HALF, LANE } from "./road3d-world.js?v=12";
 
 const say = (ko, en) => document.documentElement.lang === "en" ? en : ko;      // 영어 페이지면 영어 글
+const DEV = /[?&]dev/.test(location.search);      // 주소 끝에 ?dev 를 붙이면 그림 단계·초당 장수가 보임(시험용)
 const $ = id => document.getElementById(id), root = $("rd"), view = $("rdView");
 const KEY = "road3dSettings.v1";
 let set = { car: "sport", color: 0, muted: false, cam: 0, q: null, best: 0 };
@@ -226,7 +227,7 @@ function judge(ms) {
     if (stat.skip > 0) { stat.skip--; return; }
     stat.buf.push(ms); if (stat.buf.length < 60) return;
     const s = stat.buf.slice().sort((a, b) => a - b), m = s[30]; stat.buf = []; stat.fps = Math.round(1000 / m); if (state === "play") { stat.all.push(stat.fps); const z = me.fps[me.zone]; z[0] += stat.fps; z[1]++; }
-    $("rdFps").textContent = say("그림 ", "Picture ") + (STEPS.length - step) + "/" + STEPS.length + say(" · 초당 " + stat.fps + "장", " · " + stat.fps + " fps");
+    if (DEV) $("rdFps").textContent = say("그림 ", "Picture ") + (STEPS.length - step) + "/" + STEPS.length + say(" · 초당 " + stat.fps + "장", " · " + stat.fps + " fps");
     if (stat.up) { stat.up = false; if (m > OKUP) { capAt(step + 1); goStep(step + 1); return; } }
     if (set.cap && time > capEnd) { set.cap = 0; stat.good = 0; } if (stat.stop) { if (time < stat.stopEnd) return; stat.stop = false; stat.bad = 0; }
     if (stat.before) { stat.bad = m > stat.before * 0.93 ? stat.bad + 1 : 0; if (stat.bad >= 2) { stat.stop = true; stat.stopEnd = time + 300; stat.before = 0; goStep(stat.from); return; } }
@@ -249,12 +250,12 @@ function hud() {
 function finish() {
     state = "done"; me.fin = 0.001; const old = set.bests[set.car], nb = !old || me.t < old; if (nb) { set.bests[set.car] = Math.round(me.t * 10) / 10; keep(); } sndWin();
     const av = stat.all.length ? Math.round(stat.all.reduce((a, b) => a + b, 0) / stat.all.length) : stat.fps;
-    $("rdCardT").textContent = say("도착했어요! 🏁", "You made it! 🏁"); $("rdCardB").innerHTML = "<dl><dt>" + say("걸린 시간", "Time") + "</dt><dd>" + fmt(me.t) + (nb ? " 🏆" : "") + "</dd><dt>" + C.name + say(" 최고 기록", " best") + "</dt><dd>" + fmt(set.bests[set.car]) + "</dd><dt>" + say("최고 속도", "Top speed") + "</dt><dd>" + Math.round(me.top * 3.6) + " km/h</dd><dt>" + say("추월", "Cars passed") + "</dt><dd>" + me.pass + say("대", "") + "</dd><dt>" + say("아슬아슬", "Close calls") + "</dt><dd>" + me.close + say("번", "") + "</dd><dt>" + say("화면 부드러움", "Smoothness") + "</dt><dd>" + say("초당 " + (av || "–") + "장", (av || "–") + " fps") + "</dd><dt>" + say("그림 단계", "Picture level") + "</dt><dd>" + (STEPS.length - step) + " / " + STEPS.length + "</dd></dl><p class=\"rd-zone\">" + [say("해안", "Coast"), say("터널", "Tunnel"), say("도시", "City"), say("숲길", "Forest"), say("사막", "Desert")].map((n, i) => "<span>" + n + " <b>" + (me.fps[i][1] ? Math.round(me.fps[i][0] / me.fps[i][1]) : "–") + "</b><br>" + say("좌우 " + me.keys[i] + "번", "steer " + me.keys[i]) + "</span>").join("") + "</p>";
+    $("rdCardT").textContent = say("도착했어요! 🏁", "You made it! 🏁"); $("rdCardB").innerHTML = "<dl><dt>" + say("걸린 시간", "Time") + "</dt><dd>" + fmt(me.t) + (nb ? " 🏆" : "") + "</dd><dt>" + C.name + say(" 최고 기록", " best") + "</dt><dd>" + fmt(set.bests[set.car]) + "</dd><dt>" + say("최고 속도", "Top speed") + "</dt><dd>" + Math.round(me.top * 3.6) + " km/h</dd><dt>" + say("추월", "Cars passed") + "</dt><dd>" + me.pass + say("대", "") + "</dd><dt>" + say("아슬아슬", "Close calls") + "</dt><dd>" + me.close + say("번", "") + "</dd>" + (!DEV ? "" : "<dt>" + say("화면 부드러움", "Smoothness") + "</dt><dd>" + say("초당 " + (av || "–") + "장", (av || "–") + " fps") + "</dd><dt>" + say("그림 단계", "Picture level") + "</dt><dd>" + (STEPS.length - step) + " / " + STEPS.length + "</dd>") + "</dl>" + (!DEV ? "" : "<p class=\"rd-zone\">" + [say("해안", "Coast"), say("터널", "Tunnel"), say("도시", "City"), say("숲길", "Forest"), say("사막", "Desert")].map((n, i) => "<span>" + n + " <b>" + (me.fps[i][1] ? Math.round(me.fps[i][0] / me.fps[i][1]) : "–") + "</b><br>" + say("좌우 " + me.keys[i] + "번", "steer " + me.keys[i]) + "</span>").join("") + "</p>");
     $("rdAgain").textContent = say("다시 달리기", "Drive again"); setTimeout(() => { if (state === "done") show(); }, 900); show(true);
 }
 function show(hold) {
     const g = state === "garage", p = state === "play", q = state === "pause", d = state === "done" && !hold;
-    $("rdStart").hidden = !g; $("rdHud").hidden = !(p || q); $("rdPause").hidden = !p; $("rdPad").hidden = !(p && touch); root.classList.toggle("has-pad", touch); $("rdCam").hidden = g || state === "done";
+    $("rdStart").hidden = !g; $("rdHud").hidden = !(p || q); $("rdPause").hidden = !p; $("rdPad").hidden = !(p && touch); root.classList.toggle("has-pad", touch); $("rdCam").hidden = g || state === "done"; $("rdLang").hidden = !g;
     if (q) { $("rdCardT").textContent = say("잠깐 멈춤", "Paused"); $("rdCardB").innerHTML = ""; $("rdAgain").textContent = say("계속 달리기", "Keep driving"); } $("rdCard").hidden = !(q || d);
     if (g || q || state === "done") engineOff();
 }

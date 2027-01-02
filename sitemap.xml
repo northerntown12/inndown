@@ -395,4 +395,18 @@
     <xhtml:link rel="alternate" hreflang="x-default" href="https://wowezbox.com/blocks.html"/>
     <lastmod>2027-01-01</lastmod>
   </url>
+  <url>
+    <loc>https://wowezbox.com/road3d.html</loc>
+    <xhtml:link rel="alternate" hreflang="ko" href="https://wowezbox.com/road3d.html"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://wowezbox.com/road3d-en.html"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://wowezbox.com/road3d.html"/>
+    <lastmod>2027-01-02</lastmod>
+  </url>
+  <url>
+    <loc>https://wowezbox.com/road3d-en.html</loc>
+    <xhtml:link rel="alternate" hreflang="ko" href="https://wowezbox.com/road3d.html"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://wowezbox.com/road3d-en.html"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://wowezbox.com/road3d.html"/>
+    <lastmod>2027-01-02</lastmod>
+  </url>
 </urlset>
