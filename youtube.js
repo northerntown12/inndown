@@ -274,8 +274,8 @@
         m.appendChild(el("b", "", v.channel || ""));
         if (v.channel) m.appendChild(el("i", "yt-dot", " · "));
         if (v.views != null) m.appendChild(document.createTextNode(viewsText(v) + (v.published ? " · " + ago(v.published) : "")));
+        if (!v.gone) { if (v.views != null) m.appendChild(document.createTextNode(" · ")); m.appendChild(addr(v)); }   /* 주소는 조회수 옆에 나란히 (2027-01-02) */
         info.appendChild(m);
-        if (!v.gone) info.appendChild(addr(v));
         if (v.note) info.appendChild(el("p", "yt-note", "💬 " + v.note));   /* 운영자 한마디 */
         info.appendChild(saveBtn(v));
         if (v.ext) info.appendChild(ytLink(v));
@@ -430,6 +430,45 @@
     }
     $("ytClose").addEventListener("click", stop);
     document.addEventListener("keydown", function (e) { if (e.key === "Escape" && !stage.hidden) stop(); });
+
+    /* ===== 빠른 이동 단추: 처음 · 중간 · 끝 (2027-01-02 사용자) =====
+       오른쪽 아래에 늘 떠 있음. 유튜브 규칙 때문에 재생 화면과 겹치는 동안은 숨김. 영상이 10개보다 적으면 안 보임 */
+    var nav = document.body.appendChild(el("nav", "yt-jump"));
+    nav.setAttribute("aria-label", T("빠른 이동", "Quick jump")); nav.hidden = true;
+    function jump(where) {
+        var it = listEl.querySelectorAll(".yt-item"), y = 0;
+        if (where === "end") y = document.documentElement.scrollHeight;
+        else if (where === "mid") {
+            var k = it[Math.ceil(it.length / 2) - 1], bar = document.querySelector(".yt-top");
+            if (k.classList.contains("on")) k = k.nextElementSibling || k;   /* 크게 보는 중인 영상은 목록에서 숨겨져 있음 */
+            y = k.getBoundingClientRect().top + window.pageYOffset - (bar ? bar.offsetHeight : 0) - 12;
+        }
+        window.scrollTo({ top: y, behavior: CALM ? "auto" : "smooth" });
+    }
+    [["top", "M6 14l6-6 6 6M6 5h12", T("처음", "Top"), T("맨 처음으로", "Go to the top")],
+     ["mid", "M8 8l4-4 4 4M8 16l4 4 4-4M5 12h14", T("중간", "Middle"), T("목록 가운데로", "Go to the middle")],
+     ["end", "M6 10l6 6 6-6M6 19h12", T("끝", "End"), T("맨 끝으로", "Go to the end")]].forEach(function (x) {
+        var b = el("button", ""); b.type = "button"; b.title = x[3]; b.setAttribute("aria-label", x[3]);
+        b.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="' + x[1] + '" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg><span>' + x[2] + "</span>";
+        b.addEventListener("click", function () { jump(x[0]); });
+        nav.appendChild(b);
+    });
+    function paintNav() {
+        nav.hidden = listEl.querySelectorAll(".yt-item").length < 10;
+        if (nav.hidden) return;
+        var n = nav.getBoundingClientRect();
+        nav.classList.toggle("off", [].some.call(document.querySelectorAll(".yt-pv, .yt-frame iframe"), function (f) {
+            var r = f.getBoundingClientRect();
+            return r.width && r.left < n.right + 4 && r.right > n.left - 4 && r.top < n.bottom + 4 && r.bottom > n.top - 4;
+        }));
+    }
+    /* 폰: 글을 가리지 않게 화면을 움직일 때만 보이고, 멈춘 뒤 2.5초 지나면 사라짐 (PC는 늘 보임) */
+    var restT = null;
+    function wake() { nav.classList.remove("rest"); clearTimeout(restT); restT = setTimeout(function () { nav.classList.add("rest"); }, 2500); }
+    window.addEventListener("scroll", function () { paintNav(); wake(); }, { passive: true });
+    wake();
+    window.addEventListener("resize", paintNav);
+    if (window.MutationObserver) new MutationObserver(paintNav).observe(document.querySelector(".yt-main"), { childList: true, subtree: true, attributes: true, attributeFilter: ["hidden"] });
 
     window.addEventListener("storage", function (e) { if (e.key === SKEY) { paintSaves(); if (cur === BOX) drawBox(); } });   /* 다른 창에서 저장·빼기 한 것 맞추기 */
 
