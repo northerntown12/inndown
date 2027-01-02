@@ -2,12 +2,13 @@
    road3d-lib.js  = 3D 그리기 도구 three.js (MIT 라이선스, 우리 사이트에 같이 둠)
    road3d-sound.js = 엔진 소리   road3d-car.js = 자동차 모양   road3d-world.js = 길·바다·산·나무   road3d-night.js = 터널·밤 도시   이 파일 = 운전·화면·소리
    기억(이 기기에만): road3dSettings.v1 { car, color, muted, cam, q(그림 단계), bests(차마다 기록) } */
-import * as T from "./road3d-lib.js?v=9";
-import { buildCar, buildTraffic } from "./road3d-car.js?v=9";
-import { ENGINES, prepare, gearbox, makeEngine } from "./road3d-sound.js?v=9";
-import { bakeNight } from "./road3d-night.js?v=9";
-import { buildWorld, bakeSky, skyMesh, at, SUN, LEN, T0, T1, HALF, LANE } from "./road3d-world.js?v=9";
+import * as T from "./road3d-lib.js?v=10";
+import { buildCar, buildTraffic } from "./road3d-car.js?v=10";
+import { ENGINES, prepare, gearbox, makeEngine } from "./road3d-sound.js?v=10";
+import { bakeNight } from "./road3d-night.js?v=10";
+import { buildWorld, bakeSky, skyMesh, at, SUN, LEN, T0, T1, HALF, LANE } from "./road3d-world.js?v=10";
 
+const say = (ko, en) => document.documentElement.lang === "en" ? en : ko;      // 영어 페이지면 영어 글
 const $ = id => document.getElementById(id), root = $("rd"), view = $("rdView");
 const KEY = "road3dSettings.v1";
 let set = { car: "sport", color: 0, muted: false, cam: 0, q: null, best: 0 };
@@ -23,18 +24,18 @@ if (set.aa === undefined && set.q >= 3) { set.aa = 0; set.q = 2; }      // 느�
 const CRUISE = 31;                                 // 그냥 두면 약 110km/h
 /* 차 4종. top 최고 속도(초속 m), acc 가속 [출발, 고속], brake 브레이크, grip 옆으로 움직이는 힘, roll 기우는 정도, soft 부딪혔을 때 남는 속도, push 앞차를 미는 힘, star 화면 표시 [속도, 조종, 튼튼함] */
 const CARS = {
-    sport: { name: "스포츠카", engine: "v8", text: "가장 빠르고 날카로워요 · 묵직한 8기통", top: 66, acc: [15, 3.2], brake: 34, grip: 10.5, roll: 1, soft: 0, push: 3.2, star: [5, 5, 2] },
-    lux: { name: "세단", engine: "v12", text: "조용하고 부드러워요 · 고급스러운 12기통", top: 61, acc: [13, 3], brake: 32, grip: 9.4, roll: 1.25, soft: 0.1, push: 3.4, star: [4, 4, 3] },
-    off: { name: "오프로드차", engine: "off6", text: "부딪혀도 잘 버텨요 · 힘센 6기통", top: 52, acc: [12, 2.6], brake: 30, grip: 8.8, roll: 1.7, soft: 0.55, push: 5, star: [2, 3, 5] },
-    truck: { name: "픽업트럭", engine: "big8", text: "묵직하게 밀고 나가요 · 굵은 8기통", top: 55, acc: [12.5, 2.8], brake: 28, grip: 8.3, roll: 1.6, soft: 0.45, push: 5.5, star: [3, 2, 5] }
+    sport: { name: say("스포츠카", "Sports car"), engine: "v8", text: say("가장 빠르고 날카로워요 · 묵직한 8기통", "Fastest and sharpest · deep V8"), top: 66, acc: [15, 3.2], brake: 34, grip: 10.5, roll: 1, soft: 0, push: 3.2, star: [5, 5, 2] },
+    lux: { name: say("세단", "Sedan"), engine: "v12", text: say("조용하고 부드러워요 · 고급스러운 12기통", "Smooth and calm · refined V12"), top: 61, acc: [13, 3], brake: 32, grip: 9.4, roll: 1.25, soft: 0.1, push: 3.4, star: [4, 4, 3] },
+    off: { name: say("오프로드차", "Off-roader"), engine: "off6", text: say("부딪혀도 잘 버텨요 · 힘센 6기통", "Shrugs off bumps · strong six"), top: 52, acc: [12, 2.6], brake: 30, grip: 8.8, roll: 1.7, soft: 0.55, push: 5, star: [2, 3, 5] },
+    truck: { name: say("픽업트럭", "Pickup"), engine: "big8", text: say("묵직하게 밀고 나가요 · 굵은 8기통", "Heavy and hard to stop · big V8"), top: 55, acc: [12.5, 2.8], brake: 28, grip: 8.3, roll: 1.6, soft: 0.45, push: 5.5, star: [3, 2, 5] }
 }, IDS = Object.keys(CARS);
 if (!Object.hasOwn(CARS, set.car)) set.car = "sport";
 if (!set.bests || typeof set.bests !== "object" || set.road !== 2) set.bests = {}; set.road = 2;      // 길이 3.6 → 6.4km로 바뀌어 기록은 새로 시작
 let C = CARS[set.car], TOP = C.top;
-const COLORS = [["빨강", 0xb80a1c], ["주황", 0xe8560a], ["파랑", 0x0d3f9c], ["흰색", 0xe9e9ee], ["검정", 0x0e0f13], ["초록", 0x0b4a38]];
+const COLORS = [[say("빨강", "Red"), 0xb80a1c], [say("주황", "Orange"), 0xe8560a], [say("파랑", "Blue"), 0x0d3f9c], [say("흰색", "White"), 0xe9e9ee], [say("검정", "Black"), 0x0e0f13], [say("초록", "Green"), 0x0b4a38]];
 if (!(set.color >= 0 && set.color < COLORS.length)) set.color = 0;
 
-function fail(html) { $("rdLoad").innerHTML = "<b>로드 트립 3D</b><span>" + html + "</span>"; $("rdLoad").classList.remove("off"); }
+function fail(html) { $("rdLoad").innerHTML = "<b>" + say("로드 트립", "Road Trip") + " 3D</b><span>" + html + "</span>"; $("rdLoad").classList.remove("off"); }
 const load = (t, p) => { $("rdLoadT").textContent = t; $("rdLoadB").style.width = p + "%"; return new Promise(r => setTimeout(r, 30)); };
 
 let R, scene, cam, world, car, sun, blob, traffic = [], lights = [], state = "load", step = 1, raf = 0, last = 0, time = 0;
@@ -57,29 +58,29 @@ function pickCar(id) {
 }
 /* 시작 준비 */
 async function boot() {
-    await load("그래픽을 켜는 중…", 8);
-    try { R = new T.WebGLRenderer({ canvas: view, antialias: set.aa !== 0 && !/[?&]aa=0/.test(location.search), powerPreference: "high-performance" }); } catch (e) { fail("이 기기에서는 3D 그림을 켤 수 없어요.<br>다른 브라우저(크롬)에서 열어 보세요."); return; }
+    await load(say("그래픽을 켜는 중…", "Starting the graphics…"), 8);
+    try { R = new T.WebGLRenderer({ canvas: view, antialias: set.aa !== 0 && !/[?&]aa=0/.test(location.search), powerPreference: "high-performance" }); } catch (e) { fail(say("이 기기에서는 3D 그림을 켤 수 없어요.<br>다른 브라우저(크롬)에서 열어 보세요.", "3D graphics can't start on this device.<br>Please try another browser, such as Chrome.")); return; }
     R.toneMapping = T.ACESFilmicToneMapping; R.toneMappingExposure = 0.98; R.shadowMap.enabled = true; R.shadowMap.type = T.PCFSoftShadowMap;
-    view.addEventListener("webglcontextlost", e => { e.preventDefault(); cancelAnimationFrame(raf); state = "lost"; engineOff(); fail("그래픽이 잠시 끊겼어요.<br>새로고침하면 다시 할 수 있어요."); });
+    view.addEventListener("webglcontextlost", e => { e.preventDefault(); cancelAnimationFrame(raf); state = "lost"; engineOff(); fail(say("그래픽이 잠시 끊겼어요.<br>새로고침하면 다시 할 수 있어요.", "The graphics stopped for a moment.<br>Refresh the page to play again.")); });
     scene = new T.Scene(); cam = new T.PerspectiveCamera(60, 1, 0.25, 7000);
-    await load("하늘에 노을을 그리는 중…", 20);
+    await load(say("하늘에 노을을 그리는 중…", "Painting the sunset…"), 20);
     const sky = bakeSky(R, Math.min(R.capabilities.maxTextureSize, set.q >= 3 ? 2048 : touch ? 3072 : 4096));
     const night = bakeNight(R, set.q >= 3 ? 1024 : 2048), shine = bakeNight(R, sky.image.width, true);      // 노을 하늘과 크기가 같아야 터널에서 재질을 다시 안 만듦(멈칫 방지)
     MOOD.sky = { k: { value: 0 } }; scene.add(skyMesh(sky, night, MOOD.sky.k)); const pm = new T.PMREMGenerator(R); MOOD.envs = [pm.fromEquirectangular(sky).texture, pm.fromEquirectangular(shine).texture]; scene.environment = MOOD.envs[0]; scene.environmentIntensity = 0.9; pm.dispose(); shine.dispose();
     sun = new T.DirectionalLight(0xffa860, 4.6); sun.castShadow = true; const c = sun.shadow.camera; c.left = -34; c.right = 34; c.top = 26; c.bottom = -20; c.near = 1; c.far = 190; sun.shadow.bias = -0.0006; sun.shadow.normalBias = 0.05; scene.add(sun, sun.target);
     MOOD.hemi = new T.HemisphereLight(0x8a8fc4, 0x6a4436, 0.5); scene.add(MOOD.hemi); MOOD.sun = sun; MOOD.R = R;
-    await load("바다와 산을 만드는 중…", 38);
+    await load(say("바다와 산을 만드는 중…", "Building the sea and hills…"), 38);
     world = buildWorld(scene, R, Math.min(8, R.capabilities.getMaxAnisotropy()));
-    await load("자동차를 조립하는 중…", 70);
+    await load(say("자동차를 조립하는 중…", "Putting the cars together…"), 70);
     const bt = blobTex(); blob = new T.Mesh(new T.PlaneGeometry(2.7, 5.6).rotateX(-Math.PI / 2), new T.MeshBasicMaterial({ map: bt, transparent: true, depthWrite: false, opacity: 0.85, polygonOffset: true, polygonOffsetFactor: -2, color: 0 })); blob.position.y = 0.03;
     const KIND = [["sedan", 0x8f9499], ["van", 0xe6e2d8], ["sedan", 0x1d3c6b], ["sedan", 0xd9d4c8], ["van", 0x3e6b70], ["sedan", 0x6b1620], ["sedan", 0x22252b], ["van", 0xd0a24a]];
     KIND.forEach((k, i) => { const q = buildTraffic(k[0], k[1]), b = blob.clone(); q.group.add(b); scene.add(q.group); const on = i >= 5; let red = null; if (!on) { red = new T.Sprite(new T.SpriteMaterial({ map: world.dot, color: 0xff2818, blending: T.AdditiveBlending, transparent: true, depthWrite: false, fog: false, opacity: 0.7 })); red.scale.set(2.6, 0.9, 1); red.position.set(0, 0.8, q.shape.L + 0.15); red.visible = false; q.group.add(red); } traffic.push({ car: q, red, on, s: 0, d: 0, v: 0, spin: 0, seen: false, lane: 0 }); if (on) { const g = [-1, 1].map(s => { const m = new T.Sprite(new T.SpriteMaterial({ map: world.dot, color: 0xfff0d0, blending: T.AdditiveBlending, transparent: true, depthWrite: false, fog: false, opacity: 0.85 })); m.scale.setScalar(1.5); m.position.set(s * 0.66, 0.66, -q.shape.L - 0.1); q.group.add(m); return m; }); lights.push(...g); } });
     pickCar(set.car);
     step = Number.isInteger(set.q) ? clamp(set.q, 0, STEPS.length - 1) : touch ? 1 : 2;   // 폰은 그래픽이 좋아서 높은 단계부터
     applyStep(); size(); ui(); reset();
-    await load("엔진 소리를 다듬는 중…", 84); await bankFor(C.engine).job; (async () => { for (const k of IDS) await bankFor(CARS[k].engine).job; })();      // 나머지 차 엔진은 뒤에서 천천히
+    await load(say("엔진 소리를 다듬는 중…", "Tuning the engine…"), 84); await bankFor(C.engine).job; (async () => { for (const k of IDS) await bankFor(CARS[k].engine).job; })();      // 나머지 차 엔진은 뒤에서 천천히
    
-    await load("거의 다 됐어요…", 94);
+    await load(say("거의 다 됐어요…", "Almost ready…"), 94);
     garage(); frame(0); if (R.compileAsync) { try { await Promise.race([R.compileAsync(scene, cam), new Promise(r => setTimeout(r, 6000))]); } catch (e) {} }
     scene.traverse(o => { const t = o.material && o.material.map; if (t && R.initTexture) R.initTexture(t); });      // 밤 그림도 미리 올려 둠
     frame(0); $("rdLoadB").style.width = "100%"; $("rdLoad").classList.add("off"); root.classList.remove("is-load");
@@ -112,7 +113,7 @@ function garage() { state = "garage"; reset(); me.d = LANE * 0.5; orbit.a = 2.45
 function go() { if (state === "garage" || state === "done") { const d = state === "garage" ? me.d : LANE * 1.5; reset(); me.d = cs.d = d; } audio(); rev = 0; state = "play"; cs.in = 0; show(); try { view.focus({ preventScroll: true }); } catch (e) {} stat.reset(); }
 function pause(on) { if (on && state === "play") { state = "pause"; } else if (!on && state === "pause") { state = "play"; stat.reset(); } else return; for (const k in key) key[k] = 0; show(); last = 0; }
 /* 새 구간에 들어가면 이름을 한 번 띄움 */
-function place2() { const z = me.s < T0 ? 0 : me.s < T1 ? 1 : 2; if (z > me.zone) pop(["", "노을 터널", "밤 도시 🌃"][z]); me.zone = z; }
+function place2() { const z = me.s < T0 ? 0 : me.s < T1 ? 1 : 2; if (z > me.zone) pop(["", say("노을 터널", "Sunset Tunnel"), say("밤 도시 🌃", "Night City 🌃")][z]); me.zone = z; }
 function pop(t) { const e = $("rdPop"); e.textContent = t; e.classList.remove("on"); void e.offsetWidth; e.classList.add("on"); }
 
 function drive(dt) {
@@ -145,11 +146,11 @@ function others(dt) {
         if (state === "play") {
             if (Math.abs(ds) < c.car.shape.L + car.shape.L - 0.1 && dd < 1.85 + car.shape.W - 1 && !me.hit) {
                 me.hit = 1.5; const g = Math.sign(me.d - c.d) || 1; c.push = -g * C.push; me.vl = g * mix(5, 3, C.soft);
-                if (c.on) { me.v *= mix(0.18, 0.6, C.soft); bump(1); pop("쾅! 조심하세요"); } else if (ds > 0) { me.v = Math.min(me.v, Math.max(c.v * 0.62, me.v * C.soft * 1.3)); bump(0.7); pop("앗, 부딪혔어요"); } else bump(0.4);
+                if (c.on) { me.v *= mix(0.18, 0.6, C.soft); bump(1); pop(say("쾅! 조심하세요", "Crash! Careful!")); } else if (ds > 0) { me.v = Math.min(me.v, Math.max(c.v * 0.62, me.v * C.soft * 1.3)); bump(0.7); pop(say("앗, 부딪혔어요", "Oops, a bump!")); } else bump(0.4);
                 c.near = 0;
             }
             if (Math.abs(ds) < 5.3) c.near = Math.min(c.near, dd);
-            if (!c.seen && ds < -5.4 && ds > -30) { c.seen = true; if (c.near > 1.9) { if (!c.on) me.pass++; if (c.near < 2.75 && me.v > 24) { me.close++; pop("아슬아슬! 👏"); } } }
+            if (!c.seen && ds < -5.4 && ds > -30) { c.seen = true; if (c.near > 1.9) { if (!c.on) me.pass++; if (c.near < 2.75 && me.v > 24) { me.close++; pop(say("아슬아슬! 👏", "So close! 👏")); } } }
         }
         if (ds < -45 || ds > 900) { let far = 0; for (const o of traffic) if (o.on === c.on && o !== c) far = Math.max(far, o.s); place(c, Math.max(me.s + 330 + Math.random() * 60, far + (c.on ? 110 : 55) + Math.random() * 90)); }
         const vis = c.s < LEN + 560 && c.s > -60 && Math.abs(c.s - me.s) < 560; c.car.group.visible = vis && !(state === "garage" && Math.abs(c.s - me.s) < 30);
@@ -223,7 +224,7 @@ function judge(ms) {
     if (stat.skip > 0) { stat.skip--; return; }
     stat.buf.push(ms); if (stat.buf.length < 60) return;
     const s = stat.buf.slice().sort((a, b) => a - b), m = s[30]; stat.buf = []; stat.fps = Math.round(1000 / m); if (state === "play") stat.all.push(stat.fps);
-    $("rdFps").textContent = "그림 " + (STEPS.length - step) + "/" + STEPS.length + " · 초당 " + stat.fps + "장";
+    $("rdFps").textContent = say("그림 ", "Picture ") + (STEPS.length - step) + "/" + STEPS.length + say(" · 초당 " + stat.fps + "장", " · " + stat.fps + " fps");
     if (stat.up) { stat.up = false; if (m > OKUP) { capAt(step + 1); goStep(step + 1); return; } }
     if (set.cap && time > capEnd) { set.cap = 0; stat.good = 0; } if (stat.stop) { if (time < stat.stopEnd) return; stat.stop = false; stat.bad = 0; }
     if (stat.before) { stat.bad = m > stat.before * 0.93 ? stat.bad + 1 : 0; if (stat.bad >= 2) { stat.stop = true; stat.stopEnd = time + 300; stat.before = 0; goStep(stat.from); return; } }
@@ -241,18 +242,18 @@ function better(n) { const a = STEPS[n], b = STEPS[n + 1]; return ratio(a) !== r
 const fmt = t => Math.floor(t / 60) + ":" + (t % 60 < 10 ? "0" : "") + (t % 60).toFixed(1); let hudT = 0;
 function hud() {
     if (state !== "play" || ++hudT % 3) return; const k = me.v * 3.6, g = me.gear = box.gear;
-    $("rdSpd").textContent = Math.round(k); $("rdGear").textContent = g; $("rdArc").style.strokeDasharray = clamp(me.v / TOP * 100, 0, 100) + " 200"; $("rdProg").style.width = clamp(me.s / LEN * 100, 0, 100) + "%"; $("rdLeft").textContent = Math.max(0, (LEN - me.s) / 1000).toFixed(1) + " km"; $("rdTime").textContent = fmt(me.t); $("rdPass").textContent = "추월 " + me.pass;
+    $("rdSpd").textContent = Math.round(k); $("rdGear").textContent = g; $("rdArc").style.strokeDasharray = clamp(me.v / TOP * 100, 0, 100) + " 200"; $("rdProg").style.width = clamp(me.s / LEN * 100, 0, 100) + "%"; $("rdLeft").textContent = Math.max(0, (LEN - me.s) / 1000).toFixed(1) + " km"; $("rdTime").textContent = fmt(me.t); $("rdPass").textContent = say("추월 ", "Passed ") + me.pass;
 }
 function finish() {
     state = "done"; me.fin = 0.001; const old = set.bests[set.car], nb = !old || me.t < old; if (nb) { set.bests[set.car] = Math.round(me.t * 10) / 10; keep(); } sndWin();
     const av = stat.all.length ? Math.round(stat.all.reduce((a, b) => a + b, 0) / stat.all.length) : stat.fps;
-    $("rdCardT").textContent = "도착했어요! 🏁"; $("rdCardB").innerHTML = "<dl><dt>걸린 시간</dt><dd>" + fmt(me.t) + (nb ? " 🏆" : "") + "</dd><dt>" + C.name + " 최고 기록</dt><dd>" + fmt(set.bests[set.car]) + "</dd><dt>최고 속도</dt><dd>" + Math.round(me.top * 3.6) + " km/h</dd><dt>추월</dt><dd>" + me.pass + "대</dd><dt>아슬아슬</dt><dd>" + me.close + "번</dd><dt>화면 부드러움</dt><dd>초당 " + (av || "–") + "장</dd><dt>그림 단계</dt><dd>" + (STEPS.length - step) + " / " + STEPS.length + "</dd></dl>";
-    $("rdAgain").textContent = "다시 달리기"; setTimeout(() => { if (state === "done") show(); }, 900); show(true);
+    $("rdCardT").textContent = say("도착했어요! 🏁", "You made it! 🏁"); $("rdCardB").innerHTML = "<dl><dt>" + say("걸린 시간", "Time") + "</dt><dd>" + fmt(me.t) + (nb ? " 🏆" : "") + "</dd><dt>" + C.name + say(" 최고 기록", " best") + "</dt><dd>" + fmt(set.bests[set.car]) + "</dd><dt>" + say("최고 속도", "Top speed") + "</dt><dd>" + Math.round(me.top * 3.6) + " km/h</dd><dt>" + say("추월", "Cars passed") + "</dt><dd>" + me.pass + say("대", "") + "</dd><dt>" + say("아슬아슬", "Close calls") + "</dt><dd>" + me.close + say("번", "") + "</dd><dt>" + say("화면 부드러움", "Smoothness") + "</dt><dd>" + say("초당 " + (av || "–") + "장", (av || "–") + " fps") + "</dd><dt>" + say("그림 단계", "Picture level") + "</dt><dd>" + (STEPS.length - step) + " / " + STEPS.length + "</dd></dl>";
+    $("rdAgain").textContent = say("다시 달리기", "Drive again"); setTimeout(() => { if (state === "done") show(); }, 900); show(true);
 }
 function show(hold) {
     const g = state === "garage", p = state === "play", q = state === "pause", d = state === "done" && !hold;
     $("rdStart").hidden = !g; $("rdHud").hidden = !(p || q); $("rdPause").hidden = !p; $("rdPad").hidden = !(p && touch); root.classList.toggle("has-pad", touch); $("rdCam").hidden = g || state === "done";
-    if (q) { $("rdCardT").textContent = "잠깐 멈춤"; $("rdCardB").innerHTML = ""; $("rdAgain").textContent = "계속 달리기"; } $("rdCard").hidden = !(q || d);
+    if (q) { $("rdCardT").textContent = say("잠깐 멈춤", "Paused"); $("rdCardB").innerHTML = ""; $("rdAgain").textContent = say("계속 달리기", "Keep driving"); } $("rdCard").hidden = !(q || d);
     if (g || q || state === "done") engineOff();
 }
 
@@ -282,16 +283,16 @@ function sndWin() { if (!ac) return; [523, 659, 784, 1047].forEach((q, i) => { c
 
 /* ---------------- 단추와 글쇠 ---------------- */
 function ui() {
-    $("rdHelp").innerHTML = touch ? "차를 밀어서 돌려 볼 수 있어요 · 가만히 두면 저절로 달려요" : "<b>← →</b> 차 고르기 · 끌어서 돌려 보기<br>달릴 때: 저절로 가고 <b>← →</b> 방향 · <b>↑</b> 가속 · <b>↓</b> 브레이크 · <b>C</b> 시점 · <b>P</b> 멈춤";
-    const cars = () => { IDS.forEach((id, i) => { const b = $("rdCars").children[i]; b.classList.toggle("on", id === set.car); b.setAttribute("aria-pressed", id === set.car); }); $("rdCarT").textContent = C.text; $("rdStar").innerHTML = ["속도", "조종", "튼튼함"].map((n, i) => "<span>" + n + " <i role=\"img\" aria-label=\"5점 가운데 " + C.star[i] + "점\">" + "<u></u>".repeat(C.star[i]) + "<s></s>".repeat(5 - C.star[i]) + "</i></span>").join(""); };
+    $("rdHelp").innerHTML = touch ? say("차를 밀어서 돌려 볼 수 있어요 · 가만히 두면 저절로 달려요", "Swipe to spin the car · it drives by itself") : say("<b>← →</b> 차 고르기 · 끌어서 돌려 보기<br>달릴 때: 저절로 가고 <b>← →</b> 방향 · <b>↑</b> 가속 · <b>↓</b> 브레이크 · <b>C</b> 시점 · <b>P</b> 멈춤", "<b>← →</b> choose a car · drag to spin it<br>Driving: rolls by itself · <b>← →</b> steer · <b>↑</b> gas · <b>↓</b> brake · <b>C</b> view · <b>P</b> pause");
+    const cars = () => { IDS.forEach((id, i) => { const b = $("rdCars").children[i]; b.classList.toggle("on", id === set.car); b.setAttribute("aria-pressed", id === set.car); }); $("rdCarT").textContent = C.text; $("rdStar").innerHTML = [say("속도", "Speed"), say("조종", "Grip"), say("튼튼함", "Tough")].map((n, i) => "<span>" + n + " <i role=\"img\" aria-label=\"" + say("5점 가운데 " + C.star[i] + "점", C.star[i] + " out of 5") + "\">" + "<u></u>".repeat(C.star[i]) + "<s></s>".repeat(5 - C.star[i]) + "</i></span>").join(""); };
     const choose = id => { if (state !== "garage" || id === set.car) return; pickCar(id); keep(); cars(); stat.reset(); me.hit = 0; audio(); rev = 0.01; bankFor(C.engine); };
     IDS.forEach(id => { const b = document.createElement("button"); b.type = "button"; b.textContent = CARS[id].name; b.addEventListener("click", () => choose(id)); $("rdCars").appendChild(b); }); cars();
     COLORS.forEach((c, i) => { const b = document.createElement("button"); b.type = "button"; b.title = c[0]; b.setAttribute("aria-label", c[0]); b.style.background = "#" + c[1].toString(16).padStart(6, "0"); b.addEventListener("click", () => { set.color = i; keep(); paintCols(); car.paint.color.set(c[1]); }); $("rdCols").appendChild(b); });
     const paintCols = () => [...$("rdCols").children].forEach((b, i) => { b.classList.toggle("on", i === set.color); b.setAttribute("aria-pressed", i === set.color); }); paintCols();
-    const snd = () => { $("rdSnd").textContent = set.muted ? "🔇" : "🔊"; if (mg) mg.gain.setTargetAtTime(set.muted ? 0 : 0.5, ac.currentTime, 0.03); }, mute = () => { set.muted = !set.muted; keep(); snd(); }, nextCam = () => { set.cam = ((set.cam | 0) + 1) % 3; keep(); pop(["차 뒤에서", "운전석에서", "위에서"][set.cam]); }; snd();
+    const snd = () => { $("rdSnd").textContent = set.muted ? "🔇" : "🔊"; if (mg) mg.gain.setTargetAtTime(set.muted ? 0 : 0.5, ac.currentTime, 0.03); }, mute = () => { set.muted = !set.muted; keep(); snd(); }, nextCam = () => { set.cam = ((set.cam | 0) + 1) % 3; keep(); pop([say("차 뒤에서", "Behind the car"), say("운전석에서", "Driver's seat"), say("위에서", "From above")][set.cam]); }; snd();
     const fs = () => { const d = document, on = d.fullscreenElement || d.webkitFullscreenElement; try { const p = on ? (d.exitFullscreen || d.webkitExitFullscreen).call(d) : (root.requestFullscreen || root.webkitRequestFullscreen).call(root); if (p && p.catch) p.catch(() => {}); } catch (e) {} };
     if (!(root.requestFullscreen || root.webkitRequestFullscreen)) $("rdFull").hidden = true;
-    const exit = () => { engineOff(); try { window.close(); } catch (e) {} setTimeout(() => { location.href = "index.html"; }, 150); };
+    const exit = () => { engineOff(); try { window.close(); } catch (e) {} setTimeout(() => { location.href = say("index.html", "index-en.html"); }, 150); };
     $("rdGo").addEventListener("click", go); $("rdAgain").addEventListener("click", () => { if (state === "pause") { audio(); pause(false); } else { cs.p0 = null; go(); } }); $("rdGarage").addEventListener("click", garage); $("rdPause").addEventListener("click", () => pause(true)); $("rdSnd").addEventListener("click", mute); $("rdCam").addEventListener("click", nextCam); $("rdFull").addEventListener("click", fs); $("rdExit").addEventListener("click", exit);
     root.querySelectorAll(".rd-top button").forEach(b => b.addEventListener("click", () => b.blur()));
     const MAP = { ArrowLeft: "l", KeyA: "l", ArrowRight: "r", KeyD: "r", ArrowUp: "g", KeyW: "g", Space: "g", ArrowDown: "b", KeyS: "b" };
@@ -311,4 +312,4 @@ function ui() {
     document.addEventListener("visibilitychange", () => { if (document.hidden) { pause(true); engineOff(); } last = 0; stat.reset(); }); addEventListener("blur", () => { for (const k in key) key[k] = 0; if (state === "play") pause(true); });
 }
 window.__road3d = { me, key, set, stat, traffic, CARS, pickCar, get eng() { return eng; }, get car() { return car; }, get state() { return state; }, get step() { return step; }, get R() { return R; }, get cam() { return cam; }, goStep, go, garage, pause, frame, jump(s) { me.s = s; }, skip(t) { time += t; }, get aa() { return R.getContext().getContextAttributes().antialias; }, finish, judge, STEPS };   // 시험용
-boot().catch(e => { console.error(e); fail("불러오지 못했어요. 새로고침해 보세요."); });
+boot().catch(e => { console.error(e); fail(say("불러오지 못했어요. 새로고침해 보세요.", "Couldn't load. Please refresh the page.")); });

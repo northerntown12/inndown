@@ -1,9 +1,10 @@
 /* 로드 트립 3D — 해안도로 세상 (2027-01-02)
    길·바다·산·나무·집·하늘을 모두 코드로 만듦. 그림 파일 없음 */
-import * as T from "./road3d-lib.js?v=9";
-import { buildNight, setTree } from "./road3d-night.js?v=9";
+import * as T from "./road3d-lib.js?v=10";
+import { buildNight, setTree } from "./road3d-night.js?v=10";
 
 /* ---------- 작은 도구 ---------- */
+const say = (ko, en) => document.documentElement.lang === "en" ? en : ko;      // 영어 페이지면 영어 글
 export function rng(seed) { let a = seed >>> 0; return function () { a = (a + 0x6D2B79F5) >>> 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), mix = (a, b, t) => a + (b - a) * t, sm = (a, b, x) => { x = clamp((x - a) / (b - a), 0, 1); return x * x * (3 - 2 * x); };
 const H = (x, y) => { let n = Math.imul(x | 0, 374761393) + Math.imul(y | 0, 668265263) | 0; n = Math.imul(n ^ (n >>> 13), 1274126177); return ((n ^ (n >>> 16)) >>> 0) / 4294967296; };
@@ -302,9 +303,9 @@ export function buildWorld(scene, r, aniso) {
     /* 표지판·결승문 */
     const sign = (s, f, w, h, y, glow) => { const c = canvas(512, Math.round(512 * h / w), f), o = at(s, 0), g = new T.Group(), m = new T.Mesh(new T.PlaneGeometry(w, h), new T.MeshStandardMaterial({ map: tex(c, true, false, aniso), roughness: 0.5, emissive: 0xffffff, emissiveMap: tex(c, true), emissiveIntensity: glow || 0.22 })); m.position.y = y; g.add(m); g.position.set(o.x, o.y, o.z); g.rotation.y = -o.a; scene.add(g); part(g, s, s, 800); return g; };
     const mPole = new T.MeshStandardMaterial({ color: 0x5d6068, metalness: 0.7, roughness: 0.4 });
-    for (let k = 1; k <= 3; k++) { const g = sign(k * 1000, (c, w, h) => { c.fillStyle = "#14623f"; c.fillRect(0, 0, w, h); c.strokeStyle = "#fff"; c.lineWidth = 9; c.strokeRect(14, 14, w - 28, h - 28); c.fillStyle = "#fff"; c.textAlign = "center"; c.font = "700 74px 'Noto Sans KR', sans-serif"; c.fillText("노을 해안도로", w / 2, h * 0.42); c.font = "800 66px 'Noto Sans KR', sans-serif"; c.fillText("터널까지 " + (3.6 - k).toFixed(1) + " km", w / 2, h * 0.82); }, 3.4, 2.1, 4.1); g.children[0].position.x = 0; const o = at(k * 1000, HALF + 2.3); g.position.set(o.x, o.y, o.z); for (const x of [-1, 1]) { const q = new T.Mesh(new T.CylinderGeometry(0.06, 0.06, 5.4, 8), mPole); q.position.set(x, 2.4, -0.08); g.add(q); } }
+    for (let k = 1; k <= 3; k++) { const g = sign(k * 1000, (c, w, h) => { c.fillStyle = "#14623f"; c.fillRect(0, 0, w, h); c.strokeStyle = "#fff"; c.lineWidth = 9; c.strokeRect(14, 14, w - 28, h - 28); c.fillStyle = "#fff"; c.textAlign = "center"; c.font = "700 74px 'Noto Sans KR', sans-serif"; c.fillText(say("노을 해안도로", "Sunset Coast"), w / 2, h * 0.42); c.font = "800 66px 'Noto Sans KR', sans-serif"; c.fillText(say("터널까지 ", "Tunnel ") + (3.6 - k).toFixed(1) + " km", w / 2, h * 0.82); }, 3.4, 2.1, 4.1); g.children[0].position.x = 0; const o = at(k * 1000, HALF + 2.3); g.position.set(o.x, o.y, o.z); for (const x of [-1, 1]) { const q = new T.Mesh(new T.CylinderGeometry(0.06, 0.06, 5.4, 8), mPole); q.position.set(x, 2.4, -0.08); g.add(q); } }
     const arch = (s, txt) => { const g = sign(s, (c, w, h) => { c.fillStyle = "#1b1f33"; c.fillRect(0, 0, w, h); c.fillStyle = "#f5891f"; c.fillRect(0, h - 7, w, 7); c.textBaseline = "middle"; c.font = "800 40px Arial, 'Noto Sans KR', sans-serif"; if (txt) { c.textAlign = "center"; c.fillStyle = "#fff"; c.fillText(txt, w / 2, h / 2 - 3); } else { const a = "wowezbox", b = ".com", wa = c.measureText(a).width, wb = c.measureText(b).width, x = (w - wa - wb) / 2; c.textAlign = "left"; c.fillStyle = "#fff"; c.fillText(a, x, h / 2 - 3); c.fillStyle = "#f5891f"; c.fillText(b, x + wa, h / 2 - 3); } }, HALF * 2 + 1.6, 1.9, 6.6); for (const x of [-1, 1]) { const q = new T.Mesh(new T.BoxGeometry(0.5, 7.9, 0.5), mPole); q.position.set(x * (HALF + 0.9), 3.6, -0.3); q.castShadow = true; g.add(q); } const q = new T.Mesh(new T.BoxGeometry(HALF * 2 + 2.3, 2.1, 0.4), mPole); q.position.set(0, 6.6, -0.26); q.castShadow = true; g.add(q); };
-    arch(38); zn = 2; arch(LEN, "도착"); zn = 0;
+    arch(38); zn = 2; arch(LEN, say("도착", "FINISH")); zn = 0;
 
     /* 빛 번짐 그림(가벼운 방식): 해, 가로등, 등대 */
     const dot = softDot("rgba(255,255,255,1)", "rgba(255,190,110,.55)"), spr = (c, s, op, far2) => { const m = new T.Sprite(new T.SpriteMaterial({ map: dot, color: c, blending: T.AdditiveBlending, transparent: true, depthWrite: false, fog: false, opacity: op, sizeAttenuation: true })); m.scale.setScalar(s); scene.add(m); return m; };

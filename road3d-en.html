@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, user-scalable=no">
+    <meta name="robots" content="noindex, nofollow"><!-- 맛보기: 주소로만 열기. 공개할 때 이 줄 지우기 -->
+    <title>Road Trip 3D (preview) · WowEzBox</title>
+    <meta name="description" content="Drive a 3D car along a sunset coast, through a tunnel and into a city at night">
+    <meta name="theme-color" content="#2a1c2c">
+    <link rel="icon" href="favicon.ico">
+    <link rel="stylesheet" href="road3d.css?v=3">
+</head>
+<body>
+    <div id="rd" class="is-load">
+        <canvas id="rdView" tabindex="0" aria-label="3D driving game"></canvas>
+        <div id="rdFlash"></div>
+
+        <div class="rd-hud" id="rdHud" hidden>
+            <div class="rd-prog" aria-hidden="true"><i id="rdProg"></i></div>
+            <div class="rd-info"><b id="rdLeft">6.4 km</b><span id="rdTime">0:00.0</span><span id="rdPass">Passed 0</span></div>
+            <div class="rd-speed"><b id="rdSpd">0</b><small>km/h</small><em id="rdGear">1</em><svg viewBox="0 0 120 70" aria-hidden="true"><path d="M10 62 A52 52 0 0 1 110 62" /><path id="rdArc" d="M10 62 A52 52 0 0 1 110 62" pathLength="100" /></svg></div>
+            <div class="rd-pop" id="rdPop"></div>
+        </div>
+
+        <div class="rd-top">
+            <button type="button" id="rdExit">✕ Exit</button>
+            <span>
+                <button type="button" id="rdCam" title="Change view (C)">🎥 View</button>
+                <button type="button" id="rdSnd" title="Sound (M)">🔊</button>
+                <button type="button" id="rdFull" title="Full screen (F)">⛶</button>
+                <button type="button" id="rdPause" title="Pause (P)" hidden>⏸</button>
+            </span>
+        </div>
+
+        <div class="rd-pad" id="rdPad" hidden>
+            <div><button type="button" data-k="l" aria-label="Left">◀</button><button type="button" data-k="r" aria-label="Right">▶</button></div>
+            <div><button type="button" data-k="b" class="rd-b" aria-label="Brake">Brake</button><button type="button" data-k="g" class="rd-g" aria-label="Gas">Gas</button></div>
+        </div>
+
+        <div class="rd-start" id="rdStart" hidden>
+            <div class="rd-head"><p class="rd-tag">Sunset coast → tunnel → night city · 6.4 km</p>
+            <h1>Road Trip <i>3D</i></h1></div>
+            <div class="rd-cars" id="rdCars" role="group" aria-label="Choose a car"></div>
+            <p class="rd-cart" id="rdCarT" aria-live="polite"></p>
+            <div class="rd-star" id="rdStar"></div>
+            <div class="rd-cols" id="rdCols" role="group" aria-label="Choose a color"></div>
+            <button type="button" class="rd-go" id="rdGo">Go ▶</button>
+            <p class="rd-help" id="rdHelp"></p>
+        </div>
+
+        <div class="rd-card" id="rdCard" hidden>
+            <h2 id="rdCardT"></h2>
+            <div id="rdCardB"></div>
+            <div class="rd-btns"><button type="button" class="rd-go" id="rdAgain"></button><button type="button" id="rdGarage">Start screen</button></div>
+        </div>
+        <p class="rd-fps" id="rdFps"></p>
+        <div class="rd-load" id="rdLoad"><b>Road Trip 3D</b><span id="rdLoadT">Building the road…</span><div><i id="rdLoadB"></i></div></div>
+    </div>
+    <noscript>Please turn on JavaScript to play this game.</noscript>
+    <script type="module" src="road3d.js?v=10"></script>
+</body>
+</html>
