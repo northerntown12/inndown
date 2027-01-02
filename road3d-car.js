@@ -1,7 +1,7 @@
 /* 로드 트립 3D — 자동차 만들기 (2027-01-02)
    사진·외부 모형 없이 숫자로 차체 모양을 만듦. 실제 차를 따라 하지 않은 우리만의 모양.
    buildCar(모양, 색) → { group, wheels, paint, brake } */
-import * as T from "./road3d-lib.js?v=2";
+import * as T from "./road3d-lib.js?v=3";
 
 /* 점들을 부드럽게 잇기 (넘치지 않는 곡선) */
 export function curve(pts) {
@@ -79,11 +79,11 @@ function spline(cp, n) {
 }
 const mirror = half => half.concat(half.slice(0, -1).reverse().map(p => [-p[0], p[1]]));
 
-function loftBody(S, seg) {
-    const zs = [], add = z => zs.push(Math.max(-S.L, Math.min(S.L, z)));
-    for (let i = 0; i <= 9; i++) { const e = 0.34 * Math.pow(i / 9, 2.2); add(-S.L + e); add(S.L - e); }
-    for (let i = 1; i < 30; i++) add(mix(-S.L + 0.34, S.L - 0.34, i / 30));
-    for (const ax of [S.axF, S.axR]) { for (let i = 0; i <= 14; i++) add(ax - S.arch * Math.cos(Math.PI * i / 14)); add(ax - S.arch - 0.002); add(ax + S.arch + 0.002); }
+function loftBody(S, seg, low) {
+    const zs = [], na = low ? 8 : 14, nm = low ? 13 : 30, ne = low ? 5 : 9, add = z => zs.push(Math.max(-S.L, Math.min(S.L, z)));
+    for (let i = 0; i <= ne; i++) { const e = 0.34 * Math.pow(i / ne, 2.2); add(-S.L + e); add(S.L - e); }
+    for (let i = 1; i < nm; i++) add(mix(-S.L + 0.34, S.L - 0.34, i / nm));
+    for (const ax of [S.axF, S.axR]) { for (let i = 0; i <= na; i++) add(ax - S.arch * Math.cos(Math.PI * i / na)); add(ax - S.arch - 0.002); add(ax + S.arch + 0.002); }
     zs.sort((a, b) => a - b);
     const Z = zs.filter((z, i) => !i || z - zs[i - 1] > 0.0015);
     const rows = Z.map(z => {
@@ -96,8 +96,8 @@ function loftBody(S, seg) {
     });
     return grid(rows, null).a;
 }
-function loftCabin(S, seg) {
-    const [z0, z1] = S.cab, N = 44, rows = [], Z = [];
+function loftCabin(S, seg, low) {
+    const [z0, z1] = S.cab, N = low ? 20 : 44, rows = [], Z = [];
     for (let i = 0; i <= N; i++) Z.push(mix(z0, z1, i / N));
     for (const e of [S.roofZ[0], S.roofZ[1], S.rearGlass]) { let b = 0; Z.forEach((z, i) => { if (Math.abs(z - e) < Math.abs(Z[b] - e)) b = i; }); Z[b] = e; }
     for (const z of Z) {
@@ -141,7 +141,7 @@ const at = (g, x, y, z, rx, ry, rz) => { const m = new T.Matrix4().makeRotationF
 
 /* ---------- 바퀴 ---------- */
 function wheelGeo(S, fine) {
-    const R = S.wheelR, w = S.wheelW / 2, seg = fine ? 40 : 20, V = (x, y) => new T.Vector2(x, y);
+    const R = S.wheelR, w = S.wheelW / 2, seg = fine ? 40 : 14, V = (x, y) => new T.Vector2(x, y);
     const rr = R * (fine ? 0.76 : 0.7);
     const tire = new T.LatheGeometry([V(rr, -w * 0.92), V(R * 0.9, -w), V(R * 0.985, -w * 0.8), V(R, -w * 0.5), V(R, w * 0.5), V(R * 0.985, w * 0.8), V(R * 0.9, w), V(rr, w * 0.92)], seg);
     const rim = [new T.LatheGeometry([V(rr, w * 0.94), V(rr * 1.005, w * 0.99), V(rr * 0.95, w * 0.96), V(rr * 0.92, w * 0.6), V(rr * 0.9, -w * 0.9)], seg)];
@@ -192,7 +192,7 @@ function mats() {
 const GEO = {};
 function geos(type, fine) {
     const key = type + fine; if (GEO[key]) return GEO[key];
-    const S = SHAPES[type], body = loftBody(S, fine ? 26 : 14), cab = loftCabin(S, fine ? 24 : 14), G = {};
+    const S = SHAPES[type], body = loftBody(S, fine ? 26 : 9, !fine), cab = loftCabin(S, fine ? 24 : 10, !fine), G = {};
     const tmp = new T.Mesh(body, new T.MeshBasicMaterial({ side: T.DoubleSide })), tc = new T.Mesh(cab.glass, tmp.material), tp = new T.Mesh(cab.paint, tmp.material);
     const put = patcher([tmp]), putAll = patcher([tmp, tc, tp]);
     const back = (x0, x1, y0, y1, n, lift, shape) => put([0, 0, -1], (u, v) => { const x = mix(x0, x1, u), yy = shape ? shape(x) : 0; return [x, mix(y0, y1, v) + yy, 6]; }, n, 3, lift);
@@ -255,21 +255,35 @@ function geos(type, fine) {
     GEO[key] = G; return G;
 }
 
-export function buildCar(type, color, fine) {
-    const S = SHAPES[type], G = geos(type, fine), M = mats(), group = new T.Group(), body = new T.Group(), wheels = [];
-    const paint = fine ? new T.MeshPhysicalMaterial({ color, metalness: 0.45, roughness: 0.34, clearcoat: 1, clearcoatRoughness: 0.03, envMapIntensity: 1.25, side: T.DoubleSide })
-                       : new T.MeshStandardMaterial({ color, metalness: 0.35, roughness: 0.24, envMapIntensity: 1.2, side: T.DoubleSide });
+/* 색을 점마다 넣어 한 덩어리로 (그리기 명령 줄이기) */
+function tint(g, hex) { g = clean((g.index ? g.toNonIndexed() : g.clone())); const c = new T.Color(hex), n = g.attributes.position.count, a = new Float32Array(n * 3); for (let i = 0; i < n; i++) { a[i * 3] = c.r; a[i * 3 + 1] = c.g; a[i * 3 + 2] = c.b; } g.setAttribute("color", new T.BufferAttribute(a, 3)); return g; }
+const lump = l => T.mergeVertices(T.mergeGeometries(l.filter(q => q[0]).map(q => tint(q[0], q[1]))));
+let VMAT = null;
+const vmats = () => VMAT || (VMAT = { dark: new T.MeshStandardMaterial({ vertexColors: true, metalness: 0.2, roughness: 0.34, side: T.DoubleSide }), wheel: new T.MeshStandardMaterial({ vertexColors: true, metalness: 0.1, roughness: 0.8, side: T.DoubleSide }), whole: new T.MeshStandardMaterial({ vertexColors: true, metalness: 0.3, roughness: 0.27, envMapIntensity: 1.25, side: T.DoubleSide }), lamp: new T.MeshBasicMaterial({ vertexColors: true, side: T.DoubleSide }) });
+const wheelAt = (S, s, z) => { const m = new T.Matrix4().makeRotationZ(s > 0 ? -Math.PI / 2 : Math.PI / 2); m.setPosition(s * (S.W - S.wheelW / 2 - 0.02), S.wheelR, z); return m; };
+const LOWG = {};
+/* 다른 차: 통째로 두 덩어리(차 + 등). 가까우면 바퀴만 따로 굴림 */
+export function buildTraffic(type, color) {
+    const S = SHAPES[type], G = geos(type, false), V = vmats(), group = new T.Group(), body = new T.Group(), wheels = [], W = G.wheel, key = type + color;
+    const own = LOWG[key] || (LOWG[key] = (() => {
+        const base = [[G.body, color], [G.glass, 0x07090d], [G.black, 0x0b0c0e], [G.gloss, 0x08090b], [G.chrome, 0xc8cace], [G.lens, 0x1a1d22], [at(new T.PlaneGeometry(0.42, 0.105), 0, 0.5, S.L + 0.012), 0xd8d8d2]], wh = [[W.tire, 0x131416], [W.rim, 0x8a8d94], [W.back, 0x0b0c0e]], all = [];
+        for (const z of [S.axF, S.axR]) for (const s of [-1, 1]) for (const q of wh) all.push([q[0].clone().applyMatrix4(wheelAt(S, s, z)), q[1]]);
+        return { body: lump(base), wheel: lump(wh), wheels: lump(all), lamp: lump([[G.head, 0xfff1d8], [G.tail, 0xff1a20]]) };
+    })());
+    const b = new T.Mesh(own.body, V.whole); b.castShadow = true; body.add(b, new T.Mesh(own.lamp, V.lamp)); const still = new T.Mesh(own.wheels, V.wheel); body.add(still); group.add(body);
+    for (const z of [S.axF, S.axR]) for (const s of [-1, 1]) { const piv = new T.Group(), sp = new T.Group(); piv.applyMatrix4(wheelAt(S, s, z)); sp.add(new T.Mesh(own.wheel, V.wheel)); piv.add(sp); group.add(piv); wheels.push({ piv, sp, s, front: z < 0 }); }
+    return { group, body, wheels, shape: S, near(on) { still.visible = !on; for (const w of wheels) w.piv.visible = on; } };
+}
+/* 내 차 */
+export function buildCar(type, color) {
+    const S = SHAPES[type], G = geos(type, true), M = mats(), V = vmats(), group = new T.Group(), body = new T.Group(), wheels = [], W = G.wheel;
+    const paint = new T.MeshPhysicalMaterial({ color, metalness: 0.45, roughness: 0.34, clearcoat: 1, clearcoatRoughness: 0.03, envMapIntensity: 1.25, side: T.DoubleSide });
     const brake = new T.MeshStandardMaterial({ color: 0x5a0508, emissive: 0xff0810, emissiveIntensity: 1.1, roughness: 0.3, side: T.DoubleSide });
-    const add = (g, m, sh) => { if (!g) return; const q = new T.Mesh(g, m); q.castShadow = !!sh; q.receiveShadow = false; body.add(q); return q; };
-    add(G.body, paint, true); add(G.glass, M.glass, true); add(G.black, M.black); add(G.gloss, M.gloss); add(G.line, M.line); add(G.chrome, M.chrome); add(G.head, M.head); add(G.lens, M.lens); add(G.tail, brake);
-    const pl = new T.Mesh(new T.PlaneGeometry(0.42, 0.105), M.plate); pl.position.set(0, type === "sport" ? 0.55 : 0.5, S.L + 0.012); body.add(pl);
-    group.add(body);
-    for (const z of [S.axF, S.axR]) for (const s of [-1, 1]) {
-        const piv = new T.Group(), sp = new T.Group(), W = G.wheel; piv.position.set(s * (S.W - S.wheelW / 2 - 0.02), S.wheelR, z); piv.rotation.z = s > 0 ? -Math.PI / 2 : Math.PI / 2;
-        const t = new T.Mesh(W.tire, M.tire); t.castShadow = true; sp.add(t, new T.Mesh(W.rim, type === "sport" ? M.rim : M.rimDark)); if (fine) sp.add(new T.Mesh(W.disc, M.disc)); sp.add(new T.Mesh(W.back, M.black));
-        piv.add(sp);
-        if (fine) { const c = new T.Mesh(new T.BoxGeometry(0.1, 0.07, 0.2), M.caliper); c.position.set(0.15 * (s > 0 ? 1 : 1), 0.03, 0); piv.add(c); }
-        group.add(piv); wheels.push({ piv, sp, s, front: z < 0 });
-    }
+    const add = (g, m, sh) => { const q = new T.Mesh(g, m); q.castShadow = !!sh; body.add(q); };
+    const cal = []; for (const z of [S.axF, S.axR]) for (const s of [-1, 1]) cal.push([at(new T.BoxGeometry(0.1, 0.07, 0.2), 0.15, 0.03, 0).applyMatrix4(wheelAt(S, s, z)), 0xf5891f]);
+    add(G.body, paint, true); add(G.glass, M.glass, true); add(G.chrome, M.chrome); add(G.head, M.head); add(G.tail, brake); add(lump([[G.black, 0x0b0c0e], [G.gloss, 0x08090b], [G.line, 0x050506], [G.lens, 0x1a1d22], ...cal]), V.dark);
+    const pl = new T.Mesh(new T.PlaneGeometry(0.42, 0.105), M.plate); pl.position.set(0, 0.55, S.L + 0.012); body.add(pl); group.add(body);
+    const tg = lump([[W.tire, 0x131416], [W.back, 0x0b0c0e], [W.disc, 0x77797d]]);
+    for (const z of [S.axF, S.axR]) for (const s of [-1, 1]) { const piv = new T.Group(), sp = new T.Group(); piv.applyMatrix4(wheelAt(S, s, z)); const t = new T.Mesh(tg, V.wheel); t.castShadow = true; sp.add(t, new T.Mesh(W.rim, M.rim)); piv.add(sp); group.add(piv); wheels.push({ piv, sp, s, front: z < 0 }); }
     return { group, body, wheels, paint, brake, shape: S };
 }

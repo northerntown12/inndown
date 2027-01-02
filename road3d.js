@@ -2,9 +2,9 @@
    road3d-lib.js  = 3D 그리기 도구 three.js (MIT 라이선스, 우리 사이트에 같이 둠)
    road3d-car.js  = 자동차 모양   road3d-world.js = 길·바다·산·나무   이 파일 = 운전·화면·소리
    기억(이 기기에만): road3dSettings.v1 { color, muted, cam, q(그림 단계), best } */
-import * as T from "./road3d-lib.js?v=2";
-import { buildCar } from "./road3d-car.js?v=2";
-import { buildWorld, bakeSky, at, SUN, LEN, HALF, LANE } from "./road3d-world.js?v=2";
+import * as T from "./road3d-lib.js?v=3";
+import { buildCar, buildTraffic } from "./road3d-car.js?v=3";
+import { buildWorld, bakeSky, skyMesh, at, SUN, LEN, HALF, LANE } from "./road3d-world.js?v=3";
 
 const $ = id => document.getElementById(id), root = $("rd"), view = $("rdView");
 const KEY = "road3dSettings.v1";
@@ -16,7 +16,7 @@ const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), mix = (a, b, t) => a + (
 
 /* 그림 단계: 위쪽이 좋은 그림. pr = 화면 점 배율, sh = 그림자(0 = 없음), v = 자세히 보는 거리, lite = 땅·나무를 가벼운 재질로 */
 const STEPS = [{ pr: 2, sh: 2048, v: 1 }, { pr: 1.5, sh: 2048, v: 1 }, { pr: 1.25, sh: 1024, v: 1 }, { pr: 1, sh: 1024, v: 0.85 }, { pr: 1, sh: 1024, v: 0.7, lite: 1 }, { pr: 1, sh: 0, v: 0.6, lite: 1 }, { pr: 0.85, sh: 0, v: 0.5, lite: 1 }, { pr: 0.7, sh: 0, v: 0.42, lite: 1 }];
-if (set.qv !== 2) { set.qv = 2; set.q = set.q >= 4 ? 5 : set.q; set.cap = 0; }      // 2027-01-02: 단계 표가 바뀜
+if (set.qv !== 3) { set.qv = 3; set.q = set.q >= 4 ? 5 : set.q; set.cap = 0; }      // 2027-01-02: 단계 표가 바뀜
 const CRUISE = 31, TOP = 66;                       // 그냥 두면 약 110km/h, 가속하면 약 240km/h
 const COLORS = [["빨강", 0xb80a1c], ["주황", 0xe8560a], ["파랑", 0x0d3f9c], ["흰색", 0xe9e9ee], ["검정", 0x0e0f13], ["초록", 0x0b4a38]];
 if (!(set.color >= 0 && set.color < COLORS.length)) set.color = 0;
@@ -32,13 +32,13 @@ const O = {}, O2 = {}, v3 = new T.Vector3(), look = new T.Vector3();
 /* ---------------- 시작 준비 ---------------- */
 async function boot() {
     await load("그래픽을 켜는 중…", 8);
-    try { R = new T.WebGLRenderer({ canvas: view, antialias: true, powerPreference: "high-performance" }); } catch (e) { fail("이 기기에서는 3D 그림을 켤 수 없어요.<br>다른 브라우저(크롬)에서 열어 보세요."); return; }
+    try { R = new T.WebGLRenderer({ canvas: view, antialias: !/[?&]aa=0/.test(location.search), powerPreference: "high-performance" }); } catch (e) { fail("이 기기에서는 3D 그림을 켤 수 없어요.<br>다른 브라우저(크롬)에서 열어 보세요."); return; }
     R.toneMapping = T.ACESFilmicToneMapping; R.toneMappingExposure = 0.98; R.shadowMap.enabled = true; R.shadowMap.type = T.PCFSoftShadowMap;
     view.addEventListener("webglcontextlost", e => { e.preventDefault(); cancelAnimationFrame(raf); state = "lost"; engineOff(); fail("그래픽이 잠시 끊겼어요.<br>새로고침하면 다시 할 수 있어요."); });
     scene = new T.Scene(); cam = new T.PerspectiveCamera(60, 1, 0.25, 7000);
     await load("하늘에 노을을 그리는 중…", 20);
-    const sky = bakeSky(R, Math.min(R.capabilities.maxTextureSize, touch ? 2048 : 4096));
-    scene.background = sky; const pm = new T.PMREMGenerator(R); scene.environment = pm.fromEquirectangular(sky).texture; scene.environmentIntensity = 0.9; pm.dispose();
+    const sky = bakeSky(R, Math.min(R.capabilities.maxTextureSize, set.q >= 3 ? 2048 : touch ? 3072 : 4096));
+    scene.add(skyMesh(sky)); const pm = new T.PMREMGenerator(R); scene.environment = pm.fromEquirectangular(sky).texture; scene.environmentIntensity = 0.9; pm.dispose();
     sun = new T.DirectionalLight(0xffa860, 4.6); sun.castShadow = true; const c = sun.shadow.camera; c.left = -34; c.right = 34; c.top = 26; c.bottom = -20; c.near = 1; c.far = 190; sun.shadow.bias = -0.0006; sun.shadow.normalBias = 0.05; scene.add(sun, sun.target);
     scene.add(new T.HemisphereLight(0x8a8fc4, 0x6a4436, 0.5));
     await load("바다와 산을 만드는 중…", 38);
@@ -47,9 +47,9 @@ async function boot() {
     car = buildCar("sport", COLORS[set.color][1], true); scene.add(car.group);
     const bt = blobTex(); blob = new T.Mesh(new T.PlaneGeometry(2.7, 5.6).rotateX(-Math.PI / 2), new T.MeshBasicMaterial({ map: bt, transparent: true, depthWrite: false, opacity: 0.85, polygonOffset: true, polygonOffsetFactor: -2, color: 0 })); car.group.add(blob); blob.position.y = 0.03;
     const KIND = [["sedan", 0x8f9499], ["van", 0xe6e2d8], ["sedan", 0x1d3c6b], ["sedan", 0xd9d4c8], ["van", 0x3e6b70], ["sedan", 0x6b1620], ["sedan", 0x22252b], ["van", 0xd0a24a]];
-    KIND.forEach((k, i) => { const q = buildCar(k[0], k[1], false), b = blob.clone(); q.group.add(b); scene.add(q.group); const on = i >= 5; traffic.push({ car: q, on, s: 0, d: 0, v: 0, spin: 0, seen: false, lane: 0 }); if (on) { const g = [-1, 1].map(s => { const m = new T.Sprite(new T.SpriteMaterial({ map: world.dot, color: 0xfff0d0, blending: T.AdditiveBlending, transparent: true, depthWrite: false, fog: false, opacity: 0.85 })); m.scale.setScalar(1.5); m.position.set(s * 0.66, 0.66, -q.shape.L - 0.1); q.group.add(m); return m; }); lights.push(...g); } });
+    KIND.forEach((k, i) => { const q = buildTraffic(k[0], k[1]), b = blob.clone(); q.group.add(b); scene.add(q.group); const on = i >= 5; traffic.push({ car: q, on, s: 0, d: 0, v: 0, spin: 0, seen: false, lane: 0 }); if (on) { const g = [-1, 1].map(s => { const m = new T.Sprite(new T.SpriteMaterial({ map: world.dot, color: 0xfff0d0, blending: T.AdditiveBlending, transparent: true, depthWrite: false, fog: false, opacity: 0.85 })); m.scale.setScalar(1.5); m.position.set(s * 0.66, 0.66, -q.shape.L - 0.1); q.group.add(m); return m; }); lights.push(...g); } });
     car.tailGlow = [-1, 1].map(s => { const m = new T.Sprite(new T.SpriteMaterial({ map: world.dot, color: 0xff2010, blending: T.AdditiveBlending, transparent: true, depthWrite: false, fog: false, opacity: 0.3 })); m.position.set(s * 0.68, 0.73, 2.42); m.scale.set(1.1, 0.6, 1); car.group.add(m); return m; });
-    step = Number.isInteger(set.q) ? clamp(set.q, 0, STEPS.length - 1) : 2;
+    step = Number.isInteger(set.q) ? clamp(set.q, 0, STEPS.length - 1) : touch ? 1 : 2;   // 폰은 그래픽이 좋아서 높은 단계부터
     applyStep(); size(); ui(); reset();
     await load("거의 다 됐어요…", 90);
     garage(); frame(0); if (R.compileAsync) { try { await Promise.race([R.compileAsync(scene, cam), new Promise(r => setTimeout(r, 6000))]); } catch (e) {} }
@@ -117,7 +117,7 @@ function others(dt) {
         }
         if (ds < -45 || ds > 900) { let far = 0; for (const o of traffic) if (o.on === c.on && o !== c) far = Math.max(far, o.s); place(c, Math.max(me.s + 330 + Math.random() * 60, far + (c.on ? 110 : 55) + Math.random() * 90)); }
         const vis = c.s < LEN + 560 && c.s > -60 && Math.abs(c.s - me.s) < 560; c.car.group.visible = vis && !(state === "garage" && Math.abs(c.s - me.s) < 30);
-        if (vis) { const far = Math.abs(ds) > 150; if (c.far !== far) { c.far = far; for (const w of c.car.wheels) for (let i = 1; i < w.sp.children.length; i++) w.sp.children[i].visible = !far; }   // 멀면 바퀴 속은 안 그림
+        if (vis) { const nr = Math.abs(ds) < (STEPS[step].lite ? 26 : 70); if (c.near2 !== nr) { c.near2 = nr; c.car.near(nr); }
             pose(c.car, c.s, c.d, c.on ? Math.PI : 0, 0, 0, v * dt, 0); if (c.on) { const q = clamp(1.3 + Math.abs(ds) * 0.016, 1.3, 4.2); for (const g of c.car.group.children) if (g.isSprite) g.scale.setScalar(q); } }
     }
 }
